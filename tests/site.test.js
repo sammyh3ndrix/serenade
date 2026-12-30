@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const root = new URL('../public/', import.meta.url), read = p => readFileSync(new URL(p, root), 'utf8');
 const pages = ['index.html', 'classic/index.html'];
@@ -28,4 +32,15 @@ test('the bundled Three.js has every class the site uses', async () => {
 test('the share image exists at the address link previews use', () => {
   const [, url] = read('index.html').match(/og:image" content="https:\/\/sammyh3ndrix\.github\.io\/serenade\/([^"]+)"/);
   assert.ok(existsSync(new URL(url, root)));
+});
+
+test('publishing gives every script, style and data file a fresh address', () => {
+  const out = mkdtempSync(join(tmpdir(), 'serenade-'));
+  try {
+    execFileSync(process.execPath, [fileURLToPath(new URL('../tools/stamp.js', import.meta.url)), 'abc123', out]);
+    for (const p of [...pages, ...scripts]) {
+      const old = readFileSync(join(out, p), 'utf8').match(/(?:from |import\(|fetch\(|src=|href=)['"](?!https?:|[^'"]*vendor\/)[^'"]*\.(?:js|css|json)['"]/g);
+      assert.equal(old, null, p);
+    }
+  } finally { rmSync(out, { recursive: true, force: true }); }
 });

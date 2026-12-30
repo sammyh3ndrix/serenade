@@ -55,3 +55,5 @@ python tools/fetch_jobs.py
 python tools/match_people.py         # ids for the artists named by hand; check new ones in tools/people.json
 python tools/build_artists.py        # writes public/data/artists.json
 ```
+
+Pushing `main` runs the tests, then `tools/stamp.js` copies `public/` and gives each file a new address for that version, so returning visitors never get old files from their browser's cache.
