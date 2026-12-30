@@ -2,7 +2,8 @@
 
   public/sounds/<pack>.mp3      every hit or note of one instrument in a row, with a short silence between
   public/data/sounds.json       pack -> {"hits": {voice: [[start, length, loudness 0-1], ...]}}
-                                     or {"notes": [[MIDI note, start, length, loudness 0-1], ...]}
+                                     or {"notes": [[MIDI note, start, length, loudness 0-1, loop from], ...], "short": the same for quick notes}
+"loop from" is there for instruments that can hold a note: from the end of the sound the player jumps back to that many seconds in, and the join is seamless.
 Hits are all the same volume in the file; loudness says how hard each one was played, so a soft hit also sounds soft.
 Run: python -X utf8 tools/make_samples.py [pack ...]   (needs numpy, scipy and soundfile)
 """
@@ -144,7 +145,7 @@ def clap(s, tail=.12, lo=900, hi=5200):
 
 REAL = RAW / "VCSL"
 def found(pattern):
-    return sorted(p for p in REAL.rglob("*.wav") if re.search(pattern, p.as_posix()))
+    return sorted(p for f in (REAL, RAW / "VSCO-2-CE", RAW / "body_percussion") for p in f.rglob("*.wav") if re.search(pattern, p.as_posix()))
 
 
 def add(*layers):
@@ -194,7 +195,8 @@ def house():
 def perc():
     one = lambda pattern, s: [cut(load(p), s) for p in found(pattern)]
     rows = {"shaker": (r"ShakerHighFaster_(Down|Up)", .2), "tambourine": (r"/Tambourine 1/.*(Hit|Shake)", .4), "conga": (r"/Conga/Conga_HitN_v[23]", .5), "slap": (r"/Conga/Quinto_HitN_v[23]", .4), "low": (r"/Conga/Tumba_HitN_v[23]|/Conga/Conga_HitFM_v2", .6),
-            "bongo": (r"BongoH_Hit1_v[23]", .35), "bongolow": (r"BongoL_Hit1_v[23]", .4), "claves": (r"/Claves/Claves1_Hit", .25), "cowbell": (r"Cowbell1_(Normal|Hit)", .5), "wood": (r"/Woodblock/", .25), "cabasa": (r"Cabasa1_Hit", .25), "guiro": (r"Guiro_(Med|Fast)", .5), "guirotap": (r"Guiro_Hit", .2), "claps": (r"/Claps/Clap_rr", .4)}
+            "bongo": (r"BongoH_Hit1_v[23]", .35), "bongolow": (r"BongoL_Hit1_v[23]", .4), "claves": (r"/Claves/Claves1_Hit", .25), "cowbell": (r"Cowbell1_(Normal|Hit)", .5), "wood": (r"/Woodblock/", .25), "cabasa": (r"Cabasa1_Hit", .25), "guiro": (r"Guiro_(Med|Fast)", .5), "guirotap": (r"Guiro_Hit", .2), "claps": (r"/Claps/Clap_rr", .4),
+            "stomp": (r"stomp_[lr]_vl2", .5), "dum": (r"Darbuka_1_hit_vl2", .6), "tek": (r"Darbuka_[45]_hit_vl2", .3), "frame": (r"HDrumL_Hit_v3", .8), "frametap": (r"HDrumS_Hit_v3", .4), "triangle": (r"triangle2_hit_(mp|p)", 1.4), "gong": (r"/gong_(2_f|fff)", 6), "cymbals": (r"crash_hit_ff+_(tight|verytight|loose)\.", 1.6), "zills": (r"Fing_Cymb", 1.2), "castanet": (r"wood_click_", .12), "slit": (r"slitdrum\d_ff_1", .5)}
     out = {}
     for voice, (pattern, s) in rows.items():
         hits = one(pattern, s)
@@ -207,7 +209,7 @@ def perc():
 NAMES = {"c": 0, "d": 2, "e": 4, "f": 5, "g": 7, "a": 9, "b": 11}
 def named(text):
     """Note named in a file name, as a semitone 0-11 and the octave it claims, which not every library counts alike."""
-    m = re.search(r"(?:^|_)([a-gA-G])(#|b)?(\d)(?=_|\.)", text); return (NAMES[m[1].lower()] + {"#": 1, "b": -1, None: 0}[m[2]]) % 12, int(m[3])
+    m = re.search(r"(?:^|[_ ])([a-gA-G])(#|b)?(\d)(?=_|\.)", text); return (NAMES[m[1].lower()] + {"#": 1, "b": -1, None: 0}[m[2]]) % 12, int(m[3])
 
 
 def heard(x, note, guess):
@@ -257,7 +259,156 @@ def synthbass():
     return out
 
 
+# ---------- held notes: bows, breath, reeds, voices ----------
+STAGE = RAW / "VSCO-2-CE"
+def files(folder, pattern=r"."):
+    return sorted(p for p in folder.rglob("*") if p.suffix.lower() in (".wav", ".flac") and re.search(pattern, p.name))
+
+
+def quick(x):
+    """Skips the slow start of a bow or a breath, so notes land on the beat."""
+    e = np.sqrt(signal.fftconvolve((x ** 2).mean(1), np.ones(441) / 441, "same").clip(0)); at = int(np.argmax(e > e[:int(1.2 * RATE)].max() * .3))
+    x = x[max(0, at - 300):].copy(); x[:500] *= np.linspace(0, 1, 500)[:, None]; return x
+
+
+def ring(x, length=3.0, start=1.1, join=.45):
+    """Cuts a held note so its end runs back into its middle without a click."""
+    n = min(int(length * RATE), len(x) - int(.25 * RATE)); j = int(join * RATE); a = int(min(start * RATE, n * .4)); a = max(a, j)
+    x = x[:n].copy(); t = np.linspace(0, np.pi / 2, j)[:, None]; x[n - j:] = x[n - j:] * np.cos(t) + x[a - j:a] * np.sin(t); return x, a / RATE
+
+
+def steady(x, a=.08, b=.7):
+    part = x[int(a * RATE):int(b * RATE)]; return x * min(.13 / (np.sqrt((part ** 2).mean()) + 1e-9), .95 / (abs(x).max() + 1e-9))
+
+
+def held(paths, tidy=lambda x: x, loud=1, shift=None, **cut_):
+    """Like instrument(), with a loop point for every note."""
+    raw = [(p, load(p)) for p in paths]; spots = [named(p.name) for p, _ in raw]
+    moved = [heard(x, n, o) - (n + 12 * (o + 1)) for (p, x), (n, o) in zip(raw, spots)]; by = int(np.median(moved) / 12) * 12 if shift is None else shift
+    print("  octaves moved by", by // 12, "| agree:", sum(m == by for m in moved), "of", len(moved)); out = []
+    for (p, x), (n, o) in zip(raw, spots):
+        y, a = ring(steady(quick(tidy(x))), **cut_); out.append((n + 12 * (o + 1) + by, y, loud, round(a, 4)))
+    return out
+
+
+def sung(x, f0, ratio, throat):
+    """Moves a sung vowel to another pitch while the mouth keeps its shape: one cycle at a time, laid down closer or further apart."""
+    m = x.mean(1); per = RATE / f0; marks, at = [], onset(x) + per
+    while at < len(m) - 2 * per:  # follow the singer: each cycle starts at its highest peak near where it is expected
+        lo = int(at - per * .2); at = lo + int(np.argmax(m[lo:int(at + per * .2)])); marks.append(at); at += per
+    marks = np.array(marks); step = per / ratio; out = np.zeros((int(len(m) * 1) + 4000, 2)); t = marks[0]
+    while t < marks[-1]:
+        c = marks[np.argmin(abs(marks - t))]; h = int(per); g = x[max(0, c - h):c + h]
+        if len(g) == 2 * h:
+            g = g * np.hanning(2 * h)[:, None]
+            if throat != 1: g = signal.resample(g, int(len(g) / throat))
+            a = int(t) - len(g) // 2
+            if 0 <= a and a + len(g) < len(out): out[a:a + len(g)] += g
+        t += step
+    return out[:int(marks[-1])]
+
+
+def singers():
+    rows = []
+    for p in files(RAW / "legato_vocal_tutorial/Samples/vowel_sustain"):
+        n, o = named(p.name); x = load(p); rows.append((heard(x, n, o), x))
+    return sorted(rows, key=lambda r: r[0])
+
+
+hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+def voices(notes):
+    """The singer, a low voice, as recorded where he can reach, and a higher voice made from him above that: a smaller throat, not just a faster tape."""
+    rows = singers(); high = rows[-1][0]; print("  sung from", rows[0][0], "to", high); out = []
+    for m in notes:
+        have, x = min(rows, key=lambda r: abs(r[0] - m)); out.append((m, x if abs(have - m) < 1 else sung(x, hz(have), 2 ** ((m - have) / 12), 1 + .16 * min(1, max(0, m - high) / 8))))
+    return out
+
+
+def voice():
+    out = []
+    for m, x in voices(range(45, 85, 3)):
+        y, a = ring(steady(quick(bell(flt(x, "highpass", 90), 3000, 2)))); out.append((m, y, 1, round(a, 4)))
+    return out
+
+
+def choir():
+    """Eight singers from one: each a little off in pitch, time and place."""
+    out = []
+    for m, x in voices(range(41, 80, 4)):
+        x = quick(x); n = int(4.2 * RATE); mix = np.zeros((n, 2))
+        for k in range(8):
+            y = signal.resample(x[int(rng.integers(0, 6000)):], int(len(x) * 2 ** (rng.normal(0, .11) / 12))).mean(1); d = int(rng.integers(0, 1500)); y = y[:n - d]; w = rng.uniform(.1, .9)
+            mix[d:d + len(y), 0] += y * np.cos(w * np.pi / 2); mix[d:d + len(y), 1] += y * np.sin(w * np.pi / 2)
+        y, a = ring(steady(flt(mix[:int(min(n, len(x) * .93))], "lowpass", 5200)), 3.4); out.append((m, y, 1, round(a, 4)))
+    return out
+
+
+def accordion():
+    """There is no free accordion recording, but a harmonica has the same kind of reeds: three to a note, two of them slightly out of tune, is the accordion sound."""
+    out = []
+    for m, x, _, a in held([p for p in files(RAW / "VCSL", r"Hohner-Super64") if "Sustains" in p.as_posix()], length=4.2):
+        sharp = lambda c: signal.resample(x, int(len(x) / 2 ** (c / 1200)))
+        lay = [x, sharp(13), sharp(-11)]; n = min(map(len, lay)); y = lay[0][:n] * .8 + lay[1][:n] * [.75, .45] + lay[2][:n] * [.45, .75]
+        y, b = ring(steady(bell(flt(y, "highpass", 140), 1700, 3)), 3.0); out.append((m, y, 1, round(b, 4)))
+    return out
+
+
+# ---------- guitars through an amplifier ----------
+def amp(x, drive, tone=4600):
+    x = flt(x, "highpass", 110); x = np.tanh(level(x, 1) * drive); x = np.tanh(1.6 * bell(x, 750, 3, .8)); return flt(flt(bell(x, 2700, 4), "lowpass", tone, 4), "highpass", 75)
+
+
+def electric_strings():
+    return {m: x for m, x, _ in instrument(files(RAW / "karoryfer.black-and-green-guitars/Samples/green/ord"), 4)}
+
+
+def shifted(notes, m):
+    have = min(notes, key=lambda k: abs(k - m)); x = notes[have]; return signal.resample(x, int(len(x) * 2 ** ((have - m) / 12)))
+
+
+def power():
+    notes, out = electric_strings(), []
+    for m in range(40, 77, 3):
+        takes = []
+        for side in (0, 1):  # played twice, one on each side
+            parts = [shifted(notes, m + k + (.06 if side else -.04)) for k in ((0, 7, 12) if m < 64 else (0, 7))]; n = min(map(len, parts)); takes.append(amp(sum(p[:n] for p in parts), 9).mean(1))
+        n = min(map(len, takes)); out.append((m, even(cut(np.stack([takes[0][:n] + .2 * takes[1][:n], takes[1][:n] + .2 * takes[0][:n]], 1), 2.8, .35)), 1))
+    return out
+
+
+def chug():
+    notes, out = electric_strings(), []
+    for m in range(28, 47, 3):
+        parts = [shifted(notes, m + k) for k in (0, 7)]; n = min(map(len, parts)); x = sum(p[:n] for p in parts); x = x[onset(x):]; t = np.arange(len(x)) / RATE
+        out.append((m, even(cut(bell(amp(x * np.exp(-t / .09)[:, None], 12, 3800), 110, 5), .4, .5)), 1))
+    return out
+
+
+def pitched(paths, length, held_=False, lowest=30, highest=700):
+    """For recordings with no note in their name."""
+    out = []
+    for p in paths:
+        x = load(p); m = x.mean(1)[onset(x) + int(.15 * RATE):][:RATE]; ac = signal.fftconvolve(m, m[::-1])[len(m) - 1:]; a, b = int(RATE / highest), int(RATE / lowest); f = RATE / (a + int(np.argmax(ac[a:b])))
+        note = round(69 + 12 * np.log2(f / 440), 2); print("  ", p.name, note)
+        if held_: y, l = ring(steady(quick(x)), length); out.append((note, y, 1, round(l, 4)))
+        else: out.append((note, even(cut(x, length, .5)), 1))
+    return out
+
+
+V = lambda name: [p for p in files(RAW / "VCSL") if name in p.as_posix()]
+SF = lambda name: files(RAW / name)
+soft = lambda x: flt(bell(bell(x, 180, 3), 2600, -4), "lowpass", 5200)
+SHORT = {"violin": lambda: instrument(files(STAGE, "LLVln_spic"), .5), "brass": lambda: instrument(files(STAGE, "SHTrumpet_stac"), .5), "tuba": lambda: instrument(files(STAGE, "Tuba3_stac"), .6)}
+
 NOTES = {
+    "violin": lambda: held(files(STAGE, "LLVln_ArcoVib")), "cello": lambda: held(SF("karoryfer-bigcat.cello")[::2]), "erhu": lambda: held(SF("aliexpress-erhu"), length=2.0, start=.8),
+    "strings": lambda: held(files(STAGE, r"VlnEns_susVib")) + [n for n in held(files(STAGE, r"^susvib_")) if n[0] < 55], "pizz": lambda: instrument(files(STAGE, "VlnEns_Pizz"), 1.2) + [n for n in instrument(files(STAGE, "^pizzT"), 1.4) if n[0] < 55],
+    "brass": lambda: held(files(STAGE, "SHTrumpet_susvib")) + [n for n in held(files(STAGE, "tenortbn_sus")) if n[0] < 56], "tuba": lambda: held(files(STAGE, "Tuba3_sus"), length=2.4),
+    "flute": lambda: held(files(STAGE, "LDFlute")), "clarinet": lambda: held(files(STAGE, "DCClar")), "oboe": lambda: held(files(STAGE, "Oboe_Vib")), "pipes": lambda: held(SF("karoryfer.squidpipes")),
+    "harmonica": lambda: held(V("Hohner-Super64/Sustains")), "accordion": accordion, "organ": lambda: held(V("Pipe Organ/Quiet"), length=4.0), "combo": lambda: held(SF("karoryfer.caveman-cosmonaut"), length=2.4, start=.8), "glass": lambda: held(V("Wine Glasses"), length=4.0),
+    "didgeridoo": lambda: pitched(V("/Didgeridoo/"), 4.0, True, 40, 130), "voice": voice, "choir": choir, "power": power, "chug": chug,
+    "harp": lambda: instrument(files(STAGE, "KSHarp")[::1], 2.6), "banjo": lambda: instrument(SF("ganjo"), 1.4), "nylon": lambda: instrument(SF("karoryfer.emilyguitar"), 2.6, soft), "mandolin": lambda: instrument(V("Strumstick/Finger"), 2.0), "koto": lambda: instrument(V("Dan Tranh/Normal"), 2.8),
+    "harpsichord": lambda: instrument(V("Harpsichord, English"), 2.4), "kalimba": lambda: instrument(V("Kalimba, Kenya"), 2.0), "marimba": lambda: instrument(files(STAGE, "Marimba_hit"), 1.8), "steelpan": lambda: instrument(SF("jlearman.SteelDrum"), 1.6), "timpani": lambda: [(m, even(cut(load(p), 2.4, .5)), 1) for m, p in zip((46.5, 49.2, 52.0, 54.1), V("Timpani 1/Hit"))],  # a drum's note is two thirds of its strongest tone
     "808": low808, "synthbass": synthbass,
     "upright": lambda: instrument(sorted((RAW / "karoryfer.meatbass/Samples/pizz").glob("*_rr[12].wav")), 2.2, lambda x: bell(flt(x, "highpass", 35), 900, 2), lambda n: 1 if "vl3" in n else .6),
     "ebass": lambda: instrument([p for p in sorted((RAW / "karoryfer.swagbass/notes").glob("*_rr[12].wav"))], 2.4, lambda x: bell(flt(x, "highpass", 32), 800, 2), lambda n: 1 if "_f_" in n else .5),
@@ -265,10 +416,19 @@ NOTES = {
     "epiano": lambda: instrument(found(r"FMPiano"), 3.2, lambda x: warm(x, 1.2)),
     "sax": lambda: instrument(found(r"BrettTenor_NV_Main|BrettTenor_Vib_Main"), 2.6, lambda x: bell(x, 2500, 2)),
     "vibes": lambda: instrument(found(r"Vibes_hard"), 3.2), "bells": lambda: [(exact(x), x, l) for m, x, l in instrument(found(r"glock_medium"), 2.6)],
-    "guitar": lambda: instrument(sorted((RAW / "karoryfer.black-and-green-guitars/Samples/green/ord").glob("*.wav"))[::2], 2.6),
+    "guitar": lambda: instrument(files(RAW / "karoryfer.black-and-green-guitars/Samples/green/ord")[::2], 2.6),
 }
+AS_IS = {"808", "synthbass", "bells", "timpani", "didgeridoo", "power", "chug"}
 HITS = {"kit": kit, "dusty": dusty, "trap": trap, "house": house, "perc": perc}
-MONO = {"808", "synthbass", "upright", "ebass", "sax", "guitar"}
+MONO = {"808", "synthbass", "upright", "ebass", "sax", "guitar", "violin", "cello", "erhu", "brass", "tuba", "flute", "clarinet", "oboe", "pipes", "harmonica", "didgeridoo", "voice", "banjo", "nylon", "mandolin", "kalimba", "steelpan", "timpani", "chug"}
+
+
+def true(m, x):
+    """The note as it really sounds: how far its clearest overtone is from where it should be. Instruments drift, and a fraction of a semitone is easy to put right when playing."""
+    y = x.mean(1)[int(.1 * RATE):int(1.3 * RATE)]; f = abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 18)); fr = np.fft.rfftfreq(1 << 18, 1 / RATE); f0 = 440 * 2 ** ((m - 69) / 12); best = (0, 0)
+    for h in (1, 2, 3):
+        w = (fr > f0 * h * .96) & (fr < f0 * h * 1.04); i = int(np.argmax(f * w)); best = max(best, (f[i], 12 * np.log2(fr[i] / (f0 * h))))
+    return round(m + best[1], 2) if abs(best[1]) > .04 else m
 
 
 def build(pack):
@@ -281,7 +441,9 @@ def build(pack):
     if pack in HITS:
         entry["hits"] = {v: [put(level(x)) + [round(l, 2)] for x, l in hits] for v, hits in HITS[pack]().items()}
     else:
-        entry["notes"] = [[m if m % 1 else int(m)] + put(x) + [l] for m, x, l in sorted(NOTES[pack](), key=lambda r: (r[0], r[2]))]
+        rows = lambda made: [[m if m % 1 else int(m)] + put(x) + [l, *loop] for m, x, l, *loop in sorted(((m if pack in AS_IS else true(m, x), x, *more) for m, x, *more in made), key=lambda r: (r[0], r[2]))]
+        entry["notes"] = rows(NOTES[pack]())
+        if pack in SHORT: entry["short"] = rows(SHORT[pack]())
     all_ = np.concatenate(sound + [np.zeros((int(GAP * RATE), 2))])
     if pack in MONO: all_ = all_.mean(1)
     OUT.mkdir(exist_ok=True); sf.write(OUT / f"{pack}.mp3", all_, RATE, format="MP3", subtype="MPEG_LAYER_III", bitrate_mode="VARIABLE", compression_level=.35)

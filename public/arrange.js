@@ -20,12 +20,33 @@ const kitOf = g => Object.keys(KITS).find(k => KITS[k].has(g.drummer ?? g.id)) ?
 const DRUM = {
   kick: ['own', 'kick', 'kick', 1], snare: ['own', 'snare', 'snare', 1], crack: ['own', 'rimshot', 'rimshot', 1], clap: ['own', 'clap', 'clap', 1], hat: ['own', 'hat', 'open', 1.05], tick: ['own', 'hat', 'open', 1.05], rim: ['own', 'stick', 'stick', .9],
   ride: ['kit', 'ride', 'bell', 1.4], crash: ['kit', 'crash', 'crash', .8], hands: ['perc', 'claps', 'claps', .8], shaker: ['perc', 'shaker', 'shaker', .8], scrape: ['perc', 'guiro', 'guirotap', .55], bell: ['perc', 'cowbell', 'cowbell', .4], wood: ['perc', 'claves', 'claves', .5],
+  stomp: ['perc', 'stomp', 'stomp', 1], triangle: ['perc', 'triangle', 'triangle', .45], gong: ['perc', 'gong', 'gong', .8], cymbals: ['perc', 'cymbals', 'cymbals', .5], castanet: ['perc', 'castanet', 'castanet', .7],
   block: ['perc', 'wood', 'wood', .5], jingle: ['perc', 'tambourine', 'tambourine', .7],
 };
 const HAS = { trap: { rimshot: 'snare', stick: 'rim' }, house: { rimshot: 'snare', stick: 'snare' }, dusty: { stick: 'rimshot', clap: 'rimshot' }, kit: { clap: null } }; // what each kit uses for a sound it lacks
 const SOFT = { trap: .23, house: .23, dusty: .33, kit: .34 };
 const TUNED = { 808: ['808', .31], dirt808: ['808', .33], bass: ['synthbass', .7], ebass: ['ebass', .72], slap: ['ebass', .72], upright: ['upright', .8], piano: ['piano', .38], epiano: ['epiano', .36], sax: ['sax', .55], electric: ['guitar', .46], guitar: ['guitar', .46], muted: ['guitar', .46], bells: ['bells', .26], metal: ['vibes', .34], mallet: ['vibes', .4] };
+// Instruments that borrow the closest recording there is, by what the part is called: a saz is played on the mandolin, a guembri on the nylon guitar.
+const BORROW = {
+  voice: ['voice', .5], choir: ['choir', .5], strings: ['strings', .46], cello: ['cello', .55], fiddle: ['violin', .46], tremolo: ['strings', .46], pizzicato: ['pizz', .6], brass: ['brass', .46], tuba: ['tuba', .7], flute: ['flute', .5], reed: ['clarinet', .5], accordion: ['accordion', .4], harmonica: ['harmonica', .45],
+  organ: ['combo', .42], pipes: ['pipes', .36], nylon: ['nylon', .62], mandolin: ['mandolin', .55], oud: ['nylon', .7], banjo: ['banjo', .55], koto: ['koto', .55], harp: ['harp', .55], harpsichord: ['harpsichord', .45], kalimba: ['kalimba', .55], mallet: ['marimba', .6], steelpan: ['steelpan', .5], timpani: ['timpani', .8],
+  glass: ['glass', .35], power: ['power', .4], chug: ['chug', .55], didgeridoo: ['didgeridoo', .6],
+};
+const NAMED = [[/erhu|jinghu|bầu|masenqo|kamancheh/i, { fiddle: ['erhu', .42] }], [/plucked/i, { cello: ['pizz', .7] }], [/habanera/i, { cello: ['pizz', .7] }], [/duduk|shawm|oboe|khaen/i, { reed: ['oboe', .45] }], [/^synth|vocoder/i, { reed: null }], [/stab|shout/i, { voice: ['choir', .5] }], [/bagpipe|^drones$/i, { drone: ['pipes', .3] }], [/drone voices|^drone$/i, { drone: ['cello', .4] }], [/drone strings|hurdy/i, { drone: ['cello', .4] }],
+  [/glide|tones|vibes/i, { strings: ['power', .3] }], [/santur|cimbalom/i, { harpsichord: ['koto', .5] }], [/rumba box/i, { kalimba: ['kalimba', .7] }], [/horns/i, { brass: ['brass', .44] }]];
+const CHURCH = new Set(['gospel', 'minimalism', 'baroque', 'choral']);
+/** The recording a tuned part plays on, or nothing when it is meant to be a synthesizer or there is none. */
+export function recording(p, id) {
+  if (p.voice === 'organ' && CHURCH.has(id)) return ['organ', .42];
+  if (p.voice === 'drone' && (id === 'yoik' || id === 'chant')) return ['choir', .4];
+  if (p.voice === 'drone' && id === 'ambient') return [];
+  if (p.voice === 'power' && !p.chord) return ['guitar', .3]; // a single line through the same amplifier, without the fifths
+  for (const [name, as] of NAMED) if (p.voice in as && name.test(p.label)) return as[p.voice] ?? [];
+  return TUNED[p.voice] ?? BORROW[p.voice] ?? [];
+}
+const DARBUKA = list('arabic dabke khaliji turkish ottoman persian caucasus mizrahi chaabi rai gnawa taarab'), FRAME = list('celtic-jig reel nordic yoik native-american medieval kazakh throat-singing tarantella buddhist');
 const LOW = /^(808|dirt808|sub|bass|ebass|slap|upright|tuba|log|acid|wobble)$/, HATS = /^(hat|tick|ride|shaker|brush)$/, SNARE = /^(snare|crack|clap)$/, KICK = /^(kick|stomp)$/;
+const BOWED = list('violin cello erhu strings brass tuba flute clarinet oboe pipes harmonica accordion organ combo glass didgeridoo voice choir power chug sax');
 const role = p => KICK.test(p.voice) ? 'kick' : SNARE.test(p.voice) ? 'snare' : HATS.test(p.voice) ? 'hats' : !isPitched(p.voice) ? 'perc' : LOW.test(p.voice) ? 'bass' : p.chord ? 'chords' : 'tune';
 
 /** How hard each step is hit: harder on the beat, lighter between, the way hands fall. */
@@ -33,9 +54,10 @@ function loudness(c, i, per, kind) {
   if (c === '.' || c === '_') return '.'; if ('rtq'.includes(c)) return c; if (c === '-') return i % per ? '3' : '4';
   const on = i % per === 0, half = per % 2 === 0 && i % per === per / 2; return kind === 'hats' ? on ? '8' : half ? '6' : '5' : on ? '9' : half ? '8' : '7';
 }
-function drumTrack(p, kit, per, total) {
+function drumTrack(p, kit, per, total, id) {
   let [pack, main, other, gain] = DRUM[p.voice] ?? []; const kind = role(p), full = Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]);
-  if (p.voice === 'skin') { const high = (p.args?.[0] ?? 300) > 300; [pack, main, other, gain] = ['perc', high ? 'bongo' : 'conga', high ? 'bongolow' : 'low', .75]; }
+  if (p.voice === 'skin') { const high = (p.args?.[0] ?? 300) > 300; [pack, main, other, gain] = DARBUKA.has(id) ? ['perc', 'dum', 'tek', 1] : FRAME.has(id) ? ['perc', 'frame', 'frametap', 1] : ['perc', high ? 'bongo' : 'conga', high ? 'bongolow' : 'low', .75]; }
+  if (p.voice === 'castanet' && /zill|qraqeb/i.test(p.label)) [main, other, gain] = ['zills', 'zills', .4]; if (p.voice === 'triangle' && /cymbal/i.test(p.label)) [main, other] = ['zills', 'zills'];
   if (kit === 'none') pack = undefined;
   if (pack === 'own') { const swap = HAS[kit] ?? {}; if (main === 'clap' && kit === 'kit') [pack, main, other] = ['perc', 'claps', 'claps']; else { pack = kit; main = main in swap ? swap[main] : main; other = other in swap ? swap[other] : other; } }
   const base = pack ? gain * (pack === 'perc' ? .3 : SOFT[pack]) : .34, [a, b] = pack ? [main, other] : ['~x~' + p.voice, '~o~' + p.voice];
@@ -51,18 +73,18 @@ function drumTrack(p, kit, per, total) {
   }
   return { pack: pack ?? null, args: p.args, bus: 'drums', gain: base, room: live || pack === 'perc' ? .12 : .05, loose: kind === 'kick' ? .001 : live || !pack || pack === 'perc' ? .006 : .002, clips };
 }
-function noteTrack(p, per, total, busy, driven) {
-  const [pack, gain] = TUNED[p.voice] ?? [], kind = role(p), base = lowest(p.voice) + (p.shift ?? 0), events = [], struck = pack && !LOW.test(p.voice);
+function noteTrack(p, per, total, busy, driven, id) {
+  const [pack, gain] = recording(p, id), kind = role(p), base = lowest(p.voice) + (p.shift ?? 0), events = [], struck = pack && !LOW.test(p.voice) && !BOWED.has(pack);
   for (let i = 0; i < total; i++) {
     const c = hits(p, i); if (!c) continue; let n = 1; while (i + n < total && p.steps[(i + n) % p.steps.length] === '_') n++;
     const root = parseInt(c, 36), at = i % per, v = kind === 'bass' ? at ? 7 : 8 : kind === 'chords' ? at ? 5 : 6 : at === 0 ? 8 : at * 2 === per ? 7 : 6;
     // Pianos, bells and plucked guitars ring on until the next note, as they would under a player's hands.
     let ring = n; if (struck && !p.chord && p.voice !== 'muted' && n === 1) while (ring < per && !hits(p, i + ring)) ring++;
-    events.push(`${i}:${chordOf(p.chord, root).map(up => nameOf(base + root + up)).join('+')}/${ring}@${v}`);
+    events.push(`${i}:${(pack === 'power' ? [0] : chordOf(p.chord, root)).map(up => nameOf(base + root + up)).join('+')}/${ring}@${v}`);
   }
   return {
     pack: pack ?? null, voice: p.voice, gain: (gain ?? .62) * (p.chord ? .72 : 1), clips: { A: events.join(' ') }, loose: .006, late: kind === 'bass' ? .002 : .006, strum: /guitar|nylon|electric|mandolin|oud/.test(p.voice) ? .014 : .005,
-    ...(p.voice === 'dirt808' && { drive: 3 }), ...(p.voice === '808' && { drive: 1.3 }), ...(p.voice === 'bells' && { low: 7000 }),
+    ...(p.voice === 'dirt808' && { drive: 3 }), ...(p.voice === '808' && { drive: 1.3 }), ...(p.voice === 'power' && pack === 'guitar' && { drive: 7, low: 4800 }), ...(p.voice === 'bells' && { low: 7000 }),
     duck: driven ? kind === 'bass' ? .5 : .22 : kind === 'bass' ? .15 : 0, room: kind === 'bass' ? 0 : .1, hall: kind === 'bass' ? 0 : busy ? .14 : .24,
   };
 }
@@ -76,7 +98,7 @@ export function arrange(groove) {
   if (made.has(groove)) return made.get(groove);
   if (groove.arranged) { const hand = { ...groove.arranged, level: levelOf(groove) }; made.set(groove, hand); return hand; }
   const { bpm, per, parts } = groove, total = lengthOf(groove), kit = kitOf(groove), roles = parts.map(role), driven = kit === 'trap' || kit === 'house', once = total * 60 / bpm / per;
-  let side = 0; const tracks = parts.map((p, i) => ({ id: String(i), label: p.label, ...(isPitched(p.voice) ? noteTrack(p, per, total, parts.length > 4, driven) : drumTrack(p, kit, per, total)), pan: /kick|snare|bass/.test(roles[i]) || parts.length === 1 ? 0 : roles[i] === 'hats' ? .14 : [-.24, .26, -.4, .42][side++ % 4] }));
+  let side = 0; const tracks = parts.map((p, i) => ({ id: String(i), label: p.label, ...(isPitched(p.voice) ? noteTrack(p, per, total, parts.length > 4, driven, groove.id) : drumTrack(p, kit, per, total, groove.drummer ?? groove.id)), pan: /kick|snare|bass/.test(roles[i]) || parts.length === 1 ? 0 : roles[i] === 'hats' ? .14 : [-.24, .26, -.4, .42][side++ % 4] }));
   const all = parts.map((_, i) => i), is = (...r) => all.filter(i => r.includes(roles[i])), drums = is('kick', 'snare', 'hats', 'perc'), tunes = is('chords', 'tune', 'bass'), upper = is('chords', 'tune');
   // Around eight seconds, in whole rounds, so a quick loop and a slow one both take their time.
   const eight = Math.max(1, Math.round(8 / once)), four = Math.max(1, Math.round(4 / once)), full = eight > 1 ? eight + eight % 2 : 1;

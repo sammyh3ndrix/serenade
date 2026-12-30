@@ -66,11 +66,13 @@ function hit(ctx, pack, voice, t, loud, out, key) {
   const [at, length] = fit[n % fit.length], s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = pack.buffer; g.gain.value = loud ** 1.35; s.connect(g).connect(out); s.start(t, at + pack.off, length); return { s, g };
 }
 function note(ctx, pack, pitch, t, length, loud, out, slide, key) {
-  let best = pack.notes, near = Infinity; for (const n of pack.notes) near = Math.min(near, Math.abs(n[0] - pitch)); best = pack.notes.filter(n => Math.abs(n[0] - pitch) === near);
+  // Quick notes have recordings of their own where there are any. Tuning is stored to a hundredth of a semitone, so notes that share a name are taken together.
+  const notes = pack.short && length < .3 ? pack.short : pack.notes; let near = Infinity; for (const n of notes) near = Math.min(near, Math.abs(n[0] - pitch)); let best = notes.filter(n => Math.abs(n[0] - pitch) < near + .4);
   const soft = Math.min(...best.map(n => Math.abs(n[3] - loud))); best = best.filter(n => Math.abs(n[3] - loud) === soft); const n = (turn.get(key) ?? 0) + 1; turn.set(key, n);
-  const [from, at, long] = best[n % best.length], s = ctx.createBufferSource(), g = ctx.createGain(), rate = 2 ** ((pitch - from) / 12), end = t + Math.min(length, long / rate);
+  const [from, at, long, , loop] = best[n % best.length], s = ctx.createBufferSource(), g = ctx.createGain(), rate = 2 ** ((pitch - from) / 12), end = t + (loop ? length : Math.min(length, long / rate));
   s.buffer = pack.buffer; s.playbackRate.setValueAtTime(rate, t); if (slide !== null) { s.playbackRate.setValueAtTime(rate, t + length * .55); s.playbackRate.exponentialRampToValueAtTime(2 ** ((slide - from) / 12), t + length * .8); }
-  const v = loud ** 1.2; g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, end); g.gain.setTargetAtTime(0, end, .045); s.connect(g).connect(out); s.start(t, at + pack.off, long); s.stop(end + .35);
+  const v = loud ** 1.2; g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, end); g.gain.setTargetAtTime(0, end, .045); s.connect(g).connect(out);
+  if (loop) { s.loop = true; s.loopStart = at + pack.off + loop; s.loopEnd = at + pack.off + long; s.start(t, at + pack.off); } else s.start(t, at + pack.off, long); s.stop(end + .35);
 }
 const read = new Map();
 /** A note clip as bars of [step, pitches, length, how hard, slide]. */
