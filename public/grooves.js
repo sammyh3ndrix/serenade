@@ -3,7 +3,7 @@
 // Style line:  id | name | tempo/steps per beat, s = swing | names that ARE this style ~ names that only lean on it
 //   A star before the id takes the drums and tempo from that genre's breakdown in sound.js.
 // Part line:   what it is called; instrument (see band.js), .chord, @shift; steps
-//   Drums: x main, o the low or open sound, - a light touch. Tuned: 0-9 a-z are semitones, _ holds a note. Shorter parts repeat.
+//   Drums: x main, o the low or open sound, - a light touch; r, t and q roll 2, 3 or 4 hits into one step. Tuned: 0-9 a-z are semitones, _ holds a note. Shorter parts repeat.
 import { SOUND } from './sound.js';
 
 const BOOK = `
@@ -38,17 +38,17 @@ Whistle synth;lead@12;c___f_____e_c___
 Bass;slap;0..0..3.5.....a.
 *hyphy|Hyphy||hyphy|hyphy movement|jerkin|ratchet music
 Bass;bass;0..0..0.0..3....
-*based-music|Based music|140/4|based music
-Kick;kick;x.....x...x.....
-Snare;snare;........x.......
-Hats;hat;x.x.x.x.x.x.x.x.
-808;808;0_____5___3_____
-Haze;pad.n;0_______8_______
+*based-music|Based music|132/4|based music
+Kick;kick;x..x......x.x...x..x......x...x.
+Snare;snare;........x...............x......-
+Hats;hat;x.-.x.-.x.-.x.x.x.-.x.-.x.-.x.xx
+808;808;0__0______7_____8__8______a___7_
+New age harp;harp;0.7.c.e.j.e.c.7.8.f.k.m.a.h.m.h.
 *cloud-rap|Cloud rap||cloud rap~vapor rap|cloud
 808;808;0_____3____5____
 Haze;pad.M7;8_______3_______
 *sad-rap-drain-gang|Sad rap||sad rap|sad rap drain gang
-808;808;0_____8___a_____
+808;808@-5;0_____8___a_____
 Synth;glass@-12;c.f.j.f.c.f.h.f.
 *emo-rap|Emo rap||emo rap
 808;808;0_____8___3_____
@@ -60,8 +60,8 @@ Bells;bells@-12;c...g...j.g.b...
 808;808;0_____0__9______
 Keys;epiano.M7;5_______4_______
 *rage|Rage||rage|rage rap
-808;808;0.....0...3.....
-Synth;lead.8;c.c.f.c.j.c.f.e.
+808;dirt808;0.....0...3.....
+Synth;supersaw.8;c.c.f.c.j.c.f.e.
 *jazz-rap|Jazz rap||jazz rap|jazz hip hop
 Bass;upright;0...3...5.7.a...
 Keys;epiano.m7;0__...0.5__...5.
@@ -127,16 +127,16 @@ Kick;kick;.....-........-.........
 cool-jazz|Cool jazz|116/3|cool jazz|modal jazz|west coast jazz~third stream|chamber jazz|ecm
 Brushes;brush;x..o..x..o..
 Bass;upright;0..7..a..7..5..7..a..c..
-Trumpet;brass;c_____f____.e__c_a7_____
+Trumpet;brass@-5;c_____f____.e__c_a7_____
 big-band|Big band|168/3|big band|big band music|swing revival~orchestral jazz|jazz orchestra|dance band
 Brass;brass.7;0_0_________.....0...0..
 Bass;upright;0..4..7..9..a..9..7..4..
 Ride;ride;x..x.xx..x.x
 Kick;kick;x..-..x..-..
 dixieland|Dixieland|190/2|dixieland|dixieland jazz|trad jazz|new orleans jazz|hot jazz|chicago jazz~early jazz
-Trumpet;brass;c.e.g_e.c.9.7___
+Trumpet;brass@-5;c.e.g_e.c.9.7___
 Clarinet;reed@12;g.e.c.e.g.j.g.e.
-Banjo;banjo.d;0.0.0.0.7.7.7.7.
+Banjo;banjo.d@-5;0.0.0.0.7.7.7.7.
 Tuba;tuba;0...7...7...2...
 gypsy-jazz|Gypsy jazz|200/2|gypsy jazz|jazz manouche|manouche~string jazz
 Rhythm guitar;muted.m;0.0.0.0.5.5.5.5.
@@ -150,7 +150,7 @@ second-line|Second line|98/4s|second line|new orleans r b|new orleans rhythm and
 Bass drum;kick;x..x..x...x.x...
 Snare;snare;x-xx-x-xx-x-xx-x
 Tuba;tuba;0..4..7...9.7...
-Trumpet;brass;..c.e.g_..e.c...
+Trumpet;brass@-5;..c.e.g_..e.c...
 latin-jazz|Latin jazz|190/2|latin jazz|afro cuban jazz|cubop~jazz samba
 Clave;wood;x..x..x...x.x...
 Congas;skin:330/200/.14;-.x.-.oo
@@ -169,7 +169,7 @@ Keys;epiano.M7;5_______4_______
 Bass;ebass;5..5....4..4....
 Brushes;brush;..x...x.
 free-jazz|Free jazz|150/4|free jazz|avant garde jazz|free improvisation|loft jazz~improvisation|improvised|free
-Sax;sax;c.d.7_j...bk_..1f.6_.h.ec..2.....
+Sax;sax@-2;c.d.7_j...bk_..1f.6_.h.ec..2.....
 Cymbals;ride;x.-x..x-.x.-x.x..-x-x..x.-..x-..x
 Drums;skin:240/120/.2;..x.ox...xo..x.oo..x..xo.x...ox..
 Bass;upright;0..6.1...b..7.3..c...2..8.5...a..
@@ -187,7 +187,7 @@ Fiddle;fiddle;c_e_g_e_c_9_7___
 cajun|Cajun and zydeco|128/4s|cajun|cajun music|zydeco|louisiana creole~swamp pop
 Accordion;accordion.M;0.00..0.0.07..0.
 Rubboard;scrape;x.--x.--
-Fiddle;fiddle;c_e_g_e_a_g_e_c_
+Fiddle;fiddle@-5;c_e_g_e_a_g_e_c_
 Bass;ebass;0...7...
 native-american|Powwow drum|92/2|powwow|pow wow|native american|indigenous of north america|inuit~first nations|native american church|round dance|american indian|peyote
 Drum;skin:95/70/.4;x.x.x.x.X.x.x.x.
@@ -526,7 +526,7 @@ afrobeats|Afrobeats|104/4|afrobeats|afropop|naija|azonto|alte|afro fusion|afrosw
 Kick;kick;x...x...x...x...
 Rim;rim;...x..x...x.x...
 Shaker;shaker;x-xx
-Log bass;log;0.....0..5....3.
+Log bass;log@2;0.....0..5....3.
 Keys;epiano.d;9__.9..5__.0..7_
 amapiano|Amapiano|113/4|amapiano|private school amapiano~piano house|sgija|kwaito house
 Log drum;log;0..0..0...3.5.0.
@@ -699,7 +699,7 @@ Harmonium;accordion;7_7_8_7_5_4_5___
 Chorus;choir;........c_a_8_7_
 bhangra|Bhangra|100/4s|bhangra|punjabi folk|punjabi|giddha|punjabi pop|uk bhangra|bhangra music~desi|desi hip hop|asian underground|urban desi
 Dhol;skin:360/85/.24;o..xx.x.x..xo.x.
-Tumbi;banjo;0.0.3.0.5.3.0.a.
+Tumbi;banjo@-5;0.0.3.0.5.3.0.a.
 Claps;hands;....x.......x...
 Bass;ebass;0.....0...0.3...
 bollywood|Bollywood|104/4|bollywood|filmi|hindi film|indian pop|indi pop|hindi pop|filmi music|kollywood|tollywood~indian|india|indian music|bhojpuri|marathi|assamese|odia|gujarati|garba|dandiya|lavani|rajasthani|hindi|bihu|south asian|manipuri|geet|bhajan pop
@@ -831,7 +831,7 @@ Bandurria;mandolin;0.4.7.c.7.4.
 Guitar;nylon.d;0...0.7...7.
 Voice;voice;g_h_g___e_c_
 pasodoble|Pasodoble|118/2|pasodoble|paso doble|copla|cuple|tonadilla|zarzuela|copla andaluza~spanish theatre|bullfight|genero chico|zarzuela music|cuplé
-Trumpets;brass;0_01454_5_4_1_0_
+Trumpets;brass@-5;0_01454_5_4_1_0_
 Castanets;castanet;x.xxx.x.
 Low brass;tuba;0.7.0.7.1.8.0.7.
 Snare;snare;x.xxx.x.
@@ -887,9 +887,9 @@ Baglama;banjo.m;..0.0...0.0...0.0.
 Bass;upright;0...0...5...7...0.
 Drum;skin:300/100/.22;o.x.o.x.o.x.o.x.x.
 balkan-brass|Balkan brass|132/4|balkan brass|balkan brass band|cocek|balkan|romani|gypsy|gypsy music|kolo|turbo folk|balkan music|novokomponovana|manele~serbian|serbia|macedonian|bosnian|bosnia|croatian|croatia|yugoslav|sevdalinka|starogradska|tamburitza|montenegrin|albanian|albania|kosovo|narodna|roma|gypsy punk|sevdah|dalmatian|klapa|north macedonia|tallava|yugoslavia|chalga pop|ganga|bosnian root|izvorna
-Trumpets;brass;0.1.4.5_7.5.4.1.
+Trumpets;brass@-5;0.1.4.5_7.5.4.1.
 Tubas;tuba;0..0..0.5..5..7.
-Horns;brass.m;..0..0.0..5..7.7
+Horns;brass.m@-5;..0..0.0..5..7.7
 Tapan;skin:380/80/.22;o.xx.xo.o.xx.xx.
 bulgarian|Bulgarian 7/8|220/1|bulgarian|bulgarian folk|rachenitsa|chalga|pop folk|horo|bulgarian music|ruchenitsa~bulgaria|thracian|kopanitsa|oro|pirin|macedonian folk|thrace
 Tupan;skin:380/80/.22;oxoxoxx
@@ -902,7 +902,7 @@ Violin;fiddle;g_h_j_g_e_h_g_e_
 Pan flute;flute;c___e_g_________
 Bass;upright;0...7...5...7...
 csardas|Csárdás|108/4|csardas|verbunkos|hungarian|hungarian folk|magyar nota|tanchaz|hungarian folk music~hungary|legenyes|hungarian gypsy
-Violin;fiddle;c_efgfecd_cbc___
+Violin;fiddle@-5;c_efgfecd_cbc___
 Viola offbeats;strings.m;..0...0...5...7.
 Cimbalom;harpsichord;c.g.c.g.h.c.j.b.
 Bass;upright;0...0...5...7...
@@ -983,7 +983,7 @@ Lute;oud;0.7.c.7.8.f.7.b.
 Viol;cello;0_______8___7___
 Tabor;skin:280/140/.18;o...x.x.
 march|March|116/2|march|military march|military music|marching band|marches|martial music|fife and drum|military band|marching|drum and bugle corps|funeral march|drum corps|brass band music|marcha~patriotic|national|bugle|fanfare|military|war|wind band|concert band|circus|brass|regimental|revolutionary|partisan|anthems|battle|communist|propaganda|procession|processional marches|football chant
-Brass;brass;0_4_7___7_9_7___5_4_2_7_4_2_0___
+Brass;brass@-5;0_4_7___7_9_7___5_4_2_7_4_2_0___
 Low brass;tuba;0.7.0.7.5.0.7.2.0.7.0.7.7.2.0...
 Snare;snare;x.xxx.x.
 Bass drum;kick;x.x.
@@ -1027,11 +1027,46 @@ Electric piano;epiano.M7;5__..5..4__..4..
 Guitar;muted.M;..0.0..0..0.0..0
 Kick;kick;x...x...
 Clap;clap;....x...
-hyperpop|Hyperpop|160/4|hyperpop|pc music|bubblegum bass|digicore|glitchcore|dariacore|robloxcore|jerk~nightcore|sigilkore|glitch pop|glitch hop|scenecore|krushclub|hexd|sped up
-Kick;kick;x..x..x.x...x...
-Clap;clap;....x.......x..x
-808;808;0..0..0.8...a...
-Bright synth;square@12;c.g.j.g.f.j.m.j.
+hyperpop|Hyperpop|150/4|hyperpop|pc music|bubblegum bass~nightcore|glitch pop|scenecore|hexd|sped up
+Kick;kick;x...x...x...x...x...x...x...x.x.
+Clap;clap;....x.......x.......x.......x..r
+Hats;tick;..o...o...o...o...o...o...o.x.xr
+Bass;bass;8.8.8.8.a.a.a.a.0.0.0.0.3.3.3.3.
+Chords;supersaw.n;8_____8_a_____a_0_____0_3_____3_
+Bright synth;square@12;j.f.c.f.h.e.a.e.j.f.c.f.m.j.f.j.
+digicore|Digicore|150/4|digicore|glitchcore|robloxcore~digi core
+Kick;kick;x.....x...x.....x..x......x.....x.....x...x.....x..x......x..x..
+Snare;crack;........x...............x......-........x...............x..-..xr
+Hats;tick;x.x.x.r.x.x.x.x.x.xxx.x.x.t.x.rrx.x.x.r.x.x.x.o.x.x.xxr.x.q.x.tt
+808;dirt808;8_____8_..8_____a__a__....a_____0_____0_..0_____3__3__....3__2__
+Pluck;pluck;j..f..c.j..f..h.h..e..a.h..e..f.j..f..c.j..m..j.m..j..f.h..f..e.
+Chords;supersaw.n@-12;8_______________a_______________0_______________3_______________
+jerk|Jerk|150/4|jerk|new jerk|jerk rap
+Kick;kick;x..x......x.....x..x......x..x..
+Clap;clap;....x..x....x.......x..x....x..x
+Hats;tick;x.x.x.x.x.x.x.r.x.x.x.x.x.r.x.xx
+808;808;0__0______8_____a__a______8__7__
+Bells;bells@-12;c...j.h.f...e.f.c...j.h.k...j.h.
+sigilkore|Sigilkore|142/4|sigilkore
+Kick;kick;x.....x..x......x.....x...x..x..
+Snare;crack;........x...............x.......
+Hats;tick;x.x.x.x.x.t.x.x.x.xxx.x.x.x.r.q.
+808;dirt808;0_____0__1______0_____0___8__7__
+Haze;pad.5;0_______________1_______________
+Dark bells;metal@12;c..d..j.c..d..k.c..d..j.i..h..d.
+krushclub|Krushclub|145/4|krushclub|krush club
+Kick;kick;x...x...x..x..x.x...x...x..x..x.
+Clap;clap;....x.......x.......x.......x.xr
+Hats;tick;..x...x...x...x...x...x...x...rr
+808;dirt808;0_______0__0__0_8_______a__a__a_
+Crushed synth;square;c.c.f.c.j.c.f.e.c.c.f.c.k.j.h.e.
+dariacore|Dariacore|175/4|dariacore
+Kick;kick;x...x...x...x...x...x...x..x..x.
+Break snare;crack;....x..-.-..x..-....x..-.x..x.rr
+Hats;tick;x.xxx.x.x.xxx.x.x.xxx.x.x.r.x.rr
+808;dirt808;8_______a_______0_______3___2___
+Chords;supersaw.n;8__8__8_a__a__a_0__0__0_3__3__3_
+Chopped lead;pluck@12;c.cf..j.a.ae..h.c.cf..j.m.jf..e.
 *synth-pop|Synth-pop||synth pop|synthpop|electropop|new romantic|dance rock|futurepop|electronic pop|techno pop|neue deutsche welle|indietronica|minimal synth~electro pop|dance pop synth|synth|folktronica|electronic rock|synth punk|electroclash|alternative dance|new pop|synth rock|electronic body pop
 Synth bass;bass;0.0.0.0.8.8.a.a.
 Synth;lead;c_f_j___h_f_e___
@@ -1072,7 +1107,7 @@ Pad;pad.n;0_______8___a___
 psytrance|Psytrance|145/4|psytrance|goa trance|psychedelic trance|full on|dark psytrance|psybient|suomisaundi|forest psytrance|darkpsy|goa~hi tech|psydub|psybreaks|psychedelic techno|psychill
 Kick;kick;x...
 Bass;bass;.000
-Acid line;acid@12;0.1.0.7.0.8.1.0.
+Acid line;acid@19;0.1.0.7.0.8.1.0.
 Hats;hat;..x.
 hardstyle|Hardstyle and gabber|155/4|hardstyle|gabber|hardcore techno|happy hardcore|rawstyle|jumpstyle|uk hardcore|mainstream hardcore|frenchcore|hardcore electronic|speedcore|hard house|makina|bouncy techno|terrorcore~hard dance|hard nrg|donk|bounce uk|doomcore|early hardcore|nu style|hardcore breaks|euphoric|uptempo|lento violento|scouse house|splittercore|rave
 Distorted kick;kick;x...x...
@@ -1128,14 +1163,14 @@ Drone;power@-5;0_______________
 noise-music|Noise|60/4|noise|noise music|harsh noise|japanoise|harsh noise wall|danger music~drone noise|harsh|glitch noise|static|onkyo|wall
 Harsh noise;noise;xxxxxxxx
 Static;hat;o-o-oo-o
-Feedback;power@12;0_1_______6_____
-Rumble;sub;0_______________
+Feedback;power@4;0_1_______6_____
+Rumble;sub@-5;0_______________
 *idm|IDM|124/4|idm|intelligent dance music|glitch|electronica|braindance|glitch music|microsound|clicks and cuts|experimental electronic~leftfield|drill n bass|digital hardcore|experimental techno|algorave|leftfield bass|digital
 Kick;kick;x..x...x..x...x.
 Clicks;rim;..x.x-.-x.-x.--x
 Snare;snare;....x..-....x.--
 Keys;bells@-12;c...j..e....g.b.
-Bass;sub;0__..0..a__..5..
+Bass;sub@-5;0__..0..a__..5..
 ambient|Ambient|60/4|ambient|ambient music|dark ambient|space music|space ambient|new age|new age music|drone|drone music|dungeon synth|berlin school|environmental music|healing music|illbient~progressive electronic|space|chill out|isolationism|ritual ambient|ambient noise|atmospheric|nature|field recording|soundscape|relaxation|healing|muzak|binaural|wellness|environmental
 Pad;pad.M7;0_______________5_______________
 Low drone;drone@-12;0_______________________________
@@ -1246,7 +1281,7 @@ medieval:hurdy gurdy
 klezmer:jews,jewish diaspora,yiddishe`;
 const COLORS = ['#ff5526', '#ffffff', '#b9ccff', '#ffb638', '#2fdcb0', '#b48cff'];
 // Each kind of sound keeps one color where it can: low drums ember, sharp hits white, light ticks moonlight, bass and chords sea glass, tunes brass.
-const KIND = [/^(kick|stomp|gong|timpani|tabla|skin)$/, /^(snare|clap|hands|rim|block|wood|castanet|cymbals|noise|bell)$/, /^(hat|ride|crash|brush|shaker|scrape|triangle|jingle|scratch)$/, /^(fiddle|voice|flute|sax|reed|lead|guitar|mandolin|banjo|koto|sitar|bells|brass|harmonica|accordion|kalimba|mallet|metal|steelpan|harp|acid|arp|square|glass|pipes|electric|oud)$/];
+const KIND = [/^(kick|stomp|gong|timpani|tabla|skin)$/, /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|noise|bell)$/, /^(hat|tick|ride|crash|brush|shaker|scrape|triangle|jingle|scratch)$/, /^(fiddle|voice|flute|sax|reed|lead|guitar|mandolin|banjo|koto|sitar|bells|brass|harmonica|accordion|kalimba|mallet|metal|steelpan|harp|acid|arp|pluck|square|glass|pipes|electric|oud)$/];
 
 const also = new Map(PLACES.split('\n').map(l => { const [id, words] = l.split(':'); return [id, words.replaceAll(',', '|')]; }));
 const names = list => list ? new RegExp(`\\b(?:${list.split('|').sort((a, b) => b.length - a.length).join('|')})\\b`, 'g') : null;
@@ -1256,7 +1291,7 @@ function part(line) {
   const [label, voice, steps] = line.split(';'), [, name, args, chord, shift] = voice.match(/^(\w+)(?::([\d/.]+))?(?:\.(\w*))?(?:@(-?\d+))?$/);
   return { label, voice: name, args: args?.split('/').map(Number), chord, shift: Number(shift ?? 0), steps: isStruck(name) ? steps.toLowerCase() : steps };
 }
-const STRUCK = new Set('kick snare clap hands rim hat ride crash brush shaker scrape bell wood block triangle jingle castanet stomp gong cymbals tabla noise scratch skin'.split(' '));
+const STRUCK = new Set('kick snare crack clap hands rim hat tick ride crash brush shaker scrape bell wood block triangle jingle castanet stomp gong cymbals tabla noise scratch skin'.split(' '));
 const isStruck = v => STRUCK.has(v);
 
 function paint(parts) {

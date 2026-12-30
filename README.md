@@ -35,7 +35,7 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 | [MusicBrainz](https://musicbrainz.org) | genres, subgenre, influence and fusion links | CC0 |
 | `tools/curated.txt` | hand-written lineage of about 60 genres, with approximate dates | this project |
 
-`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: 248 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/band.js` synthesizes the instruments in the browser.
+`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: about 250 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/band.js` synthesizes the instruments in the browser.
 
 `public/videos.js` maps genres to one YouTube video each, played through YouTube's embedded player. Nothing is loaded from YouTube until a song is played. `python tools/check_videos.py` confirms every video still exists and allows embedding.
 

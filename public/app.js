@@ -102,7 +102,7 @@ function song(play) {
 }
 
 // How hard each instrument moves the scene: low drums hit it, sharp ones flash it, tunes nudge it.
-const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|sub|log)$/, CRACK = /^(snare|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
+const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|dirt808|sub|log)$/, CRACK = /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
 function drum({ groove, own }, stopSong) {
   const { parts, bpm, per } = groove, total = lengthOf(groove), low = parts.some(p => THUMP.test(p.voice)), gap = parts.length > 1 ? 60 / (parts.length - 1) : 0;
   const at = (i, r) => { const a = i / total * Math.PI * 2 - Math.PI / 2; return [r * Math.cos(a), r * Math.sin(a)]; };

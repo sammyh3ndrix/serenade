@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildGraph, walk } from '../public/graph.js';
 import { GROOVES, grooveFor } from '../public/grooves.js';
-import { VOICES, isPitched, lengthOf } from '../public/band.js';
+import { VOICES, isPitched, lengthOf, lowest } from '../public/band.js';
 import { SOUND, soundFor } from '../public/sound.js';
 import { VIDEOS } from '../public/videos.js';
 
@@ -52,8 +52,8 @@ test('every genre has a groove that the band can play', () => {
     for (const p of g.parts) {
       assert.ok(VOICES.has(p.voice), `${g.id} ${p.voice}`);
       assert.equal(lengthOf(g) % p.steps.length, 0, `${g.id} ${p.label}`);
-      assert.match(p.steps, isPitched(p.voice) ? /^[0-9a-z._]+$/ : /^[xo.-]+$/, `${g.id} ${p.label}`);
-      assert.match(p.steps, isPitched(p.voice) ? /[0-9a-z]/ : /[xo-]/, `${g.id} ${p.label}`);
+      assert.match(p.steps, isPitched(p.voice) ? /^[0-9a-z._]+$/ : /^[xortq.-]+$/, `${g.id} ${p.label}`);
+      assert.match(p.steps, isPitched(p.voice) ? /[0-9a-z]/ : /[xortq-]/, `${g.id} ${p.label}`);
     }
   }
   for (const n of graph.nodes) assert.ok(grooveFor(graph, n.i)?.groove.parts.length, n.slug);
@@ -65,4 +65,16 @@ test('genres get instruments that suit them', () => {
   assert.equal(of('asturian-folk-music').groove.id, 'bagpipe');
   assert.equal(of('asturian-folk-music').own, false);
   assert.deepEqual(of('tuba-music').groove.parts.map(p => p.voice), ['tuba', 'tuba']);
+});
+
+test('the same number is the same note on every instrument', () => {
+  for (const v of VOICES) if (isPitched(v)) assert.equal(lowest(v) % 12, 0, v);
+});
+
+test('digicore and its relatives each have their own beat, with rolling hats', () => {
+  for (const id of ['digicore', 'jerk', 'sigilkore', 'krushclub', 'dariacore']) {
+    const { groove, own } = grooveFor(graph, graph.bySlug.get(id));
+    assert.deepEqual([groove.id, own], [id, true]);
+    assert.match(groove.parts.find(p => p.voice === 'tick').steps, /[rtq]/, id);
+  }
 });

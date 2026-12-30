@@ -33,17 +33,20 @@ function tone(ctx, out, t, level, length, from, to = from, type = 'sine', bend =
   o.connect(fade(ctx, out, t, level, length, attack)); o.start(t); o.stop(t + attack + length + .02);
 }
 
-// Struck things. c is how it is struck: x main, o the other (low or open) sound, - a light touch.
+// Struck things. c is how it is struck: x main, o the other (low or open) sound, - a light touch. r, t and q roll 2, 3 or 4 hits into the step.
+const ROLL = { r: 2, t: 3, q: 4 };
 const STRUCK = {
   kick: (c, t, out, ctx) => { const v = c === '-' ? .4 : .85; tone(ctx, out, t, v, .32, 150, 46, 'sine', .09); hiss(ctx, out, t, v * .12, .02, 'highpass', 2500); },
   snare: (c, t, out, ctx) => { const v = c === '-' ? .13 : .5; hiss(ctx, out, t, v, .16, 'bandpass', 2200, .5); tone(ctx, out, t, v * .7, .1, 230, 170); },
+  crack: (c, t, out, ctx) => { const v = c === '-' ? .16 : .55; hiss(ctx, out, t, v, .13, 'bandpass', 2700, .45); hiss(ctx, out, t, v * .55, .2, 'highpass', 5200); tone(ctx, out, t, v * .9, .09, 290, 185, 'triangle', .03); },
+  tick: (c, t, out, ctx) => { const v = c === '-' ? .17 : .36, l = c === 'o' ? .22 : .032; hiss(ctx, out, t, v, l, 'highpass', 9000); hiss(ctx, out, t, v * .7, l * .8, 'bandpass', 6800, 3); },
   clap: (c, t, out, ctx) => { const v = c === '-' ? .4 : 1.2; for (const d of [0, .011, .022]) hiss(ctx, out, t + d, v, d > .02 ? .14 : .02, 'bandpass', 1500, 1.1); },
   hands: (c, t, out, ctx) => { const v = c === '-' ? .5 : 1.5; for (const d of [0, .006, .015, .021]) hiss(ctx, out, t + d, v * .8, .045, 'bandpass', 1100 + d * 26000, 1.6); },
   rim: (c, t, out, ctx) => { const v = c === '-' ? .12 : .34; tone(ctx, out, t, v, .035, 1700, 1500, 'triangle'); tone(ctx, out, t, v, .03, 820, 800, 'square'); },
-  hat: (c, t, out, ctx) => hiss(ctx, out, t, c === '-' ? .1 : .2, c === 'o' ? .26 : .05, 'highpass', 8000),
-  ride: (c, t, out, ctx) => { const v = c === '-' ? .06 : .12; hiss(ctx, out, t, v, .3, 'highpass', 6500); tone(ctx, out, t, v * .35, .35, 3230, 3230, 'square'); },
+  hat: (c, t, out, ctx) => hiss(ctx, out, t, c === '-' ? .16 : .33, c === 'o' ? .26 : .05, 'highpass', 8000),
+  ride: (c, t, out, ctx) => { const v = c === '-' ? .1 : .19; hiss(ctx, out, t, v, .3, 'highpass', 6500); tone(ctx, out, t, v * .35, .35, 3230, 3230, 'square'); },
   crash: (c, t, out, ctx) => hiss(ctx, out, t, .22, 1.3, 'highpass', 4200),
-  brush: (c, t, out, ctx) => hiss(ctx, out, t, c === '-' ? .08 : .2, c === 'o' ? .3 : .12, 'bandpass', 3800, .5, c === 'o' ? .06 : .01),
+  brush: (c, t, out, ctx) => hiss(ctx, out, t, c === '-' ? .12 : .29, c === 'o' ? .3 : .12, 'bandpass', 3800, .5, c === 'o' ? .06 : .01),
   shaker: (c, t, out, ctx) => hiss(ctx, out, t, c === '-' ? .13 : .32, .05, 'bandpass', 6500, 1.1, .014),
   scrape: (c, t, out, ctx) => { const n = c === '-' ? 2 : 6; for (let i = 0; i < n; i++) hiss(ctx, out, t + i * .013, c === '-' ? .4 : .65, .012, 'bandpass', 4200 + i * 180, 2.4); },
   bell: (c, t, out, ctx) => { const f = c === 'o' ? 560 : 830, v = c === '-' ? .05 : .13; tone(ctx, out, t, v, .2, f, f, 'square'); tone(ctx, out, t, v * .7, .16, f * 1.48, f * 1.48, 'square'); },
@@ -109,44 +112,49 @@ const synth = ({ waves, level, attack = .005, fall = 0, release = .08, cut = 120
 const AH = [[730, 2.6], [1090, 1.5], [2440, .5]], saw = n => [['sawtooth', 1, n, -7], ['sawtooth', 1, n, 7]];
 
 // [lowest note, how to play it]. In a pattern, 0-9 then a-z count semitones up from that note.
+// Every lowest note is a C, so the same number is the same note on every instrument.
 const PLAYED = {
-  808: [31, synth({ waves: [['sine', 1, 1], ['triangle', 1, .25]], level: .62, fall: 1.2, glide: 7 })],
-  sub: [31, synth({ waves: [['sine', 1, 1], ['sine', 2, .2]], level: .36 })],
+  808: [36, synth({ waves: [['sine', 1, 1], ['triangle', 1, .25]], level: .62, fall: 1.2, glide: 7 })],
+  dirt808: [36, synth({ waves: [['sine', 1, .8], ['triangle', 1, .3]], level: .36, fall: 1.1, glide: 7, drive: true })],
+  sub: [36, synth({ waves: [['sine', 1, 1], ['sine', 2, .2]], level: .54 })],
   bass: [36, synth({ waves: [['sawtooth', 1, .55], ['square', 1, .3]], level: .4, fall: .6, cut: 420, open: 4 })],
-  wobble: [31, synth({ waves: [...saw(.5), ['sine', 1, .7]], level: .21, cut: 700, tremble: 7 })],
+  wobble: [36, synth({ waves: [...saw(.5), ['sine', 1, .7]], level: .21, cut: 700, tremble: 7 })],
   ebass: [36, synth({ waves: [['triangle', 1, 1], ['sine', 2, .25]], level: .58, fall: .95, cut: 900, open: 2.5 })],
   slap: [36, synth({ waves: [['sawtooth', 1, .7], ['triangle', 1, .5]], level: .4, fall: .35, cut: 700, open: 8 })],
-  upright: [36, string(.95, .22, 1.3, 1300)],
-  guitar: [48, string(.5, .6, 1.6)], nylon: [48, string(.6, .28, 1.4, 4200)], banjo: [55, string(.42, .95, .55)], harp: [60, string(.5, .5, 1.8)], koto: [60, string(.5, .8, 1.3)],
-  sitar: [48, string(.45, 1, 2)], oud: [43, string(.6, .4, 1, 3600)], mandolin: [60, string(.42, .85, .6)], harpsichord: [60, string(.36, 1, .8)], electric: [48, string(.46, .5, 1.2, 3400)],
-  muted: [48, string(.6, .4, .16, 2400)],
-  power: [40, synth({ waves: saw(.42), level: .17, cut: 2300, drive: true, release: .05 })], chug: [40, synth({ waves: saw(.5), level: .26, fall: .13, cut: 1100, drive: true })],
+  upright: [36, string(.7, .22, 1.3, 1300)],
+  guitar: [48, string(.42, .6, 1.6)], nylon: [48, string(.6, .28, 1.4, 4200)], banjo: [60, string(.42, .95, .55)], harp: [60, string(.5, .5, 1.8)], koto: [60, string(.4, .8, 1.3)],
+  sitar: [48, string(.36, 1, 2)], oud: [48, string(.6, .4, 1, 3600)], mandolin: [60, string(.42, .85, .6)], harpsichord: [60, string(.36, 1, .8)], electric: [48, string(.35, .5, 1.2, 3400)],
+  muted: [48, string(.45, .4, .16, 2400)],
+  power: [48, synth({ waves: saw(.42), level: .17, cut: 2300, drive: true, release: .05 })], chug: [36, synth({ waves: saw(.5), level: .26, fall: .13, cut: 1100, drive: true })],
   piano: [60, synth({ waves: [['triangle', 1, .8], ['sine', 2, .3], ['sine', 3, .12], ['sine', 4, .05]], level: .38, fall: 1.4, cut: 5200 })],
-  epiano: [60, synth({ waves: [['sine', 1, 1], ['sine', 2, .14], ['sine', 7, .06]], level: .27, fall: 1.7 })],
+  epiano: [60, synth({ waves: [['sine', 1, 1], ['sine', 2, .14], ['sine', 7, .06]], level: .2, fall: 1.7 })],
   organ: [60, synth({ waves: [['sine', .5, .5], ['sine', 1, .7], ['sine', 2, .45], ['sine', 3, .25], ['sine', 4, .15]], level: .13, attack: .012 })],
   accordion: [60, synth({ waves: [['sawtooth', 1, .4, -9], ['sawtooth', 1, .4, 9], ['square', 1, .2]], level: .15, attack: .03, cut: 2900 })],
-  harmonica: [67, synth({ waves: [['square', 1, .4], ['sawtooth', 1, .4]], level: .13, attack: .04, cut: 2600, vibrato: 14 })],
+  harmonica: [72, synth({ waves: [['square', 1, .4], ['sawtooth', 1, .4]], level: .13, attack: .04, cut: 2600, vibrato: 14 })],
   strings: [60, synth({ waves: saw(.5), level: .19, attack: .09, release: .22, cut: 3000, vibrato: 9 })], tremolo: [60, synth({ waves: saw(.5), level: .18, attack: .05, release: .2, cut: 3000, tremble: 11 })],
-  cello: [43, synth({ waves: saw(.5), level: .24, attack: .06, release: .15, cut: 1500, vibrato: 9 })], pizzicato: [55, string(.65, .3, .35, 3000)],
-  fiddle: [67, synth({ waves: [['sawtooth', 1, .8]], level: .15, attack: .03, release: .05, cut: 3800, vibrato: 14 })],
-  brass: [55, synth({ waves: saw(.5), level: .2, attack: .035, cut: 2100, open: .5 })], tuba: [36, synth({ waves: [['sawtooth', 1, .7], ['sine', 1, .5]], level: .42, attack: .02, cut: 520, release: .05 })],
-  sax: [58, synth({ waves: [['sawtooth', 1, .6], ['square', 1, .25]], level: .18, attack: .03, cut: 2000, vibrato: 11, breath: .03 })],
+  cello: [48, synth({ waves: saw(.5), level: .24, attack: .06, release: .15, cut: 1500, vibrato: 9 })], pizzicato: [60, string(.46, .3, .35, 3000)],
+  fiddle: [72, synth({ waves: [['sawtooth', 1, .8]], level: .15, attack: .03, release: .05, cut: 3800, vibrato: 14 })],
+  brass: [60, synth({ waves: saw(.5), level: .2, attack: .035, cut: 2100, open: .5 })], tuba: [36, synth({ waves: [['sawtooth', 1, .7], ['sine', 1, .5]], level: .42, attack: .02, cut: 520, release: .05 })],
+  sax: [60, synth({ waves: [['sawtooth', 1, .6], ['square', 1, .25]], level: .18, attack: .03, cut: 2000, vibrato: 11, breath: .03 })],
   flute: [72, synth({ waves: [['sine', 1, 1], ['sine', 2, .14]], level: .2, attack: .05, vibrato: 11, breath: .07 })], reed: [60, synth({ waves: [['square', 1, .4], ['sawtooth', 1, .5]], level: .12, attack: .02, cut: 3400, vibrato: 12 })],
   pipes: [60, synth({ waves: [['sawtooth', 1, .6], ['square', 1, .3]], level: .11, attack: .02, release: .03, cut: 4200 })],
-  choir: [55, synth({ waves: [['sawtooth', 1, .5, -10], ['sawtooth', 1, .5, 10], ['sawtooth', 1, .4]], level: .30, attack: .1, release: .25, formant: AH, vibrato: 10 })],
-  voice: [60, synth({ waves: [['sawtooth', 1, .9]], level: .38, attack: .05, release: .1, formant: AH, vibrato: 16 })], throat: [43, synth({ waves: [['sawtooth', 1, 1]], level: .5, attack: .1, formant: [[520, 2], [1250, 3], [1700, 1]], vibrato: 4 })],
+  choir: [60, synth({ waves: [['sawtooth', 1, .5, -10], ['sawtooth', 1, .5, 10], ['sawtooth', 1, .4]], level: .30, attack: .1, release: .25, formant: AH, vibrato: 10 })],
+  voice: [60, synth({ waves: [['sawtooth', 1, .9]], level: .38, attack: .05, release: .1, formant: AH, vibrato: 16 })], throat: [36, synth({ waves: [['sawtooth', 1, 1]], level: .5, attack: .1, formant: [[520, 2], [1250, 3], [1700, 1]], vibrato: 4 })],
   drone: [48, synth({ waves: [['sawtooth', 1, .4, -4], ['sawtooth', 1, .4, 4], ['sine', .5, .5]], level: .16, attack: .3, release: .3, cut: 1300 })],
   didgeridoo: [36, synth({ waves: [['sawtooth', 1, 1]], level: .5, attack: .04, cut: 1500, tremble: 5, formant: [[300, 2.5], [900, 1.5], [1500, .8]] })],
-  pad: [60, synth({ waves: [...saw(.4), ['sine', .5, .4]], level: .17, attack: .35, release: .5, cut: 1500 })], glass: [72, synth({ waves: [['sine', 1, 1], ['sine', 2.01, .3], ['sine', 3.02, .1]], level: .17, attack: .12, release: .6 })],
+  pad: [60, synth({ waves: [...saw(.4), ['sine', .5, .4]], level: .17, attack: .35, release: .5, cut: 1500 })], glass: [72, synth({ waves: [['sine', 1, 1], ['sine', 2.01, .3], ['sine', 3.02, .1]], level: .125, attack: .12, release: .6 })],
   lead: [60, synth({ waves: saw(.5), level: .16, cut: 4200, release: .06 })], square: [60, synth({ waves: [['square', 1, .6]], level: .19, release: .02, cut: 7000 })], stab: [60, synth({ waves: saw(.5), level: .25, fall: .28, cut: 1800, open: 3 })],
-  acid: [43, synth({ waves: [['sawtooth', 1, .8]], level: .27, fall: .3, cut: 500, open: 8 })], arp: [60, synth({ waves: [['sawtooth', 1, .5], ['square', 1, .3, 6]], level: .24, fall: .3, cut: 2200, open: 2.5 })],
-  bells: [72, synth({ waves: [['sine', 1, 1], ['sine', 2.76, .4], ['sine', 5.4, .16]], level: .2, fall: 1.4 })], metal: [60, synth({ waves: [['sine', 1, 1], ['sine', 1.006, .7], ['sine', 2.71, .45], ['sine', 5.15, .16]], level: .22, fall: 1.1 })],
+  acid: [36, synth({ waves: [['sawtooth', 1, .8]], level: .27, fall: .3, cut: 500, open: 8 })], arp: [60, synth({ waves: [['sawtooth', 1, .5], ['square', 1, .3, 6]], level: .24, fall: .3, cut: 2200, open: 2.5 })],
+  supersaw: [60, synth({ waves: [['sawtooth', 1, .3, -19], ['sawtooth', 1, .3, -8], ['sawtooth', 1, .34], ['sawtooth', 1, .3, 9], ['sawtooth', 1, .3, 20]], level: .13, attack: .012, release: .16, cut: 6500 })],
+  pluck: [60, synth({ waves: [['sawtooth', 1, .45, -9], ['sawtooth', 1, .45, 9], ['square', 2, .16]], level: .27, fall: .34, cut: 2900, open: 3.4 })],
+  bells: [72, synth({ waves: [['sine', 1, 1], ['sine', 2.76, .4], ['sine', 5.4, .16]], level: .125, fall: 1.4 })], metal: [60, synth({ waves: [['sine', 1, 1], ['sine', 1.006, .7], ['sine', 2.71, .45], ['sine', 5.15, .16]], level: .13, fall: 1.1 })],
   mallet: [60, synth({ waves: [['sine', 1, 1], ['sine', 3.95, .3], ['sine', 9.2, .06]], level: .42, fall: .32 })], kalimba: [60, synth({ waves: [['sine', 1, 1], ['sine', 5.8, .14], ['triangle', 1, .2]], level: .36, fall: .8 })],
-  steelpan: [67, synth({ waves: [['sine', 1, 1], ['sine', 2, .5], ['sine', 3.01, .22]], level: .26, fall: .5 })], log: [38, synth({ waves: [['sine', 1, 1], ['triangle', 2, .2]], level: .62, fall: .45, glide: 5 })],
+  steelpan: [72, synth({ waves: [['sine', 1, 1], ['sine', 2, .5], ['sine', 3.01, .22]], level: .26, fall: .5 })], log: [36, synth({ waves: [['sine', 1, 1], ['triangle', 2, .2]], level: .62, fall: .45, glide: 5 })],
   timpani: [36, synth({ waves: [['sine', 1, 1], ['sine', 1.5, .4], ['sine', 2, .2]], level: .62, fall: 1.1, glide: 1 })],
 };
 export const VOICES = new Set([...Object.keys(STRUCK), ...Object.keys(PLAYED)]);
 export const isPitched = voice => voice in PLAYED;
+export const lowest = voice => PLAYED[voice]?.[0];
 
 const CHORDS = { M: [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], M7: [0, 4, 7, 11], sus: [0, 5, 7], 8: [0, 12] };
 // d and n pick major or minor for each chord, as they fall in a major (d) or minor (n) key.
@@ -158,7 +166,11 @@ const heldFor = (steps, i) => { let n = 1; while (n < steps.length && steps[(i +
 export function strike(ctx, out, part, step, t, stepLength) {
   const c = hits(part, step);
   if (!c) return;
-  if (!isPitched(part.voice)) return STRUCK[part.voice](c, t, out, ctx, part.args);
+  if (!isPitched(part.voice)) {
+    const n = ROLL[c]; if (!n) return STRUCK[part.voice](c, t, out, ctx, part.args);
+    for (let i = 0; i < n; i++) STRUCK[part.voice](i ? '-' : 'x', t + i * stepLength / n, out, ctx, part.args);
+    return;
+  }
   const [low, play] = PLAYED[part.voice], n = parseInt(c, 36), notes = chordAt(part.chord, n), hold = heldFor(part.steps, step % part.steps.length) * stepLength * .92;
   if (notes.length > 1) { const g = ctx.createGain(); g.gain.value = notes.length > 3 ? .5 : .58; g.connect(out); out = g; }
   // Strummed chords are spread very slightly, the way a hand crosses the strings.
