@@ -236,7 +236,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   const pulse = (kind, power = 1) => { if (kind === 'kick') { U.uKick.value = Math.max(U.uKick.value, power); const b = U.uBeats.value; b.set(calm ? 9 : (1 - power) * .6, b.x, b.y, b.z); } if (kind === 'snare') U.uSnare.value = Math.max(U.uSnare.value, power); };
 
   function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, [1.5, 1, .75, .6][quality]);
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, [canvas.clientWidth < 761 ? 2 : 1.5, 1, .75, .6][quality]);
     if (!w || !h) return;
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
     camera.aspect = w / h; camera.setViewOffset(w, h, (pad.right - pad.left) / 2, (pad.bottom - pad.top) / 2, w, h); camera.updateProjectionMatrix();
@@ -393,7 +393,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     setSpin: on => { controls.autoRotate = on; },
     setHover: id => { hover = id; },
     /** Shows another scene in place of the genres, sharing this renderer, so only one is ever using the graphics card. */
-    setStage: s => { if (stage === s) return; stage?.active(false); stage = s; pass.scene = s ? s.scene : scene; pass.camera = s ? s.camera : camera; controls.enabled = !s; s?.active(true); resize(); },
+    setStage: s => { if (stage === s) return; stage?.active(false); stage = s; slow = 16; trial = null; /* loading a stage says nothing about how fast it runs */ pass.scene = s ? s.scene : scene; pass.camera = s ? s.camera : camera; controls.enabled = !s; s?.active(true); resize(); },
     cloud: U.uMap.value, renderer,
     lock: on => { controls.enabled = !on && !stage; },
     /** Drags a genre to a point on the screen, or lets go of it with null. The scene holds still meanwhile. */

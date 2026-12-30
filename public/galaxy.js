@@ -10,7 +10,7 @@ const STEPS = 44, BOLTS = 220, NOW = 9999; // a year after every artist: nothing
 
 const star = {
   vertexShader: /* glsl */`
-  attribute vec3 aColor; attribute float aSize, aLit, aSeed; attribute vec2 aWhen; uniform float uTime, uScale, uDim, uYear, uBeat[14], uNear[14]; varying vec3 vC; varying float vA, vBig;
+  attribute vec3 aColor; attribute float aSize, aLit, aSeed; attribute vec2 aWhen; uniform float uTime, uScale, uDim, uYear, uCrowd, uBeat[14], uNear[14]; varying vec3 vC; varying float vA, vBig;
   // Like real stars, the old ones burn red and the young ones blue.
   vec3 heat(float y){ return y < 1. ? vec3(.62, .6, .7) : mix(mix(mix(vec3(1., .16, .07), vec3(1., .55, .16), smoothstep(1930., 1970., y)), vec3(1., .9, .7), smoothstep(1970., 1989., y)), vec3(.16, .46, 1.), smoothstep(1991., 2010., y)); }
   void main(){
@@ -18,7 +18,7 @@ const star = {
     float past = uYear - aWhen.x, on = uYear > 3000. ? 1. : step(1., aWhen.x) * smoothstep(-.4, .1, past), flare = uYear > 3000. ? 0. : on * exp(-max(past, 0.) * .55), beat = uBeat[int(aWhen.y)];
     vec4 v = viewMatrix * vec4(position, 1.); float far = max(.5, -v.z), lit = max(aLit, 1. - uDim), px = uScale * aSize * (.085 + .06 * aLit) * (1. + flare * 1.8 + beat * .3) / far;
     vBig = smoothstep(9., 26., px); gl_PointSize = clamp(px, 2.6, 150.);
-    vA = on * uNear[int(aWhen.y)] * (1. + flare * 1.5) * lit * min(1.25, px / 2.4 + .55) * (.82 + .18 * sin(uTime * (.4 + aSeed) + aSeed * 60.)) * smoothstep(.6, 2.5, far); vC = mix(mix(aColor, heat(aWhen.x), .94), vec3(1.), min(.6, .1 * aLit + flare * .4)); gl_Position = projectionMatrix * v;
+    vA = on * mix(uCrowd, 1., smoothstep(1.5, 9., px)) * uNear[int(aWhen.y)] * (1. + flare * 1.5) * lit * min(1.25, px / 2.4 + .55) * (.82 + .18 * sin(uTime * (.4 + aSeed) + aSeed * 60.)) * smoothstep(.6, 2.5, far); vC = mix(mix(aColor, heat(aWhen.x), .94), vec3(1.), min(.6, .1 * aLit + flare * .4)); gl_Position = projectionMatrix * v;
   }`,
   fragmentShader: /* glsl */`
   varying vec3 vC; varying float vA, vBig;
@@ -68,7 +68,8 @@ const bolt = {
 export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .1, 400), controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: .06, enablePan: false, minDistance: 2.5, maxDistance: 150, zoomToCursor: true, maxTargetRadius: RADIUS, autoRotate: !calm, autoRotateSpeed: .18, rotateSpeed: .55, enabled: false });
-  const U = { uTime: { value: 0 }, uScale: { value: 900 }, uDim: { value: 0 }, uAge: { value: 99 }, uThick: { value: .004 }, uYear: { value: NOW }, uGrown: { value: sky.regions.map(() => 1) }, uNear: { value: sky.regions.map(() => 1) }, uBeat: { value: sky.regions.map(() => 0) }, uMap: { value: map }, uRight: { value: new THREE.Vector3(1, 0, 0) } };
+  const U = { uTime: { value: 0 }, uScale: { value: 900 }, uDim: { value: 0 }, uAge: { value: 99 }, uThick: { value: .004 }, uCrowd: { value: small ? .42 : 1 }, // on a small screen the faint stars sit on top of each other
+     uYear: { value: NOW }, uGrown: { value: sky.regions.map(() => 1) }, uNear: { value: sky.regions.map(() => 1) }, uBeat: { value: sky.regions.map(() => 0) }, uMap: { value: map }, uRight: { value: new THREE.Vector3(1, 0, 0) } };
   const add = { blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }, material = (src, extra) => new THREE.ShaderMaterial({ ...src, uniforms: U, ...extra });
   const put = (thing, order) => { thing.frustumCulled = false; thing.renderOrder = order; scene.add(thing); return thing; }, attr = (list, n) => new THREE.Float32BufferAttribute(list, n), each = (list, n) => new THREE.InstancedBufferAttribute(new Float32Array(list), n);
   const tint = sky.regions.map(r => new THREE.Color(r.color));

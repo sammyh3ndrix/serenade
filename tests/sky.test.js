@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { artistLink, bloodline, buildSky, descent, era, findStars, formation, history, pathLink, readSky, route, spread } from '../public/sky.js';
+import { artistLink, bloodline, buildSky, chart, descent, era, findStars, formation, fromYear, history, pathLink, readSky, route, spread } from '../public/sky.js';
 
 const read = f => JSON.parse(readFileSync(new URL('../public/data/' + f, import.meta.url)));
 const people = read('artists.json'), map = read('galaxy.json'), family = new Map(read('genres.json').genres.map(g => [g[0], g[4]]));
@@ -77,4 +77,16 @@ test('the galaxy is a cloud, not a plate, and every region breaks into clumps', 
     assert.ok(Math.hypot(...r.at) > r.r + 3, r.name + ' leaves room for the black hole'); const heads = r.genres.filter(n => sky.genres[n].head === n); assert.equal(heads.length, 10, r.name);
     assert.ok(r.genres.every(n => heads.includes(sky.genres[n].head))); const y = r.genres.map(n => sky.genres[n].at[1]); assert.ok(Math.max(...y) - Math.min(...y) > r.r * .7, r.name + ' has depth');
   }
+});
+
+test('songs belong to artists in the galaxy, and time travel finds one for its year', { skip: !existsSync(new URL('../public/data/songs.json', import.meta.url)) }, () => {
+  const songs = read('songs.json'), hits = chart(sky, songs);
+  for (const [id, list] of Object.entries(songs)) { assert.ok(sky.byId.has(id), id); assert.ok(list.length > 0 && list.length <= 3); for (const [video, title, year] of list) { assert.match(video, /^[\w-]{11}$/); assert.ok(title && Number.isInteger(year)); } }
+  for (const y of [1960, 1975, 1990, 2005, 2015]) { const h = fromYear(hits, y, {}, sky); assert.ok(h && Math.abs(h.year - y) <= 9, String(y)); }
+  const first = fromYear(hits, 1995, { luck: 0 }, sky); assert.notEqual(fromYear(hits, 1995, { luck: 0, skip: new Set([first.star]) }, sky).star, first.star);
+});
+
+test('photos shown from Wikimedia are credited and freely licensed', { skip: !existsSync(new URL('../public/data/more_photos.json', import.meta.url)) }, () => {
+  const more = read('more_photos.json'), here = read('photos.json');
+  for (const [id, [author, licence, place, w, h]] of Object.entries(more)) { assert.ok(sky.byId.has(id) && !here[id], id); assert.ok(author && w > 0 && h > 0, id); assert.match(licence, /^(CC|Public domain|PD|No restrictions|Attribution|FAL|GFDL|MIT)/i, id); assert.match(place, /^\w\/\w\w\/[^\s?"'<>]+\.(jpe?g|png)$/i, id); }
 });

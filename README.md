@@ -49,7 +49,9 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 `public/data/galaxy.json` holds the galaxy: which region each genre is in (`tools/regions.py`), where it sits, which bigger genre it gathers round, and who influenced whom. Links come from Wikidata and from `tools/influences.txt`, read by hand from English Wikipedia articles; each one names its source. `tools/also.txt` lists musicians the importer leaves out because they also act or write; they appear in the galaxy only.
 
-`public/photos/` holds small versions of freely licensed artist photos from Wikimedia Commons. `public/data/photos.json` keeps each one's author, licence and page, and the site shows them.
+`public/data/songs.json` holds up to three songs an artist, each with a YouTube video, from Wikidata. `public/jukebox.js` plays them in YouTube's own player, on the bloodline ride, in time travel and from an artist's page. Nothing is loaded from YouTube until a song is played, and `tools/fetch_songs.py` checks that every video exists, allows embedding and is about that artist or song.
+
+`public/photos/` holds small versions of freely licensed artist photos from Wikimedia Commons. `public/data/photos.json` keeps each one's author, licence and page, and the site shows them. Everyone else's photo is listed in `public/data/more_photos.json` (`fetch_photos.py --all`) and loaded from Wikimedia when it comes into view.
 
 To refresh the graph:
 
@@ -64,6 +66,7 @@ python tools/match_people.py         # ids for the artists named by hand; check 
 python tools/build_artists.py        # writes public/data/artists.json
 python tools/fetch_influences.py     # links, and sentences to judge by hand for tools/influences.txt
 python tools/build_galaxy.py         # writes public/data/galaxy.json (needs numpy)
+python tools/fetch_songs.py          # over an hour; resumable
 python tools/fetch_photos.py         # over an hour at the site's requested pace; resumable (needs Pillow)
 ```
 

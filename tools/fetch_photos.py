@@ -4,7 +4,9 @@ Only freely licensed photos are used, and every one keeps its author and licence
 Who gets one: artists with an influence link, and everyone named by hand as shaping or running a genre.
   public/photos/<Wikidata id>.webp          at most 360 pixels wide
   public/data/photos.json                   Wikidata id -> [author, licence, page on Commons, width, height]
-Resumable. Run: python -X utf8 tools/fetch_photos.py   (needs Pillow)
+  public/data/more_photos.json              with --all: everyone else's, shown straight from Wikimedia's own servers instead of kept here
+                                            Wikidata id -> [author, licence, place on Commons, width, height]
+Resumable. Run: python -X utf8 tools/fetch_photos.py [--have | --all]   (needs Pillow)
 """
 import html, io, json, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -24,6 +26,26 @@ def wanted():
     data["artists"] += sky["people"]
     who = {x for l in sky["links"] for x in l[:2]} | {x for g in data["genres"].values() for k in ("shaped", "now") for x in g.get(k, [])}
     return [i for i in (data["artists"][x][0] for x in sorted(who)) if re.fullmatch(r"Q\d+", i)]
+
+
+def everyone():
+    data = json.loads((ROOT / "public/data/artists.json").read_text(encoding="utf-8"))["artists"] + json.loads((ROOT / "public/data/galaxy.json").read_text(encoding="utf-8"))["people"]
+    return [a[0] for a in data if re.fullmatch(r"Q\d+", a[0])]
+
+
+def listing(known, ids):
+    """Credits and addresses only. Wikimedia serves these photos itself, at the sizes it already keeps."""
+    out = {}
+    for i in ids:
+        info = known["info"].get(known["file"].get(i))
+        if not info or (OUT / (i + ".webp")).exists():
+            continue
+        meta = info.get("extmetadata") or {}  # Commons sends an empty list when it knows nothing
+        licence = plain(meta.get("LicenseShortName", {}).get("value"))
+        place = re.search(r"/commons/(?:thumb/)?(\w/\w\w/[^/?]+\.(?:jpe?g|png))(?:[/?]|$)", info.get("thumburl", ""), re.I)
+        if FREE.match(licence) and place and info.get("thumbwidth"):
+            out[i] = [plain(meta.get("Artist", {}).get("value")) or "Unknown author", licence, place[1], info["thumbwidth"], info["thumbheight"]]
+    return out
 
 
 def files(ids):
@@ -51,7 +73,7 @@ def write(done):
 
 def save(job):
     i, info = job
-    meta = {k: v.get("value", "") for k, v in info.get("extmetadata", {}).items()}
+    meta = {k: v.get("value", "") for k, v in (info.get("extmetadata") or {}).items()}
     licence = plain(meta.get("LicenseShortName"))
     if not FREE.match(licence):
         return i, None
@@ -84,7 +106,7 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     known = json.loads(RAW.read_text(encoding="utf-8")) if RAW.exists() else {"asked": [], "file": {}, "info": {}}
     store = lambda: RAW.write_text(json.dumps(known, ensure_ascii=False), encoding="utf-8")
-    ids = wanted()
+    ids = everyone() if "--all" in sys.argv else wanted()
     todo = [i for i in ids if i not in set(known["asked"])]
     for p in parts(todo, 700):
         known["file"].update(files(p)); known["asked"] += p; store()
@@ -92,6 +114,11 @@ if __name__ == "__main__":
     print(len(ids), "artists,", sum(i in known["file"] for i in ids), "with a photo,", len(need), "to look up", flush=True)
     for p in parts(need, 50):
         known["info"].update(details(p)); store()
+    if "--all" in sys.argv:
+        more = listing(known, ids)
+        (ROOT / "public/data/more_photos.json").write_text(json.dumps(more, ensure_ascii=False, separators=(",", ":")), encoding="utf-8", newline="\n")
+        print(len(more), "more photos listed")
+        sys.exit()
     jobs = [(i, known["info"][known["file"][i]]) for i in ids if known["file"].get(i) in known["info"]]
     jobs.sort(key=lambda j: not (OUT / (j[0] + ".webp")).exists())  # what is already here comes first
     if "--have" in sys.argv:  # just write down what is already here, without downloading more

@@ -418,8 +418,20 @@ const trail = () => { const from = history.state?.from; $('back').hidden = !from
 function route() { const where = readSky(location.hash.slice(1)); if (where) return enterSky(where); leaveSky(); let slug = ''; try { slug = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link */ } made = readSplice(graph, location.hash.slice(1)); if (made) return show(born(graph, made).i); show(graph.bySlug.get(slug) ?? graph.bySlug.get('cloud-rap') ?? 0); }
 const accent = n => document.documentElement.style.setProperty('--hue', $('worlds').getAttribute('aria-pressed') === 'true' && placeOf(n) !== 'clouds' ? HUES[n.family] ?? HUES.p : '#' + spaceOf(n).moon.getHexString());
 function setWorlds(on) { world.setWorlds(on); $('worlds').setAttribute('aria-pressed', on); store.set('worlds', on ? 'on' : 'off'); if (view) accent(graph.nodes[view.focus]); }
-const pressed = () => { const tree = store.get('view') === 'tree'; for (const [id, on] of [['helix', !inSky && !tree], ['tree', !inSky && tree], ['galaxy', inSky]]) $(id).setAttribute('aria-pressed', on); };
-function setView(name, instant) { store.set('view', name); world.setView(name, instant || inSky); if (inSky) open(view?.focus ?? graph.bySlug.get('cloud-rap')); else pressed(); }
+const pressed = () => { const tree = store.get('view') === 'tree'; for (const [id, on] of [['helix', !inSky && !tree], ['tree', !inSky && tree], ['cosmos', inSky]]) $(id).setAttribute('aria-pressed', on); };
+/* Your place carries over between the genres and the galaxy, both ways. Coming straight back returns to exactly where you were. */
+let crossed = null; // the last crossing: the address on the genre side, and the one in the galaxy
+const cross = (to, inGalaxy) => { const from = location.hash; location.hash = to; crossed = inGalaxy ? { map: from, sky: location.hash } : { map: location.hash, sky: from }; };
+function toGenres() {
+  if (crossed && crossed.sky === location.hash) return cross(crossed.map, false);
+  const focus = graph.nodes[view?.focus ?? graph.bySlug.get('cloud-rap')]; cross(galaxy?.nearest(focus.slug) ?? focus.slug, false);
+}
+function toGalaxy() {
+  if (inSky) { location.hash = 'galaxy'; return; }
+  if (crossed && crossed.map === location.hash && crossed.sky !== '#galaxy') return cross(crossed.sky, true);
+  const at = made ? graph.nodes[made.a] : view && graph.nodes[view.focus]; cross('galaxy' + (at ? '=' + at.slug : ''), true);
+}
+function setView(name, instant) { store.set('view', name); world.setView(name, instant || inSky); if (inSky) toGenres(); else pressed(); }
 
 /* ---------- search ---------- */
 const byGenre = { find: text => search(graph, text), tell: id => [graph.nodes[id].name, graph.nodes[id].when], none: 'No genre by that name' };
@@ -442,7 +454,7 @@ function listen() {
   // Caught before the camera controls see it, so pulling a genre doesn't also turn the scene.
   canvas.addEventListener('pointerdown', e => { if (inSky) return; const id = at(e); if (e.isPrimary && id !== null && id !== view.focus) { world.lock(true); for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => world.lock(false), { once: true }); drag(e, id); } }, { capture: true });
   $('helix').onclick = () => setView('helix'); $('tree').onclick = () => setView('tree');
-  $('galaxy').onclick = () => { location.hash = 'galaxy' + (!inSky && view && !made && graph.nodes[view.focus].parents.length ? '=' + graph.nodes[view.focus].slug : ''); };
+  $('cosmos').onclick = toGalaxy;
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
   combo($('q'), $('results'), { find: text => inSky && galaxy ? galaxy.find(text) : byGenre.find(text), tell: id => inSky && galaxy ? galaxy.tell(id) : byGenre.tell(id), none: 'Nothing by that name',

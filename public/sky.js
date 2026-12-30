@@ -67,6 +67,17 @@ export function history(sky, last, first = 1900) {
     rising: year => { const now = row(year), was = year - 10 < first ? now.map(() => 0) : row(year - 10), up = now.map((n, r) => n - was[r]); return up.indexOf(Math.max(...up)); },
   };
 }
+/** Songs with a known year, as { star, song, year, worth }, best known artists first. songs is songs.json. */
+export function chart(sky, songs) {
+  const out = [];
+  for (const [id, list] of Object.entries(songs)) { const i = sky.byId.get(id); if (i !== undefined) list.forEach((song, n) => { if (song[2]) out.push({ star: i, song, year: song[2], worth: sky.stars[i].down.length * 2 + sky.stars[i].up.length + sky.stars[i].fame - n }); }); }
+  return out.sort((a, b) => b.worth - a.worth);
+}
+/** One song from around a year: among the best known by artists who were coming up then, never one that was just heard. luck is 0 to 1. */
+export function fromYear(hits, year, { region = null, skip = new Set(), luck = Math.random() } = {}, sky) {
+  for (const [reach, age] of [[2, 12], [4, 15], [6, 25], [9, 999]]) { const near = hits.filter(h => Math.abs(h.year - year) <= reach && Math.abs(h.year - (era(sky.stars[h.star]) ?? h.year)) <= age && !skip.has(h.star) && (region === null || sky.stars[h.star].region === region)).slice(0, 14); if (near.length > 2 || (reach === 9 && near.length)) return near[Math.floor(luck * .999 * near.length)]; }
+  return null;
+}
 /**
  * Where an artist comes from: a single line back through the people who influenced them, each older than the last.
  * It stays with the artist's own kind of music where the records allow, and stops where they do. [{ link, from, to }]
