@@ -1,6 +1,7 @@
 import { buildGraph, search, layout, walk, TYPES } from './graph.js';
 import { soundFor } from './sound.js';
 import { playBeat, stopBeat } from './beat.js';
+import { VIDEOS } from './videos.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('map'), g = canvas.getContext('2d');
@@ -8,7 +9,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 const PAGE = 40;
 
-let graph, view, amount = 1;
+let graph, view, amount = 1, picked = false;
 let angle = 20, helix = 1, helixGoal = 1, grow = 1, spinning = !still.matches, running = false, last = 0;
 let W = 0, H = 0, unit = 40, originY = 0, hits = [], hover = null, drag = null, colors = {};
 
@@ -197,6 +198,7 @@ function beatGrid([bpm, kick, snare, hat, swing]) {
   const reset = () => { playing = false; button.textContent = 'Play beat'; light(-1); };
   button.onclick = () => {
     if (playing) return stopBeat();
+    fillSong(false);
     playing = playBeat({ bpm, kick, snare, hat, swing }, light, reset);
     button.textContent = playing ? 'Stop beat' : 'Sound is not available here';
   };
@@ -228,6 +230,32 @@ function fillSound() {
   $('sound').replaceChildren(...out);
 }
 
+// The YouTube player is only created once a song is wanted, so nothing loads from YouTube before that.
+function fillSong(play) {
+  const n = graph.nodes[view.focus], video = VIDEOS[n.slug];
+  if (!video) {
+    return $('song').replaceChildren(el('p', { className: 'meta' }, 'No song picked for this one yet. ',
+      el('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(n.name + ' music'), target: '_blank', rel: 'noopener', textContent: 'Search YouTube' })));
+  }
+  const [id, artist, title] = video, frame = el('div', { className: 'video' });
+  const start = () => {
+    stopBeat();
+    const player = el('iframe', { title: `${title} by ${artist}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin', allowFullscreen: true });
+    player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
+    frame.replaceChildren(player);
+  };
+  const button = el('button', { type: 'button' }, el('span', { className: 'triangle' }), 'Play song');
+  button.onclick = start;
+  frame.append(button);
+  const box = el('input', { type: 'checkbox', checked: autoplay() });
+  box.onchange = () => store.set('autoplay', box.checked ? 'on' : 'off');
+  $('song').replaceChildren(frame, el('p', { className: 'track' }, el('strong', { textContent: title }), ' ' + artist),
+    el('label', { className: 'meta' }, box, ' Play when I pick a genre'));
+  // Never start a player that is off screen, as on phones where the panel sits below the map.
+  if (play && autoplay() && frame.getBoundingClientRect().bottom <= innerHeight) start();
+}
+const autoplay = () => store.get('autoplay') !== 'off';
+
 function fillPanel() {
   const n = graph.nodes[view.focus], count = (k, w) => `${k.toLocaleString()} ${w}`;
   document.title = `${n.name} · Serenade`;
@@ -253,6 +281,8 @@ function show(id) {
   fillPanel();
   fillSound();
   $('panel').scrollTop = 0;
+  fillSong(picked);
+  picked = true;
   grow = still.matches ? 1 : 0;
   if (still.matches) draw(); else animate();
 }

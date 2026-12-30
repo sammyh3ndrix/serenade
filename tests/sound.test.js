@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildGraph, walk } from '../public/graph.js';
 import { SOUND, soundFor } from '../public/sound.js';
+import { VIDEOS } from '../public/videos.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
 const graph = buildGraph(JSON.parse(read('../public/data/genres.json')));
@@ -30,4 +31,13 @@ test('a genre without a breakdown points to an ancestor that has one', () => {
   const hit = soundFor(graph, id, walk);
   assert.notEqual(hit.from, id);
   assert.ok(SOUND[graph.nodes[hit.from].slug]);
+});
+
+test('videos belong to real genres and are well formed', () => {
+  for (const [slug, v] of Object.entries(VIDEOS)) {
+    assert.ok(graph.bySlug.has(slug), slug);
+    assert.match(v[0], /^[\w-]{11}$/, slug);
+    assert.ok(v[1] && v[2], slug);
+  }
+  assert.equal(new Set(Object.values(VIDEOS).map(v => v[0])).size, Object.keys(VIDEOS).length);
 });

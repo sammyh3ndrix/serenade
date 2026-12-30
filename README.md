@@ -29,6 +29,8 @@ The helix places relatives in date order, one strand per family of ancestors; it
 
 `public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/beat.js` synthesizes the drums in the browser.
 
+`public/videos.js` maps genres to one YouTube video each, played through YouTube's embedded player. Nothing is loaded from YouTube until a song is played. `python tools/check_videos.py` confirms every video still exists and allows embedding.
+
 To refresh the graph:
 
 ```
