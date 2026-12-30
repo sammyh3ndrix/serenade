@@ -35,7 +35,7 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 | [MusicBrainz](https://musicbrainz.org) | genres, subgenre, influence and fusion links | CC0 |
 | `tools/curated.txt` | hand-written lineage of about 60 genres, with approximate dates | this project |
 
-`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: about 250 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/band.js` synthesizes the instruments in the browser.
+`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: about 250 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/band.js` synthesizes the instruments in the browser, and `public/mutate.js` turns any beat into new ones in the same style (the Mutate button).
 
 `public/now.js` lists who runs each genre now, with sources, as of the date at the top of the file. `public/data/artists.json` is the artist map: one record per artist, keyed by Wikidata id, and for each genre who shaped it, who runs it now and who else Wikidata lists in it (shown as "Artists to hear").
 

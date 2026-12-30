@@ -3,6 +3,8 @@ import { SOUND, soundFor } from './sound.js';
 import { NOW, AS_OF } from './now.js';
 import { playGroove, stopGroove, hits, isPitched, lengthOf } from './band.js';
 import { grooveFor } from './grooves.js';
+import { mutate } from './mutate.js';
+import { FACES, HIT, SWAP, TIME, outline, place, pose } from './shuriken.js';
 import { VIDEOS } from './videos.js';
 import { createWorld, HUES } from './world.js';
 import { forge } from './forge.js';
@@ -103,30 +105,32 @@ function song(play) {
 // How hard each instrument moves the scene: low drums hit it, sharp ones flash it, tunes nudge it.
 const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|dirt808|sub|log)$/, CRACK = /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
 const LOW = /^(808|dirt808|sub|bass|ebass|upright|slap|tuba|log|acid|wobble|timpani|drone)$/, HIGH = /^(hat|tick|ride|shaker|brush|jingle|scrape|triangle)$/;
-function drum({ groove, own }, stopSong) {
+function drum({ groove, own }, stopSong, first = groove, kept = null) {
   const { parts, bpm, per } = groove, total = lengthOf(groove), low = parts.some(p => THUMP.test(p.voice)), gap = parts.length > 1 ? 60 / (parts.length - 1) : 0;
   const at = (i, r) => { const a = i / total * Math.PI * 2 - Math.PI / 2; return [r * Math.cos(a), r * Math.sin(a)]; };
   const art = svg('svg', { viewBox: '-125 -125 250 250', role: 'img', 'aria-label': `${groove.name} pattern in ${total} steps, played by ${parts.map(p => p.label.toLowerCase()).join(', ')}.` });
+  const folds = [], star = svg('g', { class: 'star' }, ...FACES.map(([points, face]) => svg('polygon', { points, class: face })));
   const hand = svg('line', { class: 'hand', x1: 0, y1: -46, x2: 0, y2: -119 }), rings = [], buttons = new Map(), size = Math.min(5.5, gap ? gap * .36 : 5.5, 200 / total);
   // The parts picked to play on their own; none picked means the full beat.
-  const chosen = new Set(); let playing = false, lastNote = .5;
+  const chosen = new Set(kept); let playing = false, lastNote = .5;
   const plays = i => !chosen.size || chosen.has(i);
   // How high each note sits in its own part, so every tune uses the whole sky.
   const range = parts.map(p => { const v = isPitched(p.voice) ? [...p.steps].filter(c => /[0-9a-z]/.test(c)).map(c => parseInt(c, 36)) : []; return v.length ? [Math.min(...v), Math.max(...v)] : null; });
   parts.forEach((p, n) => {
-    const r = 54 + n * gap, ring = svg('g', { class: 'ring' }, svg('circle', { class: 'orbit', r }), svg('circle', { class: 'grab', r, 'stroke-width': Math.max(11, gap) })), dots = [];
+    const r = 54 + n * gap, ring = svg('g', { class: 'ring' }, svg('circle', { class: 'orbit', r }), svg('circle', { class: 'grab', r, 'stroke-width': Math.max(11, gap) })), dots = [], all = [];
     for (let i = 0; i < total; i++) {
       const c = hits(p, i), [cx, cy] = at(i, r);
       // Held notes are drawn as arcs, so a long string line looks long.
       let held = 1; while (held < total && p.steps[(i + held) % p.steps.length] === '_') held++;
       if (c && held > 1) { const [x, y] = at(i + held - .55, r); ring.append(hue(svg('path', { class: 'hold', d: `M${cx} ${cy}A${r} ${r} 0 ${held - .55 > total / 2 ? 1 : 0} 1 ${x} ${y}` }), p.color)); }
       const dot = hue(svg('circle', { class: 'step' + (c ? ' on' : ''), cx, cy, r: c ? (c === '-' ? size * .55 : size) : 1.1 }), p.color);
-      if (c) dots[i] = dot; ring.append(dot);
+      if (c) dots[i] = dot; all.push([dot, i / total * Math.PI * 2 - Math.PI / 2]); ring.append(dot);
     }
     ring.onclick = () => choose(n);
+    const line = svg('path', { class: 'fold' }); ring.append(line); folds.push({ r, line, all });
     rings.push({ ring, dots }); art.append(ring);
   });
-  art.append(hand);
+  art.prepend(star); art.append(hand);
   const button = el('button', { type: 'button' }), box = el('div', { className: 'drum' }, art, button);
   const light = step => {
     rings.forEach(({ dots }, n) => dots.forEach((d, i) => d.classList.toggle('now', i === step && plays(n))));
@@ -164,8 +168,40 @@ function drum({ groove, own }, stopSong) {
   const pick = (n, label, c) => { const b = el('button', { type: 'button' }); if (c) b.append(hue(el('i'), c)); b.append(label); b.onclick = () => choose(n); buttons.set(n, b); return b; };
   const keys = el('div', { className: 'key' }, pick(null, 'Full beat'), ...parts.map((p, n) => pick(n, p.label, p.color)));
   keys.setAttribute('role', 'group'); keys.setAttribute('aria-label', 'Choose which instruments play');
+  // Swaps this whole block for the same instruments playing another beat, keeping the parts that were picked.
+  const become = next => {
+    const fresh = drum({ groove: next, own }, stopSong, first, [...chosen]);
+    const swap = () => { out.slice(1).forEach(n => n.remove()); out[0].replaceWith(...fresh); }, land = () => { fresh.begin(); fresh[2].querySelector('.mutate').focus({ preventScroll: true }); };
+    stopGroove();
+    if (calm) { swap(); return land(); }
+    // The old rings fold up, the new ones unfold, and the beat lands as the star springs open.
+    let now = out, began = 0, landed = false; for (const n of [...out, ...fresh]) n.inert = true;
+    const frame = ms => {
+      began ||= ms; const t = Math.min(1, (ms - began) / TIME);
+      if (!now[0].isConnected) return;
+      if (t >= SWAP && now === out) { swap(); now = fresh; }
+      if (t >= HIT && !landed) { landed = true; for (const n of fresh) n.inert = false; land(); }
+      now.fold(t < 1 ? pose(t) : null); if (t < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
+  const change = el('button', { type: 'button', className: 'mutate', textContent: 'Mutate', title: 'Turn this into a new beat in the same style' });
+  change.onclick = () => become(mutate(first, Math.floor(Math.random() * 2 ** 32)));
+  const strain = el('div', { className: 'strain' }, change);
+  if (groove !== first) { const back = el('button', { type: 'button', textContent: 'Back to the original' }); back.onclick = () => become(first); strain.append(back); }
+  const out = [box, keys, strain, el('p', { className: 'bpm', textContent: `${bpm} BPM` + (own || groove.solo ? '' : `, borrowed from its closest style: ${groove.name}`) })];
+  out.begin = () => { start(); draw(); };
+  out.fold = p => {
+    box.classList.toggle('folding', !!p); const { k, turn, scale } = p ?? { k: 0, turn: 0, scale: 1 };
+    box.style.setProperty('--fold', Math.max(0, k).toFixed(3));
+    star.setAttribute('transform', `rotate(${(turn * 180 / Math.PI).toFixed(1)}) scale(${scale.toFixed(3)})`);
+    for (const { r, line, all } of folds) {
+      if (p) line.setAttribute('d', outline(r, k, turn, scale));
+      for (const [dot, a] of all) { const [x, y] = place(a, r, k, turn, scale); dot.setAttribute('cx', x); dot.setAttribute('cy', y); }
+    }
+  };
   draw();
-  return [box, keys, el('p', { className: 'bpm', textContent: `${bpm} BPM` + (own || groove.solo ? '' : `, borrowed from its closest style: ${groove.name}`) })];
+  return out;
 }
 
 function kin(key) {

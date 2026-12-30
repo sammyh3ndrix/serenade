@@ -5,6 +5,7 @@ import { buildGraph, walk } from '../public/graph.js';
 import { GROOVES, grooveFor } from '../public/grooves.js';
 import { VOICES, isPitched, lengthOf, lowest } from '../public/band.js';
 import { SOUND, soundFor } from '../public/sound.js';
+import { mutate } from '../public/mutate.js';
 import { NOW, AS_OF } from '../public/now.js';
 import { VIDEOS } from '../public/videos.js';
 
@@ -99,4 +100,31 @@ test('the artist map has one record per artist and knows everyone named on the p
   }
   for (const [slug, s] of Object.entries(SOUND)) assert.equal(genres[slug].shaped.length, s.who.length, slug);
   for (const [slug, l] of Object.entries(NOW)) assert.equal(genres[slug].now.length, l.length, slug);
+});
+
+test('every style mutates into new beats that stay in style', () => {
+  for (const g of GROOVES.values()) {
+    const total = lengthOf(g), made = new Set();
+    for (let seed = 1; seed <= 25; seed++) {
+      const m = mutate(g, seed * 7919); made.add(m.parts.map(p => p.steps).join('|'));
+      assert.deepEqual(m, mutate(g, seed * 7919), g.id);
+      assert.equal(m.parts.length, g.parts.length); assert.ok(Math.abs(m.bpm / g.bpm - 1) < .06, g.id);
+      const keys = new Set();
+      m.parts.forEach((p, i) => {
+        const was = g.parts[i], at = k => was.steps[k % total % was.steps.length];
+        assert.equal(p.steps.length % total, 0, g.id);
+        if (isPitched(p.voice)) {
+          assert.match(p.steps, /^[0-9a-z._]+$/, g.id);
+          assert.ok([...p.steps].every(c => '._'.includes(c) || was.steps.includes(c)), `${g.id} ${p.label}: a note from outside the style`);
+          keys.add(lowest(p.voice) + p.shift - lowest(was.voice) - (was.shift ?? 0));
+        } else {
+          assert.match(p.steps, /^[xo\-.rtq_]+$/, g.id);
+          if (/^(kick|snare|crack|clap)$/.test(p.voice)) for (let k = 0; k < p.steps.length; k++) if (k % total % g.per === 0) assert.equal(p.steps[k], at(k), `${g.id} ${p.label}: lost a main beat`);
+          if (/^(bell|wood|block|gong|triangle|castanet|rim)$/.test(p.voice)) for (let k = 0; k < p.steps.length; k++) assert.equal(p.steps[k], at(k), `${g.id} ${p.label}`);
+        }
+      });
+      assert.ok(keys.size < 2, `${g.id}: instruments in different keys`);
+    }
+    assert.ok(made.size > 4, `${g.id} only has ${made.size} beats`);
+  }
 });
