@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { buildGraph, walk } from '../public/graph.js';
+import { SOUND, soundFor } from '../public/sound.js';
+
+const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
+const graph = buildGraph(JSON.parse(read('../public/data/genres.json')));
+
+test('every curated genre has a breakdown', () => {
+  const names = read('../tools/curated.txt').split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => l.split('|')[2]);
+  const covered = new Set(Object.keys(SOUND).map(s => graph.nodes[graph.bySlug.get(s)]?.name));
+  assert.deepEqual(names.filter(n => !covered.has(n)), []);
+  assert.equal(Object.keys(SOUND).length, names.length);
+});
+
+test('breakdowns are complete', () => {
+  for (const [slug, s] of Object.entries(SOUND)) {
+    assert.ok(s.tempo && s.sign && Object.values(s.parts).every(Boolean), slug);
+    assert.ok(s.who.length && s.who.every(w => w.length === 3 && w[0] && w[1]), slug);
+    if (s.beat) {
+      assert.ok(s.beat[0] > 40 && s.beat[0] < 220, slug);
+      for (const steps of s.beat.slice(1, 4)) assert.match(steps, /^[x.]{16}$/, slug);
+    }
+  }
+});
+
+test('a genre without a breakdown points to an ancestor that has one', () => {
+  const id = graph.nodes.find(n => !SOUND[n.slug] && n.parents.some(p => graph.nodes[p.to].slug === 'house')).i;
+  const hit = soundFor(graph, id, walk);
+  assert.notEqual(hit.from, id);
+  assert.ok(SOUND[graph.nodes[hit.from].slug]);
+});

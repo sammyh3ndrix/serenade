@@ -27,7 +27,9 @@ The helix places relatives in date order, one strand per family of ancestors; it
 | [MusicBrainz](https://musicbrainz.org) | genres, subgenre, influence and fusion links | CC0 |
 | `tools/curated.txt` | hand-written lineage of about 60 genres, with approximate dates | this project |
 
-To refresh it:
+`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/beat.js` synthesizes the drums in the browser.
+
+To refresh the graph:
 
 ```
 python tools/fetch_wikidata.py

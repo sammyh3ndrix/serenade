@@ -1,4 +1,6 @@
-import { buildGraph, search, layout, TYPES } from './graph.js';
+import { buildGraph, search, layout, walk, TYPES } from './graph.js';
+import { soundFor } from './sound.js';
+import { playBeat, stopBeat } from './beat.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('map'), g = canvas.getContext('2d');
@@ -179,6 +181,53 @@ function relations(links, key, path) {
   return el('div', {}, list, more);
 }
 
+function beatGrid([bpm, kick, snare, hat, swing]) {
+  const rows = [['Hats', hat], ['Snare', snare], ['Kick', kick]].filter(([, steps]) => steps.includes('x'));
+  const button = el('button', { type: 'button', textContent: 'Play beat' });
+  const grid = el('div', { className: 'beat' });
+  grid.setAttribute('role', 'img');
+  grid.setAttribute('aria-label', 'Drum pattern in 16 steps. ' + rows.map(([n, s]) => `${n} on ${[...s].flatMap((c, i) => c === 'x' ? [i + 1] : []).join(', ')}`).join('. ') + '.');
+  const columns = Array.from({ length: 16 }, () => []);
+  for (const [name, steps] of rows) {
+    grid.append(el('span', { textContent: name }));
+    [...steps].forEach((c, i) => { const cell = el('i', { className: c === 'x' ? 'on' : '' }); columns[i].push(cell); grid.append(cell); });
+  }
+  const light = step => columns.forEach((cells, i) => cells.forEach(c => c.classList.toggle('now', i === step)));
+  let playing = false;
+  const reset = () => { playing = false; button.textContent = 'Play beat'; light(-1); };
+  button.onclick = () => {
+    if (playing) return stopBeat();
+    playing = playBeat({ bpm, kick, snare, hat, swing }, light, reset);
+    button.textContent = playing ? 'Stop beat' : 'Sound is not available here';
+  };
+  return el('div', {}, grid, el('p', { className: 'beatbar' }, button, el('span', { className: 'meta', textContent: `Typical pattern, ${bpm} BPM` })));
+}
+
+function fillSound() {
+  stopBeat();
+  const hit = soundFor(graph, view.focus, walk);
+  if (!hit) return $('sound').replaceChildren();
+  const { sound, from } = hit, near = graph.nodes[from], borrowed = from !== view.focus, out = [el('h2', { textContent: 'What makes it sound like this' })];
+  if (borrowed) {
+    out.push(el('p', { className: 'meta' }, 'No breakdown for this one yet. Its closest relative with one is ', el('a', { href: '#' + near.slug, textContent: near.name }), '.'));
+    return $('sound').replaceChildren(...out);
+  }
+  out.push(el('p', { className: 'sign', textContent: sound.sign }));
+  const parts = el('dl', { className: 'parts' });
+  for (const [name, text] of [['Tempo', sound.tempo], ...Object.entries(sound.parts)]) parts.append(el('dt', { textContent: name }), el('dd', { textContent: text }));
+  out.push(parts);
+  if (sound.beat) out.push(beatGrid(sound.beat));
+  out.push(el('h2', { textContent: 'Pioneers' }));
+  const list = el('ul', { className: 'who' });
+  for (const [name, profile, track] of sound.who) {
+    const li = el('li', {}, el('strong', { textContent: name }), el('p', { textContent: profile }));
+    if (track) li.append(el('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${name} ${track}`), target: '_blank', rel: 'noopener', textContent: `Find “${track}” on YouTube` }));
+    list.append(li);
+  }
+  out.push(list);
+  $('sound').replaceChildren(...out);
+}
+
 function fillPanel() {
   const n = graph.nodes[view.focus], count = (k, w) => `${k.toLocaleString()} ${w}`;
   document.title = `${n.name} · Serenade`;
@@ -202,6 +251,7 @@ function show(id) {
   view = layout(graph, id, amount);
   hover = null;
   fillPanel();
+  fillSound();
   $('panel').scrollTop = 0;
   grow = still.matches ? 1 : 0;
   if (still.matches) draw(); else animate();
