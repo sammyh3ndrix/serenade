@@ -56,3 +56,12 @@ test('releases are found and sorted', () => {
 test('there are fifty legends, and their reach adds up', () => {
   assert.equal(sky.legends.length, 50); const { all, decades } = legacy(sky, sky.legends[0]); assert.ok(all >= sky.stars[sky.legends[0]].down.length); assert.ok(decades.reduce((n, d) => n + d[1], 0) <= all);
 });
+test('album pages: addresses, editions and matching a track to its video', async () => {
+  const { edition, listOf, longId, sameSong, tidyTracks, videoFor } = await import('../public/album.js'), hash = 'album=Q2831+8y-rZ3fdOTet3JBi4o5MNw';
+  assert.equal(longId('8y-rZ3fdOTet3JBi4o5MNw'), 'f32fab67-77dd-3937-addc-9062e28e4c37'); assert.deepEqual(readHome(hash).album, { artist: 'Q2831', id: '8y-rZ3fdOTet3JBi4o5MNw' }); for (const bad of ['album=Q2831', 'album=x+8y-rZ3fdOTet3JBi4o5MNw', 'album=Q2831+<b>', hash + 'x']) assert.equal(readHome(bad), null);
+  assert.ok(sameSong('Wanna Be Startin’ Somethin’', "Wanna Be Startin' Somethin'")); assert.ok(sameSong('LOYALTY. (feat. Rihanna)', 'Loyalty')); assert.ok(sameSong('Jóga', 'Joga')); assert.ok(!sameSong('Billie Jean (live)', 'Billie Jean')); assert.ok(!sameSong('Bad', 'Bad Blood')); assert.ok(!sameSong('Thriller - Demo', 'Thriller'));
+  assert.equal(videoFor('Bad', [['aaaaaaaaaaa', 'Bad (live)'], ['bbbbbbbbbbb', 'Bad']]), 'bbbbbbbbbbb'); assert.equal(videoFor('Nope', [['aaaaaaaaaaa', 'Bad']]), null);
+  const cd = (n, date) => ({ date, media: [{ format: 'CD', tracks: Array.from({ length: n }, (_, i) => ({ title: `T${i}`, length: 61000, 'artist-credit': [{ name: 'A' }] })) }, { format: 'DVD-Video', tracks: [{ title: 'Film' }] }] });
+  const e = edition([cd(12, '2009'), cd(9, '1990'), cd(9, '1982'), { media: [] }]); assert.equal(e.date, '1982'); assert.deepEqual(tidyTracks(e)[0], { title: 'T0', secs: 61, by: ['A'] }); assert.equal(tidyTracks(e).length, 9); assert.equal(edition([]), null);
+  assert.equal(listOf([{ relations: [{ url: { resource: 'https://music.youtube.com/playlist?list=OLAK5uy_l1U925dsiDi2DqlG' } }] }]), 'OLAK5uy_l1U925dsiDi2DqlG'); assert.equal(listOf([{}]), null);
+});

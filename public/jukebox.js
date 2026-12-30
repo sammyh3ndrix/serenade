@@ -1,39 +1,59 @@
-// Real songs in the galaxy, through YouTube's own player. It stays on screen while it plays, as YouTube asks. Nothing loads from YouTube until the first song.
-import { $, calm, el } from './dom.js';
+// Real songs through YouTube's own player, with a small set of controls beside it. The video stays on screen while it plays, as YouTube asks. Nothing loads from YouTube until the first song.
+import { $, calm, el, svg } from './dom.js';
 
 const START = 35; // seconds in: past the intro of most songs
-let api = null, player = null, box = null, words = null, now = null, fading = 0, told = null;
+let api = null, player = null, making = null, box = null, words = null, ui = null, now = null, fading = 0, told = null, cued = null, ticking = 0;
 const load = () => api ??= new Promise((done, fail) => {
   if (window.YT?.Player) return done();
   window.onYouTubeIframeAPIReady = done; const s = el('script', { src: 'https://www.youtube.com/iframe_api' }); s.onerror = () => { api = null; s.remove(); fail(new Error('YouTube did not load')); }; document.head.append(s);
 });
 const fade = (to, ms, then) => {
   clearInterval(fading); let from = 0; try { from = player.getVolume(); } catch { /* not ready */ } const t0 = performance.now();
-  fading = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { player.setVolume(Math.round(from + (to - from) * k)); } catch { /* not ready */ } if (k === 1) { clearInterval(fading); then?.(); } }, 60);
+  fading = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { player.setVolume(Math.round(from + (to - from) * k)); } catch { /* not ready */ } if (k === 1) { clearInterval(fading); fading = 0; then?.(); } }, 60);
 };
-/** onchange: a song started or stopped. stop: what the player's own Stop button does. onend: a song played to its end, for whoever has a next one. */
-export const juke = { onchange: () => {}, stop: () => hush(), onend: null };
+/** onchange: a song started or stopped. stop: what the player's own Stop button does. onend: a song played to its end, for whoever has a next one. next, prev: set by whoever has a list. */
+export const juke = { onchange: () => {}, stop: () => hush(), onend: null, next: null, prev: null };
 const settle = ok => { const f = told; told = null; f?.(ok); };
+const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+const ICONS = { play: 'M7 4l13 8-13 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', next: 'M5 4l11 8-11 8zM17 4h3v16h-3z', prev: 'M19 4L8 12l11 8zM4 4h3v16H4z' };
+const icon = (name, label, onclick) => { const p = svg('path', { d: ICONS[name] }), b = el('button', { type: 'button', onclick }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, p)); b.setAttribute('aria-label', label); b.turn = (n, l) => { p.setAttribute('d', ICONS[n]); b.setAttribute('aria-label', l); }; return b; };
+function furnish() {
+  words = el('p'); const stop = el('button', { type: 'button', className: 'stop', textContent: 'Stop', onclick: () => juke.stop() }), size = el('button', { type: 'button', className: 'stop', textContent: 'Bigger' }); stop.setAttribute('aria-label', 'Stop the song');
+  size.onclick = () => { size.textContent = box.classList.toggle('big') ? 'Smaller' : 'Bigger'; };
+  const pause = icon('pause', 'Pause', () => { try { player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); } catch { /* not ready */ } }), prev = icon('prev', 'Previous song', () => juke.prev?.()), next = icon('next', 'Next song', () => juke.next?.());
+  const seek = el('input', { type: 'range', min: 0, max: 1000, step: 1, value: 0 }), at = el('span', { textContent: '0:00' }); seek.setAttribute('aria-label', 'Place in the song'); let held = false;
+  seek.oninput = () => { held = true; seek.style.setProperty('--at', seek.value / 10 + '%'); }; seek.onchange = () => { held = false; try { player.seekTo(player.getDuration() * seek.value / 1000, true); } catch { /* not ready */ } };
+  ui = { pause, prev, next, tick() { try { const d = player.getDuration(), t = player.getCurrentTime(); if (!d) return; at.textContent = time(t); if (!held) { seek.value = t / d * 1000; seek.style.setProperty('--at', t / d * 100 + '%'); } } catch { /* not ready */ } } };
+  box = el('section', { id: 'juke', hidden: true }, el('div', { className: 'video' }, el('div', { id: 'tube' })), el('div', { className: 'deck' }, words, el('div', { className: 'keys' }, prev, pause, next, at), seek, el('div', { className: 'ends' }, size, stop))); box.setAttribute('aria-label', 'Song playing'); document.querySelector('.views').before(box);
+}
+async function ready() {
+  if (!box) furnish(); await load();
+  return player ??= await (making ??= new Promise(r => { const p = new YT.Player('tube', { width: 240, height: 200, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, controls: 1 }, events: {
+    onReady: () => r(p), onError: () => { if (cued) return cued([], -1); const starting = told; settle(false); hush(true); if (!starting) juke.onend?.(); },
+    onStateChange: e => {
+      if (e.data === 5) return cued?.(p.getPlaylist?.() ?? []); if (!now) return;
+      if (e.data === 1) { ui.pause.turn('pause', 'Pause'); if (told) { fade(80, calm ? 1 : 900); settle(true); } } if (e.data === 2) ui.pause.turn('play', 'Play'); if (e.data === 0) { hush(true); juke.onend?.(); } } } }); }));
+}
+/** The videos in a YouTube playlist, in order, or [] when it can't be read. */
+export async function readList(list) {
+  try { await ready(); } catch { return []; }
+  box.hidden = false; const ids = await new Promise(r => { const late = setTimeout(() => r([]), 7000); cued = (v, tries = 0) => { if (!v.length && tries < 12 && tries >= 0) return setTimeout(() => cued?.(player.getPlaylist?.() ?? [], tries + 1), 250); clearTimeout(late); r(v); }; player.cuePlaylist({ list, listType: 'playlist' }); }); cued = null; return Array.isArray(ids) ? ids.filter(v => /^[\w-]{11}$/.test(v)) : [];
+}
+/** What YouTube calls the video that is on. */
+export const onNow = () => { try { return player.getVideoData().title ?? ''; } catch { return ''; } };
 
 /** Plays [video, title, year] by someone. Resolves to true once it can be heard, or false if it can't be played here. */
 export async function playSong([video, title, year], artist, start = START) {
   const mine = now = { video }; settle(false); juke.onchange();
-  if (!box) { words = el('p'); const stop = el('button', { type: 'button', className: 'stop', textContent: 'Stop' }); stop.setAttribute('aria-label', 'Stop the song'); stop.onclick = () => juke.stop(); box = el('section', { id: 'juke', hidden: true }, el('header', {}, words, stop), el('div', {}, el('div', { id: 'tube' }))); box.setAttribute('aria-label', 'Song playing'); document.querySelector('.views').before(box); }
-  try { await load(); } catch { if (now === mine) hush(true); return false; } if (now !== mine) return false;
-  words.replaceChildren(el('b', { textContent: title }), ` ${artist}${year ? `, ${year}` : ''}`); box.hidden = false;
+  try { await ready(); } catch { if (now === mine) hush(true); return false; } if (now !== mine) return false;
+  words.replaceChildren(el('b', { textContent: title }), ` ${artist}${year ? `, ${year}` : ''}`); box.hidden = false; ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; ui.pause.turn('pause', 'Pause'); clearInterval(ticking); ticking = setInterval(ui.tick, 500);
   const heard = new Promise(r => { told = r; }), late = setTimeout(() => { if (now === mine) settle(false); }, 7000);
-  const begin = () => { if (now !== mine) return; clearInterval(fading); player.setVolume(0); player.loadVideoById({ videoId: video, startSeconds: start }); };
-  if (!player) {
-    const made = await new Promise(r => { const p = new YT.Player('tube', { width: 240, height: 200, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, controls: 1 }, events: {
-      onReady: () => r(p), onError: () => { const starting = told; settle(false); hush(true); if (!starting) juke.onend?.(); },
-      onStateChange: e => { if (e.data === 1) { fade(80, calm ? 1 : 900); settle(true); } if (e.data === 0) { hush(true); juke.onend?.(); } } } }); });
-    player = made; if (now === null) return clearTimeout(late), false;
-  }
-  if (now === mine) begin(); const ok = await heard; clearTimeout(late); return ok && now === mine;
+  clearInterval(fading); player.setVolume(0); player.loadVideoById({ videoId: video, startSeconds: start }); const ok = await heard; clearTimeout(late); return ok && now === mine;
 }
 /** Fades out and puts the player away. */
 export function hush(quick = false) {
-  if (!now) return; now = null; settle(false); juke.onchange(); const end = () => { if (now) return; try { player?.stopVideo(); } catch { /* not ready */ } if (box) box.hidden = true; };
+  if (!now) { if (box && !fading) box.hidden = true; return; } now = null; settle(false); juke.onchange(); clearInterval(ticking); const end = () => { if (now) return; try { player?.stopVideo(); } catch { /* not ready */ } if (box) box.hidden = true; };
   if (quick || !player) { clearInterval(fading); end(); } else fade(0, 500, end);
 }
 export const singing = () => now !== null;

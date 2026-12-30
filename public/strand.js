@@ -4,7 +4,7 @@ import { calm, el, hue } from './dom.js';
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = (c, a = 1) => `rgba(${c.map(Math.round).join()},${a})`, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const TURN = .82, STEEL = [214, 224, 255], DARK = [16, 20, 48];
 
-/** box holds it. songs: [{ title, by, color, photo, part }], ties: [[from, to]]. onpick(n) when a song is clicked. */
+/** box holds it. songs: [{ title, by, color, photo, mark, dim }], where mark is a word for the node when there is no photo and dim is for a song that can't be played, ties: [[from, to]]. onpick(n) when a song is clicked. */
 export function createStrand(box, { onpick, onmove = () => {} }) {
   const canvas = el('canvas'), labels = el('ol', { className: 'rungs' }), ctx = canvas.getContext('2d'); canvas.setAttribute('aria-hidden', 'true'); box.append(canvas, labels);
   let songs = [], ties = [], W = 0, H = 0, dpr = 1, tall = false, gap = 120, R = 100, at = 0, want = 0, now = -1, born = 0, beat = 0, raf = 0, last = 0, faces = new Map(), items = [], over = -1, live = true;
@@ -53,7 +53,7 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
     backbone(true);
     for (const { s, n, a, b } of seen) {
       const up = tall ? n % 2 === 1 : (a[1] < b[1]) === items[n].up, p = tall ? (up === (a[0] > b[0]) ? a : b) : up ? a : b, on = n === now, r = (on ? 25 : n === over ? 23 : 18) * (tall ? .95 : 1) * (.93 + p[3] * .07), art = face(s), item = items[n];
-      ctx.fillStyle = rgb(mix(DARK, s.rgb, .35)); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); if (art) ctx.drawImage(art, p[0] - r, p[1] - r, r * 2, r * 2); else { ctx.fillStyle = rgb(s.rgb); ctx.beginPath(); ctx.arc(p[0], p[1], r * .34, 0, 7); ctx.fill(); }
+      ctx.fillStyle = rgb(mix(DARK, s.rgb, .35)); ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); if (art) ctx.drawImage(art, p[0] - r, p[1] - r, r * 2, r * 2); else if (s.mark) { ctx.fillStyle = rgb(mix(s.rgb, STEEL, .7), s.dim ? .6 : 1); ctx.font = `600 ${Math.round(r * .82)}px "Instrument Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.mark, p[0], p[1] + 1); } else { ctx.fillStyle = rgb(s.rgb); ctx.beginPath(); ctx.arc(p[0], p[1], r * .34, 0, 7); ctx.fill(); }
       ctx.strokeStyle = rgb(s.rgb); ctx.lineWidth = on ? 3.5 : 2; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.stroke(); item.x = p[0]; item.y = p[1]; item.r = r;
       const rail = tall ? null : item.up ? H / 2 - R * 1.17 - 44 : H / 2 + R * 1.17 + 44; if (!tall) { const y0 = p[1] + (item.up ? -r - 3 : r + 3), y1 = rail + (item.up ? 5 : -5); if ((y1 - y0) * (item.up ? -1 : 1) > 6) { ctx.strokeStyle = rgb(s.rgb, .5); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p[0], y0); ctx.lineTo(p[0], y1); ctx.stroke(); } }
       item.li.style.transform = tall ? `translate(${item.up ? W / 2 + R * 1.17 + 28 : 0}px, ${(p[1] - 20).toFixed(1)}px)` : `translate(${(p[0] - gap / 2 + 4).toFixed(1)}px, ${rail.toFixed(1)}px)${item.up ? ' translateY(-100%)' : ''}`;
@@ -81,7 +81,7 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
   return {
     show(list, bonds, { grow = true, keep = false } = {}) {
       songs = list.map(s => ({ ...s, rgb: hex(s.color) })); ties = bonds; if (grow) born = 0; if (!keep) at = want = tall ? 0 : Math.min((songs.length - 1) / 2, Math.max(0, W / gap / 2 - .9)); else want = clamp(want); over = -1;
-      items = songs.map((s, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: s.title }), el('span', { textContent: s.by })); b.onclick = () => onpick(n); b.onfocus = () => { if (b.matches(':focus-visible')) { want = clamp(n); wake(); } }; b.onpointerenter = () => { over = n; wake(); }; b.onpointerleave = () => { over = -1; wake(); }; return { li: hue(el('li', {}, b), s.color), x: 0, y: 0, r: 0 }; });
+      items = songs.map((s, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: s.title }), el('span', { textContent: s.by })); b.onclick = () => onpick(n); b.onfocus = () => { if (b.matches(':focus-visible')) { want = clamp(n); wake(); } }; b.onpointerenter = () => { over = n; wake(); }; b.onpointerleave = () => { over = -1; wake(); }; return { li: hue(el('li', { className: s.dim ? 'dim' : '' }, b), s.color), x: 0, y: 0, r: 0 }; });
       labels.replaceChildren(...items.map(i => i.li)); size();
     },
     /** The song being played, or -1. The strand turns to bring it to the middle. */

@@ -2,11 +2,12 @@
 import { el } from './dom.js';
 import { artistLink } from './sky.js';
 
+export const albumLink = (artist, id) => `#album=${artist}+${id}`;
 export const SHELVES = ['Albums', 'EPs', 'Singles', 'Mixtapes and demos', 'Live', 'Compilations', 'Soundtracks', 'Remixes'];
 const files = new Map();
 /** The same sum as shard() in tools/fetch_discographies.py. */
 export const shard = id => (parseInt(id.slice(1), 10) % 256).toString(16).padStart(2, '0');
-/** [[title, year, shelf, [[name, id or 0], ...], 1 if they guest on it], ...], newest first, or [] when nothing is known. */
+/** [[title, year, shelf, [[name, id or 0], ...], 1 if they guest on it, short id, YouTube playlist if there is one], ...], newest first, or [] when nothing is known. */
 export async function getReleases(id) {
   if (!/^Q\d+$/.test(id)) return []; const f = shard(id);
   if (!files.has(f)) files.set(f, fetch(`data/releases/${f}.json${new URL(import.meta.url).search}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status} for ${r.url}`); return r.json(); }).catch(err => { files.delete(f); throw err; }));
@@ -19,13 +20,13 @@ export function shelve(rows) {
 }
 const plain = s => s.toLowerCase().replace(/\(.*?\)|[^\p{L}\p{N}]+/gu, ' ').trim();
 
-/** The discography as a section. songs: what can be played here, [video, title, year]; play(song) plays one; more(title) is a link to look for the rest. */
-export function discography(rows, { songs = [], play, more, known }) {
+/** The discography as a section. songs: what can be played here, [video, title, year]; play(song) plays one; more(title) is a link to look for the rest. A release with an id opens its own page. */
+export function discography(rows, { owner, songs = [], play, more, known }) {
   const shelves = shelve(rows), box = el('div', { className: 'releases' }), tabs = el('div', { className: 'shelves', role: 'group' }), list = el('ol'), rest = el('button', { type: 'button', className: 'more' }), here = new Map(songs.map(s => [plain(s[1]), s])); tabs.setAttribute('aria-label', 'Kind of release'); let at = shelves[0], all = false;
   const fill = () => {
     const some = all ? at.list : at.list.slice(0, 10); for (const b of tabs.children) b.setAttribute('aria-pressed', b.name === at.name);
-    list.replaceChildren(...some.map(([title, year, , others, guest]) => {
-      const song = here.get(plain(title)), name = song ? el('button', { type: 'button', className: 'plays', textContent: title, onclick: () => play(song) }) : el('a', { href: more(title, guest ? others[0]?.[0] : null), target: '_blank', rel: 'noopener', textContent: title }); if (!song) name.title = 'Find it on YouTube';
+    list.replaceChildren(...some.map(([title, year, , others, guest, id]) => {
+      const song = here.get(plain(title)), name = id ? el('a', { href: albumLink(owner, id), textContent: title }) : song ? el('button', { type: 'button', className: 'plays', textContent: title, onclick: () => play(song) }) : el('a', { href: more(title, guest ? others[0]?.[0] : null), target: '_blank', rel: 'noopener', textContent: title }); if (!song && !id) name.title = 'Find it on YouTube';
       const people = others.flatMap(([n, id], k) => [k ? ', ' : guest ? 'by ' : 'with ', id && known(id) ? el('a', { href: artistLink(id), textContent: n }) : n]);
       return el('li', {}, el('time', { textContent: year }), el('div', {}, name, ...(people.length ? [el('small', {}, ...people)] : [])));
     })); rest.hidden = all || at.list.length <= 10; rest.textContent = `Show all ${at.list.length}`;

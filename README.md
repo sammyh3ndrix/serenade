@@ -29,6 +29,8 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 **The home page** (`#home`) grows a strand of songs from the artists and genres someone picks. `public/dna.js` decides what goes in it, using only recorded influences and shared genres: roots, favorites, then something new. `public/strand.js` draws any list of songs as a helix, one rung a song. Playlists are ordered lists of video ids, kept in the link and in local storage.
 
+**Album pages** (`#album=artist+release`) draw a release as the same strand, one rung a track. The track list is asked of MusicBrainz when the page opens (`public/album.js`). `public/data/videos/` says which tracks have a video: `tools/fetch_playlists.py` reads the albums' YouTube playlists through YouTube's feeds, and `tools/fetch_album_songs.py` adds the songs Wikidata lists. `public/jukebox.js` is the player; the video is always on screen while it plays, as YouTube's terms ask.
+
 **The beat maker** (`public/maker.js`, `public/beatbook.js`) opens any genre's beat as a grid. The whole beat is in its address, and it can be saved as a WAV file.
 
 **The search** also takes a feeling, such as "rainy late night drive". `public/vibes.js` matches it against a hand-written word book and the genres' own descriptions, all in the browser.

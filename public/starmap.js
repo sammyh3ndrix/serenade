@@ -294,7 +294,7 @@ export async function createStarmap({ canvas, world, graph }) {
     getSongs().then(() => {
       const list = songs[s.id] ?? []; if (gone() || !mine.isConnected) return; orbiting = { list, start }; stage.orbit(i, list.length);
       if (list.length) mine.append(h2('Songs'), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => start(song, n); b.onpointerenter = () => stage.overSong(n); b.onpointerleave = () => stage.overSong(null); return b; }));
-      getReleases(s.id).then(rows => { if (gone() || !records.isConnected || !rows.length) return; records.append(h2('Discography'), discography(rows, { songs: list, play: song => start(song, list.indexOf(song)), more: (title, by) => youtube(`${by ?? s.name} ${title}`), known: id => sky.byId.has(id) }), el('p', { className: 'haze credits' }, 'From ', link('https://musicbrainz.org', 'MusicBrainz'), '.')); }).catch(err => console.error(err));
+      getReleases(s.id).then(rows => { if (gone() || !records.isConnected || !rows.length) return; records.append(h2('Discography'), discography(rows, { owner: s.id, songs: list, play: song => start(song, list.indexOf(song)), more: (title, by) => youtube(`${by ?? s.name} ${title}`), known: id => sky.byId.has(id) }), el('p', { className: 'haze credits' }, 'From ', link('https://musicbrainz.org', 'MusicBrainz'), '.')); }).catch(err => console.error(err));
     });
     let bolts = [], spots = null;
     if (shaped) {

@@ -496,7 +496,7 @@ function listen() {
   $('pair').onsubmit = e => { e.preventDefault(); if ($('go').disabled) return; const [a, b, ...rest] = slots; $('builder').close(); splice(a, b, { rest: rest.filter(s => s !== null) }); };
   // Every stop remembers what it was reached from, so Back can say where it goes, even after a reload.
   addEventListener('hashchange', e => {
-    const old = new URL(e.oldURL).hash.slice(1), page = readHome(old) ? (old.startsWith('playlist') ? 'your playlist' : 'home') : old.startsWith('beat=') ? 'your beat' : '', name = page || document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
+    const old = new URL(e.oldURL).hash.slice(1), page = readHome(old) ? (old.startsWith('playlist') ? 'your playlist' : old.startsWith('album') ? document.title.replace(/ · Serenade$/, '') : 'home') : old.startsWith('beat=') ? 'your beat' : '', name = page || document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
     if (!history.state?.from) history.replaceState({ from: name + (page || was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route();
   });
   $('back').onclick = () => history.back(); trail(); addEventListener('resize', () => { if (view) block(); });

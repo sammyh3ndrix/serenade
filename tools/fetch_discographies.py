@@ -1,17 +1,19 @@
 """Collect the albums, EPs and singles of the artists in the galaxy, with who is credited on each, from MusicBrainz (CC0).
 
 data-raw/mb_ids.json       {artist: [MusicBrainz id, how well known]} from Wikidata (P434)
-data-raw/releases.jsonl    one line an artist: {"id", "mb", "all": [[title, date, main type, [other types], [[name, id, joined by], ...]], ...]}
+data-raw/releases.jsonl    one line an artist: {"id", "mb", "all": [[title, date, main type, [other types], [[name, id, joined by], ...], id], ...]}
+data-raw/playlists.json    {release group id: YouTube playlist id} from Wikidata (P436 with P4300)
 public/data/releases/xx.json   the same made small, spread over 256 files so a page only loads the one it needs
 Run: python -X utf8 -u tools/fetch_discographies.py [minutes]   resumable, best known artists first, about one request a second as the site asks
      python -X utf8 tools/fetch_discographies.py --build        only rewrite the public files from what has been collected
 """
-import json, re, sys, time, urllib.parse
+import base64, json, re, sys, time, urllib.parse, uuid
 from pathlib import Path
 from crawl_musicbrainz import fetch
 from fetch_influences import call
 
 ROOT = Path(__file__).resolve().parent.parent
+PLAYLISTS = ROOT / "data-raw/playlists.json"
 IDS, RAW, OUT = ROOT / "data-raw/mb_ids.json", ROOT / "data-raw/releases.jsonl", ROOT / "public/data/releases"
 KINDS = {"Album": 0, "EP": 1, "Single": 2}
 # What an album also is decides which shelf it goes on. Anything else unusual (interviews, audiobooks, DJ sets) is left out.
@@ -58,12 +60,31 @@ def releases(mb):
         if not page["release-groups"]:
             break
         rows += [[g["title"], g.get("first-release-date") or "", g.get("primary-type") or "", g.get("secondary-types") or [],
-                  [[c["name"], c["artist"]["id"], c.get("joinphrase") or ""] for c in g["artist-credit"]]] for g in page["release-groups"]]
+                  [[c["name"], c["artist"]["id"], c.get("joinphrase") or ""] for c in g["artist-credit"]], g["id"]] for g in page["release-groups"]]
     return rows
 
 
 def collected():
-    return [json.loads(l) for l in RAW.read_text(encoding="utf-8").splitlines() if l.endswith("}")] if RAW.exists() else []
+    """The latest line for each artist."""
+    lines = RAW.read_text(encoding="utf-8").splitlines() if RAW.exists() else []
+    return list({e["id"]: e for e in (json.loads(l) for l in lines if l.endswith("}"))}.values())
+
+
+def has_ids(entry):
+    """The first ones collected had no ids for their releases, which the album pages need, so those are asked for again."""
+    return all(len(r) > 5 for r in entry["all"])
+
+
+def playlists():
+    if not PLAYLISTS.exists():
+        rows = call("https://query.wikidata.org/sparql", {"query": "SELECT ?m ?p WHERE { ?a wdt:P436 ?m ; wdt:P4300 ?p }", "format": "json"})["results"]["bindings"]
+        PLAYLISTS.write_text(json.dumps({r["m"]["value"]: r["p"]["value"] for r in sorted(rows, key=lambda r: r["p"]["value"].startswith("OLAK5uy_")) if re.fullmatch(r"[\w-]{13,60}", r["p"]["value"])}), encoding="utf-8")
+    return json.loads(PLAYLISTS.read_text(encoding="utf-8"))
+
+
+def short(i):
+    """A MusicBrainz id in 22 characters instead of 36. releases.js turns it back."""
+    return base64.urlsafe_b64encode(uuid.UUID(i).bytes).decode().rstrip("=")
 
 
 def shard(i):
@@ -71,10 +92,10 @@ def shard(i):
     return f"{int(i[1:]) % 256:02x}"
 
 
-def small(entry, known):
-    """[title, year, shelf, [[name, our id or 0], ...] of the others on it, 1 when it is someone else's and they guest]"""
+def small(entry, known, lists):
+    """[title, year, shelf, [[name, our id or 0], ...] of the others on it, 1 when it is someone else's and they guest, short id, YouTube playlist if there is one]"""
     out, seen = [], set()
-    for title, date, main, more, credit in entry["all"]:
+    for title, date, main, more, credit, *rest in entry["all"]:
         shelf = next((SHELF[m] for m in more if m in SHELF), KINDS.get(main) if not more else None)
         place = next((n for n, c in enumerate(credit) if c[1] == entry["mb"]), None)
         if shelf is None or main not in KINDS or place is None or not date[:4].isdigit():
@@ -85,15 +106,17 @@ def small(entry, known):
         seen.add(key)
         # Everyone after a "feat." is a guest; joined any other way they share the billing.
         guest = any(re.search(r"\b(feat|ft|featuring|with)\b", c[2], re.I) for c in credit[:place])
-        out.append([title, int(date[:4]), shelf, [[c[0], known.get(c[1], 0)] for c in credit if c[1] != entry["mb"]][:12], int(guest)])
+        out.append([title, int(date[:4]), shelf, [[c[0], known.get(c[1], 0)] for c in credit if c[1] != entry["mb"]][:12], int(guest), *([short(rest[0])] if rest else []), *([lists[rest[0]]] if rest and rest[0] in lists else [])])
     return sorted(out, key=lambda r: (-r[1], r[2], r[0]))
 
 
 def build():
-    known, old = {mb: i for i, (mb, _) in musicbrainz_ids().items()}, before_records()
+    known, old, seen = {mb: i for i, (mb, _) in musicbrainz_ids().items()}, before_records(), ROOT / "data-raw/playlist_songs.json"
+    gone = {p for p, songs in (json.loads(seen.read_text(encoding="utf-8")) if seen.exists() else {}).items() if not songs}  # taken down since
+    lists = {m: p for m, p in playlists().items() if p not in gone}
     files, count = {f"{n:02x}": {} for n in range(256)}, 0
     for e in collected():
-        rows = [] if e["id"] in old else small(e, known)
+        rows = [] if e["id"] in old else small(e, known, lists)
         if rows:
             files[shard(e["id"])][e["id"]] = rows; count += len(rows)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -104,7 +127,7 @@ def build():
 
 if __name__ == "__main__":
     if "--build" not in sys.argv:
-        old = before_records(); ids, done = musicbrainz_ids(), {e["id"] for e in collected()}
+        old = before_records(); ids, done = musicbrainz_ids(), {e["id"] for e in collected() if has_ids(e)}
         todo = sorted((i for i in ids if i not in done and i not in old), key=lambda i: -ids[i][1])
         limit = time.time() + 60 * float(sys.argv[1] if len(sys.argv) > 1 else 600)
         with RAW.open("a", encoding="utf-8", newline="\n") as f:
