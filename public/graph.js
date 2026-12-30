@@ -3,8 +3,8 @@ export const TYPES = ['Subgenre of', 'Influenced by', 'Fusion of', 'Curated line
 const SUB = 0, CURATED = 3;
 
 export function buildGraph(data) {
-  const nodes = data.genres.map(([slug, name, when, order, family, desc, place, links, wikidata, musicbrainz], i) =>
-    ({ i, slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, parents: [], kids: [] }));
+  const nodes = data.genres.map(([slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka = []], i) =>
+    ({ i, slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka, parents: [], kids: [] }));
   for (const [c, p, type] of data.edges) {
     nodes[c].parents.push({ to: p, type });
     nodes[p].kids.push({ to: c, type });
@@ -37,10 +37,13 @@ export function search(graph, query, limit = 12) {
   if (!q) return [];
   const hits = [];
   for (const n of graph.nodes) {
-    const name = n.key ??= fold(n.name);
-    const at = name.indexOf(q);
-    if (at < 0) continue;
-    hits.push([name === q ? 0 : at === 0 ? 1 : name[at - 1] === ' ' ? 2 : 3, -n.links, n.i]);
+    n.keys ??= [n.name, ...n.aka].map(fold);
+    let best = 9;
+    for (const name of n.keys) {
+      const at = name.indexOf(q);
+      if (at >= 0) best = Math.min(best, name === q ? 0 : at === 0 ? 1 : name[at - 1] === ' ' ? 2 : 3);
+    }
+    if (best < 9) hits.push([best, -n.links, n.i]);
   }
   return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, limit).map(h => h[2]);
 }

@@ -1,0 +1,12 @@
+# Corrections to the source data, applied on every build. Genres are named as the sources spell them.
+# merge|keep|duplicate            the duplicate's links move over and its name stays searchable
+# add|name|when|year|description  leave when and year empty if there is no reliable date
+# edit|name|when|year|description  either can end with |r, |e or |w to set the family
+# link|child|parent|sub, influence or fusion
+merge|psychedelic rap|psychedelic hip-hop
+edit|psychedelic rap|1980s|1985|Hip-hop with trippy samples and production, also called psychedelic hip-hop.|r
+link|psychedelic rap|psychedelic rock|influence
+add|dark trap|||Trap built on dark melodies and heavy bass.
+link|dark trap|trap music|sub
+edit|dungeon rap|late 2010s|2018|Memphis-style rap samples over the medieval fantasy mood of dungeon synth.
+link|dungeon rap|dungeon synth|fusion

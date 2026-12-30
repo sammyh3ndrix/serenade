@@ -4,6 +4,13 @@
   "type": "module",
   "scripts": {
     "start": "python -m http.server 5210 --bind 127.0.0.1 --directory public",
-    "test": "node --test"
+    "test": "node --test",
+    "vendor": "node tools/vendor.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource-variable/unbounded": "^6.0.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
   }
 }

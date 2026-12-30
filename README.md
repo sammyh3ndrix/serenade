@@ -1,6 +1,8 @@
 # Serenade
 
-Pick any music genre and see where it came from and what it led to, drawn as a 3D DNA helix or a tree. Click a genre to make it the new centre.
+![Serenade](public/logo/share.jpg)
+
+Pick any music genre and see where it came from and what it led to, drawn as a 3D DNA helix or a tree. Click a genre to make it the new centre, or press **Play beat** to hear its typical groove on its own instruments.
 
 **Live:** https://sammyh3ndrix.github.io/serenade/
 
@@ -11,13 +13,19 @@ npm start        # http://localhost:5210 (needs Python 3)
 npm test         # needs Node 20 or later
 ```
 
-It is a static site with no build step and no dependencies. Everything served is in `public/`.
+It is a static site: everything served is in `public/`, and it runs as is, with nothing to install or build. `npm install` is only needed to change the bundled parts of Three.js: after using a new `THREE` class, run `npm run vendor`.
+
+Browsers that can't start WebGL are sent to `public/classic/`, a lighter version drawn on a 2D canvas.
 
 ## How it works
 
 Genres form a directed graph, not a tree: trip hop has several parents. `public/graph.js` holds it as adjacency lists, finds a genre by slug in a hash map, and walks outwards breadth-first in both directions. The source data contains loops, so the walk tracks what it has visited.
 
 The helix places relatives in date order, one strand per family of ancestors; its rungs are decorative. The tree shows the actual links. Genres with no recorded date are placed by an estimate and shown without a year.
+
+The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). `public/places.js` gives each genre its own sky, seeded from its name, and the optional scene behind the **Worlds** switch. Detail drops automatically when frames run slow, and animation is off for people who ask for reduced motion.
+
+`public/forge.js` draws the steel logo. The flat logos come from `python tools/build_logo.py`; the full set is in `logo/`.
 
 ## Data
 
@@ -27,9 +35,11 @@ The helix places relatives in date order, one strand per family of ancestors; it
 | [MusicBrainz](https://musicbrainz.org) | genres, subgenre, influence and fusion links | CC0 |
 | `tools/curated.txt` | hand-written lineage of about 60 genres, with approximate dates | this project |
 
-`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/beat.js` synthesizes the drums in the browser.
+`public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: 248 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/band.js` synthesizes the instruments in the browser.
 
 `public/videos.js` maps genres to one YouTube video each, played through YouTube's embedded player. Nothing is loaded from YouTube until a song is played. `python tools/check_videos.py` confirms every video still exists and allows embedding.
+
+`tools/fixes.txt` holds corrections to the source data (merged duplicates, missing genres and links), applied on every build.
 
 To refresh the graph:
 

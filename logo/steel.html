@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Serenade, forged</title>
+<style>html,body{margin:0;height:100%;background:#030406;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas aria-label="Serenade logo in heat-burned steel" role="img"></canvas><script type="module">
+import { forge } from '../public/forge.js';
+const ask = new URLSearchParams(location.search), clear = ask.has('clear'); if (clear) document.documentElement.style.background = document.body.style.background = 'transparent';
+forge(document.querySelector('canvas'), { only: ask.get('only') === 's', still: ask.has('still'), born: ask.has('born'), at: +ask.get('at') || 0, clear });
+</script></html>

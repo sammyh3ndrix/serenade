@@ -4,55 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Serenade</title>
-<meta name="description" content="Pick any music genre and see where it came from and what it led to, as a 3D helix or tree.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M8 3c0 13 16 13 16 26' stroke='%23e0683c'/%3E%3Cpath d='M24 3c0 13-16 13-16 26' stroke='%2322a67d'/%3E%3C/svg%3E">
+<meta name="description" content="Every music genre on one 3D map: see where it came from, what it led to, and play its beat.">
+<meta name="theme-color" content="#030406">
+<link rel="canonical" href="https://sammyh3ndrix.github.io/serenade/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Serenade">
+<meta property="og:description" content="Every music genre on one 3D map: see where it came from, what it led to, and play its beat.">
+<meta property="og:url" content="https://sammyh3ndrix.github.io/serenade/">
+<meta property="og:image" content="https://sammyh3ndrix.github.io/serenade/logo/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Serenade logo in burnt steel above a glowing 3D helix of music genres">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo/icon.svg">
+<link rel="apple-touch-icon" href="logo/touch.png">
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.js">
+<link rel="modulepreload" href="world.js">
+<link rel="modulepreload" href="graph.js">
+<link rel="preload" href="data/genres.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="opening">
+<img id="wait" src="logo/s.svg" alt="">
+<noscript><p style="position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#030406">Serenade needs JavaScript to draw the map.</p></noscript>
+<canvas id="map" aria-hidden="true"></canvas>
+<nav id="tags" aria-label="Genres in this map"></nav>
 <header>
-  <a class="home" href="#cloud-rap">Serenade</a>
-  <div class="search">
+  <a class="mark" href="#cloud-rap" aria-label="Serenade"><picture><source media="(max-width: 760px)" srcset="logo/s.svg"><img src="logo/serenade.webp" alt=""></picture></a>
+  <div class="find">
     <label class="hide" for="q">Search genres</label>
-    <input id="q" type="search" placeholder="Search genres" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <input id="q" type="search" placeholder="Find a genre" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
     <ul id="results" role="listbox" aria-label="Matching genres" hidden></ul>
   </div>
-  <button id="random" type="button">Random</button>
+  <button id="random" type="button">Surprise me</button>
 </header>
 <main>
-  <section class="stage" aria-label="3D map">
-    <canvas id="map" role="img" aria-label="Loading"></canvas>
-    <div class="controls">
-      <div class="seg" role="group" aria-label="View">
-        <button id="helix" type="button" aria-pressed="true">Helix</button><button id="tree" type="button" aria-pressed="false">Tree</button>
-      </div>
-      <button id="spin" type="button">Pause</button>
-      <label>Rotate <input id="rot" type="range" min="0" max="360" value="20"></label>
-      <label>Relatives <input id="amount" type="range" min="0.5" max="3" step="0.5" value="1"></label>
-    </div>
-  </section>
-  <aside id="panel">
-    <div aria-live="polite" aria-atomic="true">
-      <h1 id="name">Loading</h1>
-      <p id="meta" class="meta"></p>
-    </div>
+  <section class="title" aria-live="polite" aria-atomic="true">
+    <h1 id="name">Serenade</h1>
+    <p id="when"></p>
     <p id="desc"></p>
-    <div id="song"></div>
-    <p id="hidden" class="meta"></p>
-    <div id="sound"></div>
-    <h2>Came from</h2>
-    <div id="parents"></div>
-    <h2>Led to</h2>
-    <div id="kids"></div>
-    <p id="sources" class="meta"></p>
-    <ul class="legend">
-      <li><i style="background:var(--p)"></i>Selected and what it led to</li>
-      <li><i style="background:var(--r)"></i>Blues, funk and hip-hop roots</li>
-      <li><i style="background:var(--e)"></i>Rock and electronic roots</li>
-      <li><i style="background:var(--w)"></i>Folk, classical and world roots</li>
-    </ul>
-    <p class="meta">Data: <a href="https://www.wikidata.org">Wikidata</a> and <a href="https://musicbrainz.org">MusicBrainz</a> (CC0), plus hand-written lineage, sound breakdowns and pioneers for the best-known genres. Genres without a known date are placed by estimate.</p>
-  </aside>
+  </section>
+  <aside id="notes"></aside>
 </main>
+<button id="worlds" type="button" aria-pressed="false" title="Swap space for a full scene built around each family of genres"><i></i>Worlds</button>
+<div class="views" role="group" aria-label="View">
+  <button id="helix" type="button" aria-pressed="true">Helix</button>
+  <button id="tree" type="button" aria-pressed="false">Tree</button>
+  <i></i>
+</div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

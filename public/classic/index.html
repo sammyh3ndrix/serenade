@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serenade, simple version</title>
+<meta name="description" content="Pick any music genre and see where it came from and what it led to, as a 3D helix or tree.">
+<link rel="icon" href="../logo/icon.svg">
+<link rel="canonical" href="https://sammyh3ndrix.github.io/serenade/">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="home" href="#cloud-rap">Serenade</a>
+  <div class="search">
+    <label class="hide" for="q">Search genres</label>
+    <input id="q" type="search" placeholder="Search genres" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <ul id="results" role="listbox" aria-label="Matching genres" hidden></ul>
+  </div>
+  <button id="random" type="button">Random</button>
+</header>
+<main>
+  <section class="stage" aria-label="3D map">
+    <canvas id="map" role="img" aria-label="Loading"></canvas>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="View">
+        <button id="helix" type="button" aria-pressed="true">Helix</button><button id="tree" type="button" aria-pressed="false">Tree</button>
+      </div>
+      <button id="spin" type="button">Pause</button>
+      <label>Rotate <input id="rot" type="range" min="0" max="360" value="20"></label>
+      <label>Relatives <input id="amount" type="range" min="0.5" max="3" step="0.5" value="1"></label>
+    </div>
+  </section>
+  <aside id="panel">
+    <div aria-live="polite" aria-atomic="true">
+      <h1 id="name">Loading</h1>
+      <p id="meta" class="meta"></p>
+    </div>
+    <p id="desc"></p>
+    <div id="song"></div>
+    <p id="hidden" class="meta"></p>
+    <div id="sound"></div>
+    <h2>Came from</h2>
+    <div id="parents"></div>
+    <h2>Led to</h2>
+    <div id="kids"></div>
+    <p id="sources" class="meta"></p>
+    <ul class="legend">
+      <li><i style="background:var(--p)"></i>Selected and what it led to</li>
+      <li><i style="background:var(--r)"></i>Blues, funk and hip-hop roots</li>
+      <li><i style="background:var(--e)"></i>Rock and electronic roots</li>
+      <li><i style="background:var(--w)"></i>Folk, classical and world roots</li>
+    </ul>
+    <p class="meta">Data: <a href="https://www.wikidata.org">Wikidata</a> and <a href="https://musicbrainz.org">MusicBrainz</a> (CC0), plus hand-written lineage, sound breakdowns and pioneers for the best-known genres. Genres without a known date are placed by estimate. <a href="../">Full 3D version</a></p>
+  </aside>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

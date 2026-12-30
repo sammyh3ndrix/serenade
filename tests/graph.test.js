@@ -43,6 +43,15 @@ test('search prefers exact names and ignores accents', () => {
   assert.deepEqual(search(graph, '  '), []);
 });
 
+test('corrections survive a rebuild', () => {
+  const parents = s => graph.nodes[id(s)].parents.map(p => graph.nodes[p.to].slug);
+  assert.ok(parents('dark-trap').includes('trap'));
+  for (const p of ['memphis-rap', 'dungeon-synth']) assert.ok(parents('dungeon-rap').includes(p), p);
+  assert.equal(graph.nodes[id('psychedelic-rap')].family, 'r');
+  assert.equal(id('psychedelic-hip-hop'), undefined);
+  assert.equal(search(graph, 'psychedelic hip-hop')[0], id('psychedelic-rap'));
+});
+
 test('cloud rap keeps its hand-placed layout', () => {
   const v = layout(graph, id('cloud-rap'));
   for (const [slug, p] of Object.entries(CLOUD)) assert.deepEqual(v.tree.get(id(slug)), p, slug);

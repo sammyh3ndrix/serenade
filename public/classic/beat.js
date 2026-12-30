@@ -32,7 +32,8 @@ export function stopBeat() {
   ended.onStop();
 }
 
-export function playBeat({ bpm, kick, snare, hat, swing }, onStep, onStop) {
+// `plays(kind)` is asked at every step, so parts can be muted while the beat keeps going.
+export function playBeat({ bpm, kick, snare, hat, swing }, onStep, onStop, plays = () => true) {
   stopBeat();
   const Audio = window.AudioContext;
   if (!Audio) return false;
@@ -49,9 +50,9 @@ export function playBeat({ bpm, kick, snare, hat, swing }, onStep, onStop) {
   const run = () => {
     while (next < audio.currentTime + .2) {
       const t = next + (swing && step % 2 ? length * .3 : 0);
-      if (kick[step] === 'x') hit('kick', t);
-      if (snare[step] === 'x') hit('snare', t);
-      if (hat[step] === 'x') hit('hat', t);
+      if (kick[step] === 'x' && plays('kick')) hit('kick', t);
+      if (snare[step] === 'x' && plays('snare')) hit('snare', t);
+      if (hat[step] === 'x' && plays('hat')) hit('hat', t);
       queue.push([t, step]);
       next += length;
       step = (step + 1) % 16;

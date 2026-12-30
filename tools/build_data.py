@@ -131,6 +131,44 @@ def main():
             if a and b:
                 link(*((a, b) if other_is_parent else (b, a)), kind, "musicbrainz")
 
+    def known(name):
+        q = by_name.get(name.lower())
+        if q not in genres:
+            raise SystemExit(f"tools/fixes.txt names a genre that is not in the data: {name}")
+        return q
+
+    for line in (ROOT / "tools" / "fixes.txt").read_text("utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        action, name, *rest = line.split("|")
+        if action == "merge":
+            keep, extra_q = known(name), known(rest[0])
+            for (c, p), (kind, source) in list(edges.items()):
+                if extra_q in (c, p):
+                    del edges[c, p]
+                    link(keep if c == extra_q else c, keep if p == extra_q else p, kind, source)
+            gone = genres.pop(extra_q)
+            by_name[rest[0].lower()] = keep
+            genres[keep]["links"] = max(genres[keep]["links"], gone["links"])
+            genres[keep]["mb"] = genres[keep]["mb"] or gone["mb"]
+            genres[keep].setdefault("aka", []).append(gone["name"])
+        elif action == "link":
+            link(known(name), known(rest[0]), {"sub": SUB, "influence": INFLUENCE, "fusion": FUSION}[rest[1]], "fix")
+        elif action in ("add", "edit"):
+            if action == "edit":
+                q = known(name)
+            elif name.lower() in by_name:  # a source has caught up; keep its entry
+                continue
+            else:
+                q = by_name[name.lower()] = "cur-" + slugify(name)
+                genres[q] = {"name": name, "links": 1, "mb": "", "place": "", "src": "fix"}
+            when, year, desc, *fam = rest
+            genres[q].update(when=when, year=float(year) if year else None, desc=desc)
+            if fam:
+                genres[q]["fam"] = fam[0]
+        else:
+            raise SystemExit(f"tools/fixes.txt has an unknown action: {action}")
+
     curated, order = {}, []
     for line in (ROOT / "tools" / "curated.txt").read_text("utf-8").splitlines():
         if not line or line.startswith("#"):
@@ -204,10 +242,10 @@ def main():
     ids = sorted(genres, key=lambda q: slugs[q])
     index = {q: i for i, q in enumerate(ids)}
     out = {
-        "fields": ["slug", "name", "when", "order", "family", "desc", "place", "links", "wikidata", "musicbrainz"],
+        "fields": ["slug", "name", "when", "order", "family", "desc", "place", "links", "wikidata", "musicbrainz", "aka"],
         "genres": [[slugs[q], g["name"][:1].upper() + g["name"][1:], g["when"], round(est.get(q, 1950), 1),
                     g.get("fam", "w"), g["desc"], g["place"], g["links"],
-                    q if q[0] == "Q" else "", g["mb"]] for q in ids for g in [genres[q]]],
+                    q if q[0] == "Q" else "", g["mb"]] + ([g["aka"]] if g.get("aka") else []) for q in ids for g in [genres[q]]],
         "edgeFields": ["child", "parent", "type"],
         "edgeTypes": ["subgenre of", "influenced by", "fusion of", "curated lineage"],
         "edges": sorted([index[c], index[p], k] for (c, p), (k, _) in edges.items()),

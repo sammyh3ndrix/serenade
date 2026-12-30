@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildGraph, walk } from '../public/graph.js';
+import { GROOVES, grooveFor } from '../public/grooves.js';
+import { VOICES, isPitched, lengthOf } from '../public/band.js';
 import { SOUND, soundFor } from '../public/sound.js';
 import { VIDEOS } from '../public/videos.js';
 
@@ -40,4 +42,27 @@ test('videos belong to real genres and are well formed', () => {
     assert.ok(v[1] && v[2], slug);
   }
   assert.equal(new Set(Object.values(VIDEOS).map(v => v[0])).size, Object.keys(VIDEOS).length);
+});
+
+test('every genre has a groove that the band can play', () => {
+  for (const g of GROOVES.values()) {
+    assert.ok(g.bpm >= 50 && g.bpm <= 240 && g.per > 0, g.id);
+    assert.ok(g.parts.length >= 2 && g.parts.length <= 6, g.id);
+    assert.equal(new Set(g.parts.map(p => p.color)).size, g.parts.length, g.id);
+    for (const p of g.parts) {
+      assert.ok(VOICES.has(p.voice), `${g.id} ${p.voice}`);
+      assert.equal(lengthOf(g) % p.steps.length, 0, `${g.id} ${p.label}`);
+      assert.match(p.steps, isPitched(p.voice) ? /^[0-9a-z._]+$/ : /^[xo.-]+$/, `${g.id} ${p.label}`);
+      assert.match(p.steps, isPitched(p.voice) ? /[0-9a-z]/ : /[xo-]/, `${g.id} ${p.label}`);
+    }
+  }
+  for (const n of graph.nodes) assert.ok(grooveFor(graph, n.i)?.groove.parts.length, n.slug);
+});
+
+test('genres get instruments that suit them', () => {
+  const of = slug => grooveFor(graph, graph.bySlug.get(slug));
+  for (const [slug, groove] of [['bachata', 'bachata'], ['vaporwave', 'vaporwave'], ['opera', 'opera'], ['trap', 'trap'], ['tango', 'tango']]) assert.deepEqual([of(slug).groove.id, of(slug).own], [groove, true], slug);
+  assert.equal(of('asturian-folk-music').groove.id, 'bagpipe');
+  assert.equal(of('asturian-folk-music').own, false);
+  assert.deepEqual(of('tuba-music').groove.parts.map(p => p.voice), ['tuba', 'tuba']);
 });
