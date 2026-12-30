@@ -1363,7 +1363,7 @@ export function grooveFor(graph, id) {
   if (!hit) {
     // Not in the name: try close family, then the description and birthplace, then further back.
     const seen = new Set([id]), layers = [[id]];
-    for (let d = 0; d < 6 && layers[d].length; d++) layers.push([...new Set(layers[d].flatMap(i => graph.nodes[i].parents.map(p => p.to)))].filter(i => !seen.has(i) && seen.add(i)));
+    for (let d = 0; d < 6 && layers[d].length; d++) layers.push([...new Set(layers[d].flatMap(i => (graph.nodes[i].first ?? graph.nodes[i].parents).map(p => p.to)))].filter(i => !seen.has(i) && seen.add(i)));
     const from = ids => ids.map(i => match(graph, graph.nodes[i], memo)).filter(Boolean), clear = list => list.find(m => !VAGUE.has(m.groove.id));
     const text = fold(node.desc ?? '').replace(/\b(musical|scene|school|early|modern|contemporary|popular|composition|compositions|stage|traditional|country|countries|western)\b/g, ''), place = fold(node.place ?? ''), near = from(layers[1] ?? []);
     const told = wrap(best(text, 'find'));

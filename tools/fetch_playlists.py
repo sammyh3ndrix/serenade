@@ -6,7 +6,7 @@ Run: python -X utf8 -u tools/fetch_playlists.py [minutes]   resumable, albums we
 import json, re, sys, time, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from fetch_discographies import ROOT, collected, playlists
+from fetch_discographies import ROOT, everything, playlists
 
 SONGS = ROOT / "data-raw/playlist_songs.json"
 A, Y = "{http://www.w3.org/2005/Atom}", "{http://www.youtube.com/xml/schemas/2015}"
@@ -27,7 +27,7 @@ def feed(p):
 
 if __name__ == "__main__":
     lists, got = playlists(), json.loads(SONGS.read_text(encoding="utf-8")) if SONGS.exists() else {}
-    ours = {lists[r[5]] for e in collected() for r in e["all"] if len(r) > 5 and r[5] in lists}
+    ours = {lists[r[5]] for e in everything() for r in e["all"] if len(r) > 5 and r[5] in lists}
     want = sorted((p for p in set(lists.values()) if p not in got), key=lambda p: (p not in ours, p))
     limit = time.time() + 60 * float(sys.argv[1] if len(sys.argv) > 1 else 60)
     print(len(want), "playlists,", len(ours), "on albums we list", flush=True)

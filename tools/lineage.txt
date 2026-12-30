@@ -1,0 +1,773 @@
+# What a genre led to, written by hand for genres the sources leave without anything after them.
+# genre|genres it influenced, separated by commas. Named as the map names them.
+# --- rap, soul, jazz, blues, reggae
+Psychedelic rap|Alternative hip-hop, Cloud rap, Trip hop, Jazz rap, Abstract hip-hop, Sampledelia
+Beatboxing|Vocal house, Freestyle rap
+Acid jazz|Neo soul, Nu jazz, Trip hop, Jazz rap, Jazz house
+Doo-wop|Soul, Rock and roll, Beat music, Surf music, Pop music, Blue-eyed soul
+Cool jazz|Bossa nova, West Coast jazz, Modal jazz, Third stream, Chamber jazz, Free jazz, Post-bop
+Rap metal|Nu metal, Trap metal, Crunkcore, Rapcore
+Skiffle|Beat music, Merseybeat, British rock and roll, British blues, British folk rock
+Gypsy jazz|Electro swing, Jazz guitar
+French house|Electro house, Nu-disco, Future funk, Electroclash, Future house
+Neo soul|Alternative R&B, Retro-soul, Nu jazz, Lo-fi hip-hop, Afro-soul
+Blue-eyed soul|Plastic soul, Yacht rock, Sophisti-pop, Disco, Soft rock
+Tin Pan Alley|Traditional pop, Jazz standard, musical theater, Novelty music
+Freestyle rap|Battle rap
+Horrorcore|Memphis rap, Trap metal, Crunk, Dungeon rap, Phonk
+Jazz standard|Bebop, Vocal jazz, Traditional pop
+Post-bop|Neo-bop jazz, M-Base, Modern creative, Jazz fusion, Spiritual jazz
+Cakewalk|Ragtime, Foxtrot
+Chicago house|Acid house, Hip house, Deep house, Ghetto house, French house, Italo house, UK garage, Techno, Ballroom
+Stride piano|Boogie-woogie, Swing, Novelty piano, Bebop
+Hip house|Eurodance, Ghetto house, Ghettotech, Baltimore club, Electro house
+Mumble rap|Rage, Plugg, Emo rap
+Sophisti-pop|City pop, Acid jazz, Chillwave, Quiet storm
+Twelve-bar blues|Boogie-woogie, Rhythm and blues, Rock and roll, Electric blues, Rockabilly
+British blues|Blues rock, Hard rock, Heavy metal music, Psychedelic rock, British Invasion
+Piedmont blues|East Coast blues, Country blues
+Third stream|Chamber jazz, Orchestral jazz, Modern creative, Avant-garde jazz
+Boogie rock|Southern rock, Stoner rock, Hard rock
+Trad jazz|Skiffle, British blues
+Underground hip-hop|Alternative hip-hop, Lo-fi hip-hop, Conscious hip-hop, Cloud rap
+Dirty rap|Miami bass, Crunk, Snap music, Ghetto house
+Hip-hop soul|Contemporary R&B, Neo soul, Alternative R&B, Crunk&B
+Northern soul|Hi-NRG, Disco, Modern soul
+Psychedelic soul|Funk, P-Funk, Disco, Neo soul, Psychedelic funk, Cinematic soul
+Rock in Opposition|Avant-prog, Math rock, Zeuhl
+Soul jazz|Acid jazz, Jazz-funk, Jazz rap, Smooth jazz, Boogaloo
+West Coast jazz|Bossa nova, Chamber jazz
+Boogaloo|Latin soul, Salsa, Funk, Latin funk
+Golden age hip-hop|Boom bap, East Coast hip-hop, Jazz rap, Conscious hip-hop, Alternative hip-hop, Gangsta rap
+Zeuhl|Brutal prog, Avant-prog, Rock in Opposition
+Crunkcore|Trap metal, Hyperpop
+Ghettotech|Juke, Footwork, Baltimore club, Electroclash
+Jazz guitar|Gypsy jazz, Jazz fusion, Western swing
+Jug band|Skiffle, Folk rock, Memphis blues
+Yacht rock|City pop, Sophisti-pop, Vaporwave, Chillwave
+Illbient|Trip hop, Dubstep, Abstract hip-hop
+Quiet storm|Contemporary R&B, Neo soul, Smooth jazz, Alternative R&B, Slow jam
+Soul blues|Southern soul, Blues rock
+Swamp blues|Swamp rock, Swamp pop, Blues rock
+Chicano rap|G-funk, Latin hip-hop
+Lovers rock|Reggae fusion, Trip hop, Sophisti-pop
+Ska jazz|Third wave ska
+Southern soul|Memphis soul, Country soul, Soul blues, Southern hip-hop
+Conscious hip-hop|Political hip-hop, Alternative hip-hop, Christian hip-hop
+Detroit blues|Blues rock, Punk blues, Garage rock
+M-Base|Modern creative, Jazz rap
+Rage|Digicore
+Skweee|Wonky
+St. Louis blues|Rock and roll, Chicago blues
+West Coast blues|Electric blues, Blues rock, Soul blues
+Dub techno|Microhouse, Ambient techno, Minimal techno, Ambient dub
+Electro hop|G-funk, Gangsta rap, Miami bass
+Grebo|Britpop, Industrial rock, Big beat
+Jazz blues|Rhythm and blues, Soul jazz, Hard bop
+Kansas City jazz|Bebop, Jump blues, Rhythm and blues
+Timba|Cubaton
+Songo music|Timba
+Vocalese|Vocal jazz
+Folk jazz|Chamber jazz, World fusion
+Free funk|M-Base, Punk jazz, Avant-funk, No wave
+Jazz poetry|Hip-hop, Jazz rap
+Orchestral jazz|Swing, Big band music, Third stream
+Piano blues|Boogie-woogie, Stride piano, Rhythm and blues, Rock and roll
+Slow jam|Contemporary R&B, Quiet storm
+Swamp pop|Swamp rock, Rock and roll
+Bro-country|Country rap, Country pop
+Chamber jazz|New-age music, Post-rock
+Chicago jazz|Swing
+Early reggae|Roots reggae, Dub music, Lovers rock, Dancehall
+Funk melody|Funk carioca, Funk ostentação
+Baggy|Britpop, Big beat, Indie dance, Alternative dance
+Chicago soul|Disco, Northern soul, Smooth soul, Chipmunk soul
+Chipmunk soul|Conscious hip-hop
+Disco house|French house, Nu-disco, Future funk
+Fife and drum blues|Hill country blues
+Hill country blues|Punk blues, Blues rock
+Minneapolis sound|New jack swing, Contemporary R&B, Synth-pop, Techno, House music, Dance-pop
+New-school hip-hop|Golden age hip-hop, Rap rock, Hardcore hip-hop, Boom bap
+Novelty piano|Stride piano
+Progressive soul|Neo soul, Alternative R&B, Quiet storm, Funk
+Punk rap|Trap metal, Rage
+Samba-jazz|Bossa nova, Música popular brasileira, Samba-funk
+Southern gospel|Bluegrass music, Country music, Contemporary Christian music, Rockabilly
+Trap metal|Rage, Hyperpop, Emo rap
+African blues|Desert blues
+Avant-funk|Post-punk, Dance-punk, Industrial music, Trip hop
+Burger-highlife|Hiplife, Afrobeats
+Cosmic disco|Italo disco, Space disco, Balearic beat, Nu-disco
+Crossover jazz|Smooth jazz
+East Coast blues|Rhythm and blues
+Gospel blues|Gospel music, Soul, Electric blues
+Dominican dembow|Neoperreo, Reggaeton
+Hokum|Dirty blues, Rhythm and blues, Rock and roll
+Dirty blues|Rhythm and blues, Rock and roll, Dirty rap
+Sampledelia|Trip hop, Big beat, Plunderphonics, Vaporwave, Chillwave
+Spiritual jazz|Jazz rap, Acid jazz, Broken beat, Neo soul
+Urban contemporary gospel|Contemporary R&B, Contemporary worship music
+Ragga hip hop|Reggaeton, Reggae en español
+Afroswing|Afrobeats
+Ambient dub|Psybient, Dub techno, Illbient, Downtempo, Dubstep
+Chopper|Trap music
+Dirty south|Trap music, Crunk, Snap music, Bounce music
+Florida breaks|Nu skool breaks, Breakbeat hardcore, Big beat
+Latin soul|Salsa, Chicano rock, Boogaloo
+Memphis soul|Southern hip-hop, Neo soul, Funk, Disco, Retro-soul
+Rockers reggae|Dub music, Lovers rock, Dancehall
+Samba-funk|Funk carioca, Acid jazz
+Slackness|Dancehall
+Abstract hip-hop|Trip hop, Lo-fi hip-hop, Wonky, Drumless hip hop
+Alternative reggaeton|Neoperreo
+Archaic jazz|Dixieland jazz, Chicago jazz, Swing
+Brit funk|Acid jazz, Jazz-funk, New pop, UK street soul
+Filin|Bolero, Nueva trova
+Houston hip-hop|Trap music, Cloud rap, Chopped and screwed, Phonk
+Kansas City blues|Rhythm and blues, Rock and roll
+Mafioso rap|Gangsta rap, Coke rap
+Mobb music|Hyphy, G-funk
+Munich sound|Hi-NRG, Eurodisco, Techno, House music, Synth-pop, Space disco
+New Jersey sound|Garage house, UK garage, Deep house, Jersey club
+Urban blues|Rhythm and blues, Jump blues, Electric blues
+Jazz pop|Smooth jazz, Sophisti-pop
+Hipster hop|Alternative hip-hop, Cloud rap
+Low bap|Greek hip-hop
+Funk proibidão|Funk ostentação
+Funk ostentação|Funk paulista
+Electro hip-hop|Miami bass, Techno, Crunk
+Progressive rap|Alternative hip-hop, Jazz rap
+Free jazz|Punk jazz
+Modern creative|Nu jazz
+Latin R&B|Latin pop
+Japanese hip-hop|Lo-fi hip-hop
+# --- rock, metal, pop, electronic
+Art rock|Glam rock, Progressive rock, Post-punk, New wave, Art pop, Krautrock, Post-rock, Art punk, Experimental rock
+Twist|Go-go, Frat rock, Yé-yé
+Viking metal|Folk metal, Pagan metal, Black metal, Viking rock
+British Invasion|Garage rock, Power pop, Psychedelic rock, Folk rock, Pop rock, Hard rock, Britpop
+Avant-garde metal|Post-metal, Progressive metal, Mathcore, Blackgaze
+Neue Deutsche Härte|Industrial metal, Dark rock
+Riot grrrl|Queercore, Indie rock, Pop-punk, Afro-punk, Electroclash
+Rock opera|Rock musical, Progressive rock, Progressive metal, Symphonic rock
+Neo-classical metal|Power metal, Progressive metal, Symphonic metal
+Turbo-folk|Manele, Chalga, Tallava
+New Romantic|Synth-pop, New pop, Visual kei, Romo, Electroclash
+Rock Against Communism|National Socialist black metal, Hatecore
+Crossover thrash|Groove metal, Metalcore, Beatdown hardcore, Grindcore, Sludge metal, Powerviolence
+Europop|Eurodance, K-pop, Bubblegum dance, Teen pop
+Hyperpop|Digicore, Dariacore, Rage
+Mathcore|Djent, Deathcore, Progressive metalcore, Swancore
+Hardbass|Russ music
+New wave of American heavy metal|Metalcore, Melodic metalcore, Deathcore
+Pub rock|Punk rock, New wave, Mod revival
+Shock rock|Glam metal, Horror punk, Industrial metal, Black metal
+Skate punk|Pop-punk, Melodic hardcore, Third wave ska, Easycore
+Unblack metal|Christian metal
+Heartland rock|Alternative country, Red dirt, Country rock
+Tropical house|Dance-pop, Slap house
+Folktronica|Indietronica, Folk pop, Chillwave
+Nintendocore|Electronicore, Easycore
+Tropicália|Música popular brasileira, Psychedelic pop, mangue bit, Indie pop
+Blackgaze|Post-black metal, Post-metal
+Futurepop|Aggrotech, Electro-industrial
+Kawaii metal|Alternative idol music
+Melodic metalcore|Easycore, Progressive metalcore, Deathcore
+Noise pop|Shoegaze, Dream pop, Indie rock, Lo-fi music, Britpop, Shitgaze
+Album-oriented rock|Arena rock, Classic rock, Soft rock
+Dance-rock|Dance-punk, Alternative dance, New wave, Indie dance
+Raga rock|Psychedelic rock, Indo jazz, Psychedelic folk, Goa trance
+Early Norwegian black metal scene|Black metal, Symphonic black metal, Depressive black metal, Dark ambient, Atmospheric black metal, Dungeon synth
+Gypsy punk|Folk punk, Balkan beats
+Art pop|Synth-pop, New Romantic, Indie pop, Avant-pop, Hypnagogic pop, Alternative R&B, Hyperpop, Trip hop
+Blackened death metal|War metal
+Deathgrind|Goregrind, Slam death metal
+Bay Area thrash metal|Death metal, Groove metal, Speed metal, Power metal
+Digital hardcore|Breakcore, Cybergrind, Electronicore, Trap metal
+Depressive black metal|Blackgaze, Post-black metal
+New rave|Indietronica, Indie dance, Bloghouse
+Punk blues|Garage rock revival, Cowpunk, Gothic country
+Celtic metal|Pagan metal
+Dark metal|Gothic metal
+Progressive pop|Progressive rock, Art pop, Sophisti-pop, Baroque pop
+Schranz|Hard techno
+Swedish death metal|Melodic death metal, Death 'n' roll, Metalcore
+Acousmatic music|Electroacoustic music, Sound art, Ambient music
+Bitpop|Hyperpop, Indietronica
+Drill and bass|Breakcore, Drumfunk, Intelligent dance music
+Gothabilly|Psychobilly
+Sunshine pop|Baroque pop, bubblegum music, Soft rock, Shibuya-kei, Chamber pop
+Worldbeat|World fusion, Afro house
+Beatdown hardcore|Metalcore, Deathcore, Slam death metal
+Berlin School of electronic music|Ambient music, New-age music, Trance, Techno, Space music, Synthwave
+Chamber pop|Indie pop, Indie folk, Orchestral pop
+Italo house|Eurodance, Progressive house, Piano house
+Piano rock|Pop rock, Soft rock
+Psybient|Psydub
+Terrorcore|Speedcore, Crossbreed
+Mákina|Bouncy techno, Hardstyle
+Paisley Underground|Dream pop, Neo-psychedelia, Alternative rock, Alternative country
+Sadcore|Slowcore, Indie folk
+Space age pop|Lounge music, Shibuya-kei, Synth-pop, Ambient music
+Avant-pop|Art pop, Hyperpop
+Darkcore|Jungle, Darkstep, Drum and bass, Dubstep
+Mod revival|Britpop, 2 tone, Third wave ska
+Orchestral pop|Baroque pop, Chamber pop, Sunshine pop, Philadelphia soul
+Seapunk|Vaporwave, Hyperpop
+Sufi rock|Pakistani popular music
+Wagnerian rock|Power metal, Symphonic metal, Arena rock
+Coupé-décalé|Afrobeats, Afro-trap
+Drumfunk|Breakcore
+Group sounds|J-pop, Japanese rock, Kayōkyoku
+Hatecore|Beatdown hardcore
+Live electronic music|Ambient music, Electroacoustic improvisation, Noise music, Drone music
+Medieval folk rock|Medieval metal, Folk metal
+Melodic black metal|Symphonic black metal, Melodic death metal
+Palm Desert Scene|Stoner rock
+Teutonic thrash metal|Black metal, Death metal
+Ambient techno|Intelligent dance music, Ambient house, Dub techno, Microhouse
+Bubblegum dance|Nightcore, Hyperpop, Bubblegum bass
+Chicano rock|Latin rock, Latin alternative, Punk rock
+Cock rock|Glam metal, Arena rock
+Emo pop|Pop-punk, Neon pop-punk, Emo rap
+Merseybeat|British Invasion, Beat music, Power pop, Folk rock, Group sounds, Nederbeat
+Nederbeat|Freakbeat
+Youth crew|Straight edge, Melodic hardcore, Positive hardcore
+Afro-rock|Zamrock, Afrobeat, Afro-funk
+Breakstep|Dubstep, Bassline
+Dunedin sound|Indie rock, Indie pop, Lo-fi music, Noise pop, Jangle pop
+Indorock|Nederbeat, Group sounds
+Industrial hip-hop|Trap metal, Digital hardcore, Trip hop, Punk rap
+New wave of new wave|Britpop
+New York hardcore|Beatdown hardcore, Crossover thrash, Metalcore, Youth crew, Rap rock
+Punk pathetique|Oi!, Pop-punk
+Afro-punk|Alternative R&B
+Ambient black metal|Atmospheric black metal, Dungeon synth, Blackgaze
+British folk rock|Medieval folk rock, Celtic rock, Folk metal, Progressive folk
+Early hardcore|Gabber, Happy hardcore, Mainstream hardcore, Hardstyle
+Hauntology|Hypnagogic pop, Vaporwave
+Mallsoft|Slushwave
+Microsound|Lowercase, Glitch
+Middle of the road|Easy listening, Soft rock, Adult contemporary music
+Post-black metal|Blackgaze
+Proto-prog|Progressive rock, Art rock, Symphonic rock, Space rock
+Progressive metalcore|Djent
+Rautalanka|Finnish rock
+Rock musical|Rock opera, Jukebox musical
+Washington, D.C. hardcore punk|Emo, Post-hardcore, Straight edge, Youth crew, Riot grrrl
+British rock and roll|Beat music, British Invasion, Merseybeat
+Chillstep|Melodic dubstep
+Fidget house|Electro house, Complextro, Bassline, Moombahton
+Grindie|New rave
+Hardvapour|Dreampunk
+New pop|Synth-pop, Dance-pop, Sophisti-pop
+Yugoslav new wave|Yugoslavian punk rock
+8-bit music|Chiptune, Bitpop, Nintendocore
+Ambient industrial|Dark ambient, Death industrial
+Ambient pop|Dream pop, Chillwave, Alternative R&B, Post-rock, Indietronica
+Dariacore|Digicore
+Dark pop|Alternative R&B, Hyperpop
+Detroit rock|Punk rock, Hard rock, Heavy metal music, Garage punk
+Düsseldorf school|Synth-pop, Techno, Electro, Post-punk, Ambient music, Neo-kraut rock
+Epic metal|Epic doom metal, Power metal, Viking metal
+Extratone|Speedcore
+Florida death metal|Technical death metal, Brutal death metal, Deathgrind, Slam death metal
+Future funk|Kawaii future bass
+Jovem guarda|Tropicália, Brazilian rock, Música popular brasileira, Brega
+Lolicore|Dariacore
+Nardcore|Skate punk
+Tulsa sound|Red dirt, Heartland rock, Roots rock, Country rock
+UK bass|Future garage, Deconstructed club, Post-dubstep
+Vocal house|Garage house, Diva house, UK garage, Dance-pop
+Vocaloid music|Hyperpop, Kawaii future bass
+War metal|Blackened death metal
+77 punk|Street punk, Oi!, Hardcore punk, Punk revival
+Avant-punk|Post-punk, No wave, Noise rock, Post-hardcore
+Birmingham sound|Industrial techno
+Bleep techno|Ambient techno, Intelligent dance music, Breakbeat hardcore, UK bass, Jungle
+Boston hardcore|Straight edge, Youth crew, Crossover thrash
+Cumbia rebajada|Digital cumbia
+Death industrial|Power electronics, Dark ambient
+Frat rock|Garage rock, Punk rock
+Hard NRG|Hardstyle
+Isolationism|Dark ambient, Drone music
+Italian hardcore punk|Powerviolence, Crust punk
+Japanese hardcore|D-beat, Crust punk, Grindcore, Japanoise
+Popcorn music|New beat
+Punk funk|Dance-punk, Post-punk revival
+Rock and roll revival|Rockabilly revival, Glam rock, Pub rock
+Schaffel|Tech house
+Speedbass|Breakcore
+Toytown techno|Happy hardcore, Breakbeat hardcore
+Tribal guarachero|Moombahton
+Vocal surf|Sunshine pop, Pop rock, Power pop
+Hong Kong cantopop|Mandopop
+Italian occult psychedelia|Dark ambient
+Novokomponovana narodna muzika|Turbo-folk, Serbian pop-folk
+New wave of traditional heavy metal|Epic metal
+Acid breaks|Big beat, Nu skool breaks
+Big-beat (Eastern bloc)|Polish rock music
+Synth metal|Electronicore
+Biker metal|Speed metal, Stoner metal
+# --- classical, folk, world
+Noh|Kabuki music, Jōruri, Nagauta
+Sonata|Symphony, String quartet, Concerto
+Oratorio|Cantata, Passion, Opera
+Mazurka|Oberek, Kujawiak, Nocturne
+Bel canto|Grand opera, Verismo, Operatic pop, Opera
+Nocturne|impressionist music, Romantic music
+Twelve-tone technique|Serialism, Integral serialism, Contemporary classical music, Third stream
+Classical period|Romantic music, Symphony, String quartet
+Concerto grosso|Concerto, Sinfonia concertante, Symphony
+Symphonic poem|Film score, impressionist music, programme music, Modernism
+Toccata|Fugue, Prelude, Étude
+Aleatoric music|Indeterminacy, Free improvisation, Experimental music, Ambient music
+Opera seria|Grand opera, Opera semiseria, Bel canto
+Ars nova|Ars subtilior, Madrigal, Renaissance music, Music of the Trecento
+Ars antiqua|Ars nova, Motet
+Organum|Conductus, Motet, Clausula, Polyphony, Ars antiqua
+Conductus|Motet
+Clausula|Motet
+Theme and variation|Passacaglia
+Bhajan|Kirtan, Filmi pop, Qawwali
+Minnesang|Lied
+Krakowiak|Polka
+Pavane|Allemande
+Revue|musical theater, Cabaret, Vaudeville
+Dabke|Arabic pop
+Doina|Klezmer, Verbunkos
+Grand opera|Drame lyrique, Verismo
+Ricercar|Fugue, Toccata
+Mashup|Dariacore, Future funk
+Sevdalinka|Novokomponovana narodna muzika, Turbo-folk
+Sea shanty|Folk rock, Filk
+Galante music|Classical period, Empfindsamkeit
+Modernism|neoclassical music, Postmodern music, Serialism, Contemporary classical music
+Verbunkos|Csárdás
+Dhrupad|Khyal
+Khyal|Tarana, Thumri
+Thumri|Ghazal, Filmi pop, Dadra
+Tappa|Thumri
+Lavani|Natya Sangeet
+Gnawa music|Raï, World fusion
+Anti-folk|Freak folk, Indie folk, Folk punk
+Canzonetta|Madrigal
+Verismo|Film score
+Argentine tango|Nuevo tango, Electrotango, Finnish tango, Milonga
+French overture|Symphony
+Italian overture|Symphony
+Muqam|Uyghur music
+Furniture music|Ambient music, Minimal music
+Batucada|Samba, Samba-reggae
+Batuque|Samba, Lundu, Funaná
+Cowpunk|Alternative country, Psychobilly, Gothic country
+Country rap|Bro-country
+Country folk|Americana, Alternative country, Outlaw country
+Cha-cha-chá|Pachanga, Salsa, Boogaloo, Latin rock
+Pachanga|Boogaloo, Salsa
+Danza|Bomba, Plena, Salsa
+Son montuno|Mambo, Salsa, Songo music, Timba
+Changüí|Son cubano
+Cuban salsa|Timba
+Son jarocho|Latin rock, Chicano rock
+Huapango|Son huasteco, Mariachi
+Murder ballad|Country music, Gothic country, Outlaw country
+Border ballad|Murder ballad, Appalachian music
+Torch song|Vocal jazz, Traditional pop
+Coon song|Ragtime, Vaudeville
+Reel|Bluegrass music, Appalachian music, Cape Breton fiddling
+Swamp rock|Southern rock, Roots rock
+Punta|Punta rock
+Palm-wine music|Highlife, Soukous, Jùjú music
+Maskandi|Mbaqanga
+Isicathamiya|Mbube
+Mbalax|Senegalese hip hop
+Fuji music|Afrobeats
+Spectral music|Contemporary classical music, Drone music
+Sonorism|Spectral music, Film score
+Neue Musik|Serialism, New Complexity, New Simplicity, Electronic music
+New German School|Symphonic poem
+Empfindsamkeit|Classical period
+Venetian polychoral style|Baroque music, Concerto
+New Weird America|Freak folk
+Freak folk|Indie folk, Psychedelic folk
+Progressive folk|Indie folk, Folk rock, New Weird America, Progressive bluegrass
+Light music|Easy listening, Production music
+Production music|Hauntology
+Savoy opera|musical theater, Musical comedy
+Opéra bouffe|Operetta, Savoy opera
+Schrammelmusik|Wienerlied
+Kabarett|Dark cabaret
+Pantomime|Vaudeville
+Lauda|Oratorio
+Air de cour|Tragédie en musique
+Passamezzo|Twelve-bar blues
+Redowa|Waltz
+Algerian chaabi|Raï
+Kumina|Nyahbinghi, Reggae
+Danger music|Noise music, Japanoise
+Futurism|Noise music, Musique concrète, Industrial music
+Japanoise|Harsh noise, Noisegrind, Harsh noise wall
+Indeterminacy|Free improvisation
+Peruvian waltz|Afro-Peruvian music
+Porro|Cumbia
+Xote|Forró
+Payada|Milonga, Nueva canción
+Nouvelle chanson|French pop
+Volkstümliche Musik|Schlager music
+Military cadence|Work song
+Glee|Barbershop music, Choral music
+Latin alternative|Alternative reggaeton, Latin pop
+Andalusi nubah|Gharnati music, Malhun
+Ambrosian chant|Gregorian chant
+Mozarabic chant|Saeta
+Beneventan chant|Gregorian chant
+Sacred Harp|Bluegrass gospel, Southern gospel
+Rasiya|Filmi pop
+Nueva trova|Nueva canción
+Azonto|Afrobeats, Afroswing
+Assiko|Makossa
+Sega tambour of Rodrigues Island|Sega
+Sutartinė|Lithuanian folk music
+Shōmyō|Heikyoku, Noh
+Jiuta|Sōkyoku
+Rōkyoku|Enka
+Pansori|Sanjo
+Kunqu|Peking opera, Yue opera, Sichuan opera
+Qinqiang|Peking opera, Hebei bangzi
+Zaju|Kunqu, Nanxi, Chuanqi
+Nanxi|Chuanqi, Kunqu
+Chuanqi|Kunqu
+Tea-picking opera|Huangmei opera, Hakka opera
+Yayue|Gagaku, Aak, Nhã Nhạc
+Nhã Nhạc|Ca Huế
+Chèo|Cải lương
+Tuồng|Cải lương
+Ca trù singing|Vietnamese folk music
+Nanguan|Taiwanese opera
+Balkan brass|Balkan beats, Gypsy punk
+Trailer music|Epic music
+Music in advertising|Jingle
+Jingle|Music in advertising
+Taiwanese opera|Hokkien pop
+Sinawi|Sanjo
+# --- read by hand in the genres' English Wikipedia articles, which say so in words but not in their fact boxes
+Bosstown Sound|San Francisco Sound
+Cleveland punk|Akron Sound, Art punk, New wave
+New York punk|Post-punk, Proto-punk
+Cariso|Calypso
+Chula|Samba
+Descant|Conductus
+Northwest Wind|Chinese rock
+Zouk love|Kizomba, Tarraxinha
+Bloghouse|Hyperpop, Synthwave, SoundCloud rap
+Canadian hardcore punk|Skate punk
+Concept musical|Megamusical
+Lining out|Sacred Harp, Gospel
+Kontradans|Danzón, Habanera
+Music of Auvergne|Bal-musette
+Sass|Dance-punk revival
+Pop melankolis|Pop kreatif
+Pop kreatif|Pop melayu
+Samba-sincopado|Bossa nova
+Romo|Electroclash
+Brega pop|Tecno brega
+Jovem guarda|Brega pop
+Gallican chant|Gregorian chant
+Dutch rock|Rapcore
+Parthian music|Sasanian music, Music of Armenia
+Indian jazz|Indo jazz, Bollywood film music
+Indian rock|Oriental metal
+Korean hip-hop|K-pop
+Turkish hip-hop|European hip-hop
+Asian Underground|UK rap
+Colombian rock|Early Norwegian black metal scene, Tropipop
+Tonadilla|Zarzuela
+Kagura|Noh
+Leise|Chorale
+West gallery music|Sacred Harp
+Puirt à beul|Cape Breton fiddling
+Pìobaireachd|Gaelic psalm singing
+Old time fiddle|Old-time music, Bluegrass music
+Blue yodeling|Western swing, Country blues
+Chorale motet|Chorale cantata
+Azerbaijani jazz|Jazz mugham
+Khrueang sai|Mahori
+Liyuan opera|Gaojia opera
+Puju|Shanxi opera
+Bush ballad|Australian country music
+Goombay|Junkanoo
+Gumbé|Goombay
+Zhungdra|Rigsar
+Boedra|Rigsar
+Danzón-mambo|Mambo, Cha-cha-chá
+Moresca|Tarantella
+Folk baroque|British folk rock, Contemporary folk music
+Czech tramping music|Czech bluegrass
+Contra dance music|Kontradans, Méringue, Cajun music
+Downtempo deathcore|Nu metalcore
+Fijiri|Khaliji
+Sawt|Khaliji
+Neo kyma|Greek rock
+Bangsawan|Pop melayu, Dangdut
+Garrotín|Pasodoble
+Ogene|Ikwokirikwo
+Adhunik geet|Bangladeshi rock
+Industrial dance|Electro-industrial
+Pub rock|Grunge
+Turkish music style|Classical period
+Dithyramb|Music of ancient Greece
+Music of Mesopotamia|Islamic music, Gregorian chant
+Nusach|Orthodox pop
+Yaraví|Pasillo
+Landfill indie|Crank wave
+Chakacha|Bango
+Danish hip hop|Swedish hip hop
+Samba de gafieira|Samba-funk
+Mahraganat|Trap shaabi
+Afro tech|3-step
+Krishnacore|Metalcore
+Pop Sunda|Koplo
+Garifuna music|Punta rock
+Virginia hip-hop|DMV hip-hop
+Perico ripiao|Merengue típico
+Alborada|Albazo
+Zamacueca|Marinera, Cueca, Zamba
+Swedish pop|Y2K pop, Teen pop
+# --- second pass over the better-known ones that were still empty
+Prelude|Nocturne, Étude, Impromptu
+Sarabande|Baroque music
+Gigue|Baroque music
+Capriccio|Impromptu, Bagatelle
+Étude|Impromptu, Romantic music
+Fanfare|Military music
+Passion|Oratorio
+Galliard|Courante
+Kujawiak|Mazurka
+Mazur|Mazurka
+Oberek|Mazurka
+Tragédie en musique|Grand opera, Pastorale héroïque, French opera
+Opera semiseria|Dramma giocoso, Romantische Oper
+Kontakion|Syriac sacral music
+Dramma per musica|Opera seria
+Dramma giocoso|Opera semiseria
+Singspiel|Romantische Oper, Posse mit Gesang
+Burletta|Ballad opera, Vaudeville, Savoy opera
+Cantiga de amigo|Fado
+Zajal|Muwashshah
+Zamba|Argentine rock, Nueva canción
+Sevillanas|Rumba flamenca, New flamenco
+Alegrías|New flamenco
+Carnavalito|Andean music
+Saya afroboliviana|Lambada
+Congada|Jongo
+Afoxê|Axé, Samba-reggae
+Xaxado|Forró
+Embolada|Mangue bit, Repente
+Capoeira music|Axé
+Seresta|Choro, Samba-canção, Brega
+Samba-enredo|Samba-reggae, Pagode
+Tonada|Cueca, Nueva canción
+Jarana Yucateca|Trova yucateca
+Porro|Vallenato
+Tex-Mex|Tejano music
+Quebradita|Duranguense
+Chilena|Son huasteco
+Landó|Festejo
+Festejo|Chicha
+Tumba|Tumba francesa
+Mini-jazz|Zouk
+Aguinaldo|Parranda
+Mozambique|Songo music, Timba
+Ragamalika|Filmi pop
+Biraha|Chutney music, Bhojpuri music
+Baithak gana|Chutney music
+Bhatiali|Rabindra Sangeet
+Baul gaan|Rabindra Sangeet, Bangladeshi rock
+Kirtan|Rabindra Sangeet
+Vedic chant|Stotra, Carnatic music, Dhrupad
+Stotra|Bhajan
+Abhang|Natya Sangeet, Bhajan
+Konnakol|Indo jazz
+Garba|Filmi pop
+Hamd|Qawwali
+Bashkir folk song|Uzun-kui
+Honkyoku|New Age music
+Nagauta|Kabuki music
+Hyangak|Sanjo
+Daechwita|Military music
+Dangak|Aak
+Tōgaku|Gagaku
+Beiguan|Taiwanese opera
+Huaguxi|Huangmei opera, Tea-picking opera
+Shanghai opera|Yue opera
+Hebei bangzi|Pingju
+Clapper opera|Hebei bangzi, Henan opera, Shanxi opera, Peking opera
+Red music|Northwest Wind, C-pop
+Gamelan gong kebyar|Gamelan joged bumbung, Contemporary classical music
+Gambang kromong|Dangdut
+Gamelan degung|Pop Sunda, Kacapi suling
+Ketuk tilu|Jaipongan
+Langgam jawa|Campursari, Pop melayu
+Karawitan|Campursari
+Dondang Sayang|Pop melayu
+Kwassa kwassa|Soukous
+Agbadza|Highlife
+Funaná|Cabo-zouk, Batida
+Kalindula|Zamrock
+Ajisari|Fuji music
+Waka music|Fuji music
+Yo-pop|Afrobeats
+Hiragasy|Salegy
+Aita|Chaabi, Moroccan chaabi
+Moroccan chaabi|Moroccan hip-hop
+Hawzi|Algerian chaabi
+Tizita|Ethio-jazz
+Al jeel|Arabic pop, Mahraganat
+Madih nabawi|Gnawa music
+Iraqi maqam|Pizmonim
+Zemirot|Klezmer
+Nigun|Klezmer
+Colindă|Romanian folk music
+Keening|Sean-nós singing
+Sean-nós singing|Celtic music, Celtic fusion
+Gwerz|Breton folk music, Celtic rock
+Kan ha diskan|Celtic rock
+Pizzica|Tarantella
+Stornello|Canzone napoletana
+Villotta|Madrigal, Canzonetta
+Klepht song|Rebetiko
+Laïko|Skiladiko
+Skiladiko|Modern laika, Chalga, Tallava
+Manele|Chalga
+Čalgija|Chalga
+Bugarštica|Klapa
+Klapa|Croatian pop
+Ojkanje|Ganga
+Ganga|Novokomponovana narodna muzika
+Bećarac|Turbo-folk
+Liscio|Italian folk music
+Koliadka|Shchedrivka
+Finnish tango|Humppa
+Humppa|Folk metal
+Hambo|Schottische
+Volkstümliche Musik|Partyschlager
+American roots music|Americana, Alternative country, Folk rock
+Australian folk music|Australian country music
+Bush ballad|Australian folk music
+Russian folk music|Bard song, Blatnaya pesnya, Russian rock
+Blatnaya pesnya|Russian chanson, Russian rock
+Romantische Oper|German opera
+Holy minimalism|Contemporary classical music
+New Simplicity|Contemporary classical music
+New Complexity|Contemporary classical music
+Totalism|Post-minimalism, Indie classical
+Choral symphony|Orchestral song
+Ballade|Romantic music
+Antiphonal singing|Venetian polychoral style, Gospel
+Old Roman chant|Gregorian chant
+Responsory|Gregorian chant
+Acclamatio|Byzantine music
+Music of ancient Egypt|Music of ancient Greece, Coptic music
+Sasanian music|Arabic classical music
+Achaemenid music|Parthian music
+Torah reading|Nusach
+Sound sculpture|Drone music
+Guoyue|Gufeng music, Chinese rock
+Oppari|Gaana
+Pornogrind|Slam death metal, Gorenoise
+Punk metal|Crossover thrash, Metalcore, Thrash metal, Grunge
+Lento violento|Hands up
+Melodic black metal|Blackgaze
+Basque radical rock|Bravú
+Neue Deutsche Todeskunst|Neue Deutsche Härte, Dark wave
+Electrotango|Neotango
+Flamenco rock|New flamenco
+Freeform hardcore|UK hardcore, Trancecore
+Nagoya kei|Oshare kei
+Nueva ola|Latin rock, Rock en español, Latin ballad
+Brazilian punk rock|Mangue bit, Brazilian thrash metal
+Epic doom metal|Funeral doom metal
+Moombahcore|Moombahton
+Akishibu-kei|Future bass, Denpa song
+Brazilian thrash metal|Death metal, Black metal, War metal
+Easycore|Neon pop-punk
+Nitzhonot|Uplifting trance, Full-on
+Russ music|Epadunk, Hardbass
+Shitgaze|Grungegaze
+Salsa romántica|Tropical music
+Punk blues|Garage punk
+Plastic soul|Blue-eyed soul, Disco, New Romantic
+Raggacore|Breakcore
+Singjay|Dancehall, Reggaeton
+Ethio-jazz|Dark jazz, Jazz rap, Nu jazz
+Italian progressive rock|Italian occult psychedelia, Neo-prog
+Neoperreo|Hyperpop, Latin alternative
+Novelty piano|Swing
+Mainstream jazz|Straight-ahead jazz, Smooth jazz
+Vocalese|A cappella
+European free jazz|Free improvisation, Electroacoustic improvisation
+Onkyokei|Electroacoustic improvisation, Lowercase
+Flamenco jazz|New flamenco
+Indo jazz|Asian Underground, Jazz fusion, World fusion
+Progressive jazz|Third stream, Modern creative, Orchestral jazz
+Ethno jazz|World fusion
+Polish jazz|Yass
+Atlanta blues|Piedmont blues
+New York blues|Urban blues
+Brazilian jazz|Samba-jazz, Bossa nova, Jazz fusion
+Dutch jazz|Free improvisation
+French jazz|Zeuhl
+German jazz|Krautrock
+Rage|Digicore
+Dixieland jazz|Trad jazz, Swing
+Crunk&B|Snap music, Trap soul
+Electro hop|West Coast hip-hop
+Kecak|Contemporary classical music
+Gospel blues|Soul
+Celtic music|Celtic punk
+Hindi dance music|Bhangra
+Pasticcio|Jukebox musical, Mashup
+Parody mass|Cyclic mass
+Posse mit Gesang|Viennese operetta
+Viennese operetta|Musical comedy
+Mélodie|Nouvelle chanson
+Orchestral song|Symphonic poem
+Chorale cantata|Cantata
+# --- claimed by the smaller page, checked by hand
+Trot|K-pop
+Brill Building|Bubblegum music, Soft rock
+Cha-cha-chá|Latin pop
+Kosmische Musik|Ambient, New age music
+Traditional black gospel|Soul
+American folk music|Blues, Country
+Pop metal|Glam metal
+# --- "not": claimed by a Wikipedia fact box and wrong
+not Country boogie|City pop
+not Dutch hip hop|Alternative hip-hop, Gangsta rap
+not Ecuadorian rock|Rock and roll
+not Electro deathcore|Death metal, Hardcore punk, Metalcore
+not Electro|Alternative R&B
+not Japanese reggae|Lovers rock, Reggae fusion, Reggae punk
+not Honky-tonk piano|Southern rock, Outlaw country
+not Pop urbaine|K-pop
+not Blues metal|Pop metal, Sleaze rock
+not Dark metal|Depressive black metal, Torture doom
+not Carranga|Bambuco
+not French blues|French jazz
+not Positive hardcore|Queercore, Easycore
+not Andean music of Peru|Morenada
+not Ecuadorian rock|Latin rock, Punk, Ska, Alternative rock, Black metal, Death metal, Hard rock, Heavy metal music, Thrash metal
+not Uruguayan rock|Funk, Psychedelic rock, Ska, Alternative rock, Blues rock, Hard rock, Heavy metal music, Murga, New wave, Progressive rock
+not Halloween music|Memphis rap
+not Mexican country|Música popular colombiana
+not Venezuelan blues|Jazz blues, Jazz rock
+not Bass|Jungle, UK garage, Breakcore, Darkstep, Hardstep, Ragga jungle
+not Black doom|Post-black metal
+not Pimba|Fidget house
+not Changa tuki|Neoperreo
+not Tontipop|Electropop, Noise pop
+not Trip rock|Nu metal
+not Pop urbaine|Reparto
+not Bailecito|Cumbia andina mexicana
+not Minimal electro|Electronic body music

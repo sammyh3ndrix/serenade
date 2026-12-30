@@ -54,12 +54,18 @@ export function loopOf(b) {
   return { ...full, bar, tracks, loop: 0, song: [{ bars, play: Object.fromEntries(tracks.map(t => [t.id, 'A'])) }] };
 }
 
-/** The notes worth offering for a part: the ones already in the beat, filled out to a full scale around them. Lowest first, as steps above the part's lowest note. */
-export function scaleOf(b, n) {
-  const base = p => lowest(p.voice) + p.shift, used = new Set(); for (const p of b.parts) if (isPitched(p.voice)) for (const c of p.steps) if (/[0-9a-z]/.test(c)) for (const up of chordOf(p.chord || undefined, parseInt(c, 36))) used.add((base(p) + parseInt(c, 36) + up) % 12);
+/** The twelve-note names a beat is made of, filled out to the scale that fits best, as 0 (C) to 11. All twelve when the beat has no notes. */
+export function keyOf(b) {
+  const base = p => lowest(p.voice) + p.shift, used = new Set(); for (const p of b.parts) if (isPitched(p.voice)) for (const c of p.steps) if (/[0-9a-z]/.test(c)) for (const up of chordOf(p.chord || undefined, parseInt(c, 36))) used.add((base(p) + parseInt(c, 36) + up + 120) % 12);
+  if (!used.size) return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const SCALES = [[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 8, 11], [0, 1, 4, 5, 7, 8, 10]]; let best = null;
   for (const [k, s] of SCALES.entries()) for (let root = 0; root < 12; root++) { const has = new Set(s.map(x => (x + root) % 12)), miss = [...used].filter(x => !has.has(x)).length, score = miss * 10 + k + (used.has(root) ? 0 : .5); if (!best || score < best.score) best = { score, has }; }
-  const p = b.parts[n], mine = [...p.steps].filter(c => /[0-9a-z]/.test(c)).map(c => parseInt(c, 36)), fits = new Set([...best.has, ...used]), all = Array.from({ length: 36 }, (_, i) => i).filter(i => fits.has((base(p) + i) % 12) || mine.includes(i));
+  return [...new Set([...best.has, ...used])].sort((a, b) => a - b);
+}
+/** The notes worth offering for a part: the ones already in the beat, filled out to a full scale around them. Lowest first, as steps above the part's lowest note. */
+export function scaleOf(b, n) {
+  const base = p => lowest(p.voice) + p.shift, silent = !b.parts.some(p => isPitched(p.voice) && /[0-9a-z]/.test(p.steps)), fits = new Set(silent ? [0, 2, 4, 5, 7, 9, 11] : keyOf(b));
+  const p = b.parts[n], mine = [...p.steps].filter(c => /[0-9a-z]/.test(c)).map(c => parseInt(c, 36)), all = Array.from({ length: 36 }, (_, i) => i).filter(i => fits.has((base(p) + i) % 12) || mine.includes(i));
   const lo = mine.length ? Math.min(...mine) : 12, hi = mine.length ? Math.max(...mine) : 24, from = Math.max(0, Math.min(lo - 3, hi - 14)), to = Math.min(35, Math.max(hi + 3, from + 16)); return all.filter(i => i >= from && i <= to);
 }
 export const noteName = (p, n) => nameOf(lowest(p.voice) + p.shift + n);

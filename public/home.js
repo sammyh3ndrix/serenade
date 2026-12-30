@@ -45,15 +45,21 @@ export async function createHome({ graph, builder, saved }) {
   function draw(options) {
     if (mode === 'album') return drawAlbum(options);
     line.show(strand.map(s => ({ title: s.title, by: stars[s.star].name, color: color(s.star), photo: photo(photos, stars[s.star].id) })), bonds(sky, strand), options);
-    const some = strand.length > 0; box.parentElement.hidden = !some; play.hidden = save.hidden = copy.hidden = !some; fresh.hidden = mode === 'dna' && sample; save.hidden ||= mode === 'dna' && sample;
+    glow(); const some = strand.length > 0; box.parentElement.hidden = !some; play.hidden = save.hidden = copy.hidden = !some; fresh.hidden = mode === 'dna' && sample; save.hidden ||= mode === 'dna' && sample;
     parts.replaceChildren(...(mode === 'dna' && some ? Object.entries(PARTS).map(([k, label]) => [label, strand.filter(s => s.part === k).length]).filter(p => p[1]).map(([label, n]) => el('span', { textContent: `${label}: ${n} ${n === 1 ? 'song' : 'songs'}` })) : some ? [el('span', { textContent: `${strand.length} ${strand.length === 1 ? 'song' : 'songs'}` })] : []));
+  }
+  /** The page takes the light of whatever is on the strand: its three most common shades that can be told apart. */
+  function glow() {
+    const count = new Map(); for (const s of strand) count.set(color(s.star), (count.get(color(s.star)) ?? 0) + 1); const far = (a, b) => [1, 3, 5].reduce((t, i) => t + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0), colors = [];
+    for (const [c] of [...count].sort((a, b) => b[1] - a[1])) if (colors.length < 3 && colors.every(o => far(o, c) > 110)) colors.push(c); if (!colors.length) return aura.hide(); if (colors.length === 1) colors.push(spin(colors[0], 34)); if (colors.length === 2) colors.push(blend(colors[0], colors[1], .5));
+    aura.show({ silk: true, dark: '#05060f', colors }, [...strand.map(s => s.video).join('')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) / 9973); dock();
   }
   const plain = on => { if (on) { side.append(under); page.querySelector('.intro').before(side); } else { side.remove(); page.querySelector('.stage').after(under); aura.hide(); dock(); } years.hidden = !on; page.classList.toggle('album', on); shelf.hidden = rows.hidden = on; field.closest('.find').hidden = on; if (!on) record = null; };
   /* ---------- an album ---------- */
   /** On a wide screen the video plays where the cover is. Once that scrolls away it moves to the corner. */
   function dock() {
     const tube = $('juke'), r = sleeve.getBoundingClientRect(), on = mode === 'album' && here && !small.matches && tube && !tube.hidden && !tube.classList.contains('big') && r.top > 60; document.body.classList.toggle('docked', !!on); if (on) for (const [k, v] of [['--x', r.x], ['--y', r.y], ['--w', r.width]]) tube.style.setProperty(k, `${v}px`);
-    if (mode === 'album' && r.width) aura.place((r.x + r.width / 2) / innerWidth, Math.max(-.2, (r.y + r.height / 2) / innerHeight));
+    if (mode !== 'album' && here) { const s = box.getBoundingClientRect(); if (s.height) { const half = Math.min(s.height, innerHeight) / 2, y = s.height > innerHeight ? Math.max(s.y + half, Math.min(half, s.bottom - half)) : s.y + half; aura.place(.5, y / innerHeight); } } if (mode === 'album' && r.width) aura.place((r.x + r.width / 2) / innerWidth, Math.max(-.2, (r.y + r.height / 2) / innerHeight));
   }
   page.addEventListener('scroll', dock, { passive: true }); addEventListener('scroll', dock, { passive: true }); addEventListener('resize', dock);
   /** Until the cover has loaded, or when there is none, the artist's own color stands in. */
@@ -115,7 +121,7 @@ export async function createHome({ graph, builder, saved }) {
 
   /* ---------- playing ---------- */
   async function start(n) {
-    if (!strand[n]) return quiet(); if (mode === 'album') return startTrack(n); juke.next = n < strand.length - 1 ? () => start(n + 1) : null; juke.prev = n ? () => start(n - 1) : null; playing = n; play.textContent = 'Stop'; line.play(n); select(n); const s = strand[n], ok = await playSong([s.video, s.title, s.year], stars[s.star].name, 0);
+    if (!strand[n]) return quiet(); if (mode === 'album') return startTrack(n); juke.next = n < strand.length - 1 ? () => start(n + 1) : null; juke.prev = n ? () => start(n - 1) : null; playing = n; play.textContent = 'Stop'; line.play(n); aura.playing(true); select(n); const s = strand[n], ok = await playSong([s.video, s.title, s.year], stars[s.star].name, 0);
     if (playing !== n || strand[n] !== s) return; if (!ok) { card.append(el('p', { className: 'haze', textContent: 'This one won’t play here, so it skips to the next.' })); setTimeout(() => { if (playing === n) start(n + 1); }, 1400); }
   }
   /** A track plays from its own video, or else from the album's playlist on YouTube, which is read the first time it's needed. */

@@ -15,10 +15,12 @@ from fetch_influences import call
 ROOT = Path(__file__).resolve().parent.parent
 PLAYLISTS = ROOT / "data-raw/playlists.json"
 IDS, RAW, OUT = ROOT / "data-raw/mb_ids.json", ROOT / "data-raw/releases.jsonl", ROOT / "public/data/releases"
+DUMP = ROOT / "data-raw/releases_dump.jsonl"  # from read_release_dump.py
 KINDS = {"Album": 0, "EP": 1, "Single": 2}
 # What an album also is decides which shelf it goes on. Anything else unusual (interviews, audiobooks, DJ sets) is left out.
 SHELF = {"Mixtape/Street": 3, "Live": 4, "Compilation": 5, "Soundtrack": 6, "Remix": 7, "Demo": 3}
 MOST = 400
+DATED = re.compile(r"^\W*(19|20)\d\d[-‐–./]\d\d?|\b(19|20)\d\d[-‐–.]\d\d[-‐–.]\d\d")  # "1977-05-08: Barton Hall", how bootlegs are titled
 
 
 def everyone():
@@ -70,6 +72,18 @@ def collected():
     return list({e["id"]: e for e in (json.loads(l) for l in lines if l.endswith("}"))}.values())
 
 
+def everything():
+    """What was asked for one artist at a time, and for everyone else what MusicBrainz's own file says."""
+    asked, dump = {e["id"]: e for e in collected() if has_ids(e)}, DUMP.read_text(encoding="utf-8").splitlines() if DUMP.exists() else []
+    return list(({e["id"]: e | {"all": [r for r in e["all"] if likely(r)]} for e in map(json.loads, dump)} | asked).values())
+
+
+def likely(r):
+    """The file doesn't say what is a bootleg. Checked against 266 artists asked for one at a time, a third of the live albums and compilations were, but only about a tenth of the rest.
+    So those two wait until the artist has been asked for."""
+    return not {"Live", "Compilation"} & set(r[3]) and not DATED.search(r[0])
+
+
 def has_ids(entry):
     """The first ones collected had no ids for their releases, which the album pages need, so those are asked for again."""
     return all(len(r) > 5 for r in entry["all"])
@@ -115,7 +129,7 @@ def build():
     gone = {p for p, songs in (json.loads(seen.read_text(encoding="utf-8")) if seen.exists() else {}).items() if not songs}  # taken down since
     lists = {m: p for m, p in playlists().items() if p not in gone}
     files, count = {f"{n:02x}": {} for n in range(256)}, 0
-    for e in collected():
+    for e in everything():
         rows = [] if e["id"] in old else small(e, known, lists)
         if rows:
             files[shard(e["id"])][e["id"]] = rows; count += len(rows)

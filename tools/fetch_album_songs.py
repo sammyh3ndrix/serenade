@@ -7,7 +7,7 @@ Run: python -X utf8 -u tools/fetch_album_songs.py [minutes]   resumable, artists
 import json, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from check_videos import check
-from fetch_discographies import collected, musicbrainz_ids, playlists, shard
+from fetch_discographies import everything, musicbrainz_ids, playlists, shard
 from fetch_playlists import SONGS as LISTS
 from fetch_songs import RAW, ROOT, SEEN, fold, leads, load
 
@@ -21,7 +21,7 @@ EXTRA = re.compile(r"\s*[\(\[][^)\]]*\b(official|audio|video|lyrics?|visuali[sz]
 def from_albums(name):
     """{artist: [[video, song], ...]} from the playlists of their albums."""
     lists, inside, out = playlists(), load(LISTS), {}
-    for e in collected():
+    for e in everything():
         for r in e["all"]:
             for v, title, channel in inside.get(lists.get(r[5], ""), []) if len(r) > 5 else []:
                 left, dash, rest = title.partition(" - ")
@@ -59,7 +59,7 @@ def write(raw, seen, name):
 if __name__ == "__main__":
     people = json.loads((ROOT / "public/data/artists.json").read_text(encoding="utf-8"))["artists"] + json.loads((ROOT / "public/data/galaxy.json").read_text(encoding="utf-8"))["people"]
     name = {a[0]: a[1] for a in people if re.fullmatch(r"Q\d+", a[0])}
-    raw, seen, known, first = load(RAW), load(SEEN), musicbrainz_ids(), {e["id"] for e in collected()}
+    raw, seen, known, first = load(RAW), load(SEEN), musicbrainz_ids(), {e["id"] for e in everything()}
     order = sorted((i for i in raw if i in name), key=lambda i: (i not in first, -known.get(i, ["", 0])[1]))
     want = [v for v in dict.fromkeys(s[0] for i in order for s in raw[i]) if v not in seen and re.fullmatch(r"[\w-]{11}", v)]
     limit = time.time() + 60 * float(sys.argv[1] if len(sys.argv) > 1 else 90)

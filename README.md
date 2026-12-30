@@ -33,6 +33,8 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 **The beat maker** (`public/maker.js`, `public/beatbook.js`) opens any genre's beat as a grid. The whole beat is in its address, and it can be saved as a WAV file.
 
+**Hand control** in the beat maker lets each finger hold a voice effect or a layer of the beat. A fist is the plain voice; every open finger adds what it holds. `public/handstage.js` finds the hand with [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), served from `public/vendor/hands/` with its usage reporting switched off (`tools/vendor_hands.js`), and only loaded when someone turns hand control on. `public/voice.js` is the microphone and its effects, and `public/tune.js` is the autotune: it follows the note being sung and moves it to the nearest one in the beat's scale. Camera and microphone never leave the device.
+
 **The search** also takes a feeling, such as "rainy late night drive". `public/vibes.js` matches it against a hand-written word book and the genres' own descriptions, all in the browser.
 
 **The artist galaxy** loads the first time it is opened. `public/sky.js` is the data side with no drawing in it: 14 regions of ten clumps each, how the galaxy filled up year by year, each star's place, the way between two artists, and `bloodline`, the line back through the people who influenced an artist, each older than the last. `public/galaxy.js` draws it, `public/deepspace.js` draws everything around it, and `public/starmap.js` is the panel, names and clicks. It shares the genre map's renderer, so only one of the two is ever drawn.
@@ -45,6 +47,7 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 |---|---|---|
 | [Wikidata](https://www.wikidata.org) | genres, dates, places, links | CC0 |
 | [MusicBrainz](https://musicbrainz.org) | genres, subgenre, influence and fusion links | CC0 |
+| Wikipedia, in English, Spanish, Portuguese, French, Italian, German, Polish and Swedish | what each genre came from and led to, from the fact boxes on genre pages | only the links are used, no text |
 | `tools/curated.txt` | hand-written lineage of about 60 genres, with approximate dates | this project |
 
 `public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: about 250 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/arrange.js` turns each pattern into a full arrangement with an intro, fills and breaks, and `public/studio.js` plays it. A few styles are arranged by hand in `public/beats.js`. Drums, basses, pianos, guitar, saxophone and more are real recordings; instruments without one yet (fiddle, flute, accordion, voices and others) are synthesized by `public/band.js`. `public/levels.js` keeps every beat equally loud. `public/mutate.js` turns any beat into new ones in the same style (the Mutate button).
@@ -53,11 +56,13 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 `public/videos.js` maps genres to one YouTube video each, played through YouTube's embedded player. Nothing is loaded from YouTube until a song is played. `python tools/check_videos.py` confirms every video still exists and allows embedding.
 
-`public/data/releases/` holds the artists' discographies from [MusicBrainz](https://musicbrainz.org) (CC0), split over 256 files so a page loads only one. `tools/fetch_discographies.py` collects them, best known artists first, and can be stopped and resumed.
+`public/data/releases/` holds the artists' discographies from [MusicBrainz](https://musicbrainz.org) (CC0), split over 256 files so a page loads only one. `tools/fetch_discographies.py` collects them, best known artists first, and can be stopped and resumed. `tools/read_release_dump.py` gets the rest in one go from MusicBrainz's weekly file.
 
 `public/sounds/` holds the recordings, one file per instrument, with `public/data/sounds.json` saying where each sound starts. The acoustic ones are cut from CC0 and public domain libraries (every one is listed in `tools/fetch_samples.py`), including: [VCSL](https://github.com/sgossner/VCSL), [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) and Karoryfer's [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), [Swagbass](https://github.com/sfzinstruments/karoryfer.swagbass) and [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars). The drum machines are made in code. To rebuild: `python tools/fetch_samples.py` (about 960 MB, resumable), then `python tools/make_samples.py`.
 
 `tools/fixes.txt` holds corrections to the source data (merged duplicates, missing genres and links), applied on every build.
+
+The databases say a lot about where a genre came from and little about what it led to. `tools/lineage.txt` (hand-written, partly read from Wikipedia articles) and the Wikipedia boxes (`tools/fetch_family.py`, `tools/fetch_family_more.py`) fill that in. The build only adds links between genres that had none, and skips one when the dates contradict it or when a small page claims a famous genre that doesn't agree. The seven other languages are looser, so they are only used for genres that would otherwise lead nowhere, and lines starting with `not` in `tools/lineage.txt` block the links we checked and found wrong. Skipped ones are listed in `data-raw/clashes.json`. Beats and sounds are never borrowed along these added links, except for a genre that has no other parent.
 
 `public/data/galaxy.json` holds the galaxy: which region each genre is in (`tools/regions.py`), where it sits, which bigger genre it gathers round, and who influenced whom. Links come from Wikidata and from `tools/influences.txt`, read by hand from English Wikipedia articles; each one names its source. `tools/also.txt` lists musicians the importer leaves out because they also act or write; they appear in the galaxy only.
 
@@ -72,6 +77,9 @@ python tools/fetch_wikidata.py
 python tools/fetch_missing.py
 python tools/crawl_musicbrainz.py    # about 100 minutes at the site's requested pace; resumable
 python tools/build_data.py           # writes public/data/genres.json
+python tools/fetch_family.py         # what genres came from and led to, from English Wikipedia; resumable
+python tools/fetch_family_more.py    # the same from seven other languages; about 20 minutes, resumable
+python tools/build_data.py           # again, now with those links
 python tools/fetch_artists.py        # about 15 minutes; resumable
 python tools/fetch_jobs.py
 python tools/match_people.py         # ids for the artists named by hand; check new ones in tools/people.json

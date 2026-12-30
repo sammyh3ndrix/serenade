@@ -5,13 +5,14 @@ const SUB = 0, CURATED = 3;
 export function buildGraph(data) {
   const nodes = data.genres.map(([slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka = []], i) =>
     ({ i, slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka, parents: [], kids: [] }));
-  for (const [c, p, type] of data.edges) {
-    nodes[c].parents.push({ to: p, type });
+  for (const [c, p, type, late] of data.edges) {
+    // `late` links were filled in from what genres led to. Beats and sound breakdowns are borrowed along the others first.
+    nodes[c].parents.push(late ? { to: p, type, late } : { to: p, type });
     nodes[p].kids.push({ to: c, type });
   }
   // Curated links first, then the best-known genres.
   const rank = (a, b) => (b.type === CURATED) - (a.type === CURATED) || nodes[b.to].links - nodes[a.to].links;
-  for (const n of nodes) { n.parents.sort(rank); n.kids.sort(rank); }
+  for (const n of nodes) { n.parents.sort(rank); n.kids.sort(rank); const first = n.parents.filter(p => !p.late); n.first = first.length ? first : n.parents; }
   return { nodes, bySlug: new Map(nodes.map(n => [n.slug, n.i])) };
 }
 
@@ -20,7 +21,7 @@ export function walk(graph, start, key, cap = Infinity, skip = new Set()) {
   const seen = new Set([start, ...skip]), from = new Map(), ids = [], queue = [start];
   let total = 0;
   for (let head = 0; head < queue.length; head++) {
-    for (const { to, type } of graph.nodes[queue[head]][key]) {
+    for (const { to, type } of graph.nodes[queue[head]][key] ?? graph.nodes[queue[head]].parents) {
       if (seen.has(to)) continue;
       seen.add(to);
       queue.push(to);

@@ -31,8 +31,8 @@ async function open(ctx, name) {
 export function getPack(ctx, name) { const key = ctx.sampleRate + name; if (!packs.has(key)) packs.set(key, open(ctx, name).catch(err => { packs.delete(key); throw err; })); return packs.get(key); }
 
 /* ---------- desk ---------- */
-const curve = drive => Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * drive) / Math.tanh(drive));
-function space(ctx, seconds, dark, gap) {
+export const curve = drive => Float32Array.from({ length: 2049 }, (_, i) => Math.tanh((i / 1024 - 1) * drive) / Math.tanh(drive));
+export function space(ctx, seconds, dark, gap) {
   const n = Math.floor(ctx.sampleRate * seconds), buffer = ctx.createBuffer(2, n, ctx.sampleRate), start = Math.floor(gap * ctx.sampleRate);
   for (let ch = 0; ch < 2; ch++) { const d = buffer.getChannelData(ch); let low = 0; for (let i = start; i < n; i++) { const k = (i - start) / (n - start); low += (Math.random() * 2 - 1 - low) * (dark * (1 - k * .7)); d[i] = low * (1 - k) ** 2.6 * Math.min(1, (i - start) / 200); } }
   const c = ctx.createConvolver(); c.buffer = buffer; return c;
@@ -119,8 +119,9 @@ const load = async (ctx, beat) => new Map(await Promise.all([...new Set(beat.tra
 let audio = null, now = null;
 /** Plays a beat until stopped, and returns at once: false if there is no sound here. It starts as soon as its recordings are in.
  *  length: steps in the loop being drawn. onStep(step, sounding) follows along, where sounding(i) says if track i is in this section.
- *  plays(i) is asked all the time, so tracks can be picked while it goes on. Once some are picked they play throughout. */
-export function playBeat(beat, { length = beat.bar, onStep = () => {}, onStop = () => {}, plays = () => true, onError = () => {} } = {}) {
+ *  plays(i) is asked all the time, so tracks can be picked while it goes on. Once some are picked they play throughout.
+ *  snap() is how many steps a change of tracks waits for: 0 for at once, or a beat's worth so it lands on the next beat. */
+export function playBeat(beat, { length = beat.bar, onStep = () => {}, onStop = () => {}, plays = () => true, snap = () => 0, onError = () => {} } = {}) {
   stopBeat(); if (!window.AudioContext) return false; audio ??= new AudioContext(); audio.resume();
   const me = now = { fader: audio.createGain(), timer: 0, onStop, started: false, fade: null, board: null }; me.fader.connect(audio.destination);
   load(audio, beat).then(sounds => {
@@ -132,7 +133,7 @@ export function playBeat(beat, { length = beat.bar, onStep = () => {}, onStop = 
       while (next < t + .4) { const section = beat.song[s]; playBar(audio, beat, sounds, board, section, b, next); if (picked === '') gate(board, beat, section, next); bars.push([next, section]); for (let n = 0; n < beat.bar; n++) steps.push([next + n * step, (b * beat.bar + n) % length, section]); next += long; if (++b >= section.bars) { b = 0; if (++s >= beat.song.length) s = beat.loop ?? 0; } }
       while (bars.length && bars[0][0] <= t) on = bars.shift()[1];
       const want = ids.map((_, i) => plays(i) ? 1 : 0), some = want.includes(0) ? want.join('') : '';
-      if (some !== picked) { picked = some; ids.forEach((id, i) => { const g = board.channels.get(id).gate.gain; g.cancelScheduledValues(t); g.setTargetAtTime(some ? want[i] : on.play[id] ? 1 : 0, t, .012); }); if (!some) for (const [at, section] of bars) gate(board, beat, section, at); }
+      if (some !== picked) { const grid = snap() * step, at = grid ? Math.max(t, next - Math.floor((next - t - .02) / grid) * grid - .012) : t; picked = some; ids.forEach((id, i) => { const g = board.channels.get(id).gate.gain; g.cancelScheduledValues(t); g.setTargetAtTime(some ? want[i] : on.play[id] ? 1 : 0, at, grid ? .004 : .012); }); if (!some) for (const [at, section] of bars) gate(board, beat, section, at); }
       let last = null; while (steps.length && steps[0][0] <= t) last = steps.shift(); if (last) onStep(last[1], i => picked ? want[i] === 1 : !!last[2].play[ids[i]]);
     };
     me.timer = setInterval(run, 25); run();

@@ -32,12 +32,14 @@ export function born(graph, { a, b, rest, name }) {
 
 /* ---------- what is already out there ---------- */
 const FUSION = 2, CURATED = 3;
-/** The genre these two already made together, if there is one. A genre with a long list of parents doesn't count. */
+/** The genre these two already made together, if there is one. A genre with a long list of parents doesn't count, and the links filled in late are only asked when the others know nothing. */
 export function already(graph, a, b) {
-  const of = i => new Map(graph.nodes[i].kids.map(k => [k.to, k.type])), A = of(a), B = of(b);
-  const both = [...A.keys()].filter(i => B.has(i) && i !== a && i !== b).map(i => ({ i, fused: [A.get(i), B.get(i)].filter(t => t === FUSION || t === CURATED).length, parents: graph.nodes[i].parents.length }));
-  const real = both.filter(c => c.parents <= 3 || (c.fused === 2 && c.parents <= 5)).sort((x, y) => y.fused - x.fused || x.parents - y.parents || graph.nodes[y.i].links - graph.nodes[x.i].links)[0];
-  return real?.i ?? null;
+  const find = key => {
+    const both = graph.nodes[a].kids.map(k => k.to).filter(i => i !== a && i !== b).map(i => ({ i, by: graph.nodes[i][key] })).filter(c => [a, b].every(x => c.by.some(p => p.to === x)))
+      .map(c => ({ i: c.i, parents: c.by.length, fused: c.by.filter(p => (p.to === a || p.to === b) && (p.type === FUSION || p.type === CURATED)).length }));
+    return both.filter(c => c.parents <= 3 || (c.fused === 2 && c.parents <= 5)).sort((x, y) => y.fused - x.fused || x.parents - y.parents || graph.nodes[y.i].links - graph.nodes[x.i].links)[0]?.i;
+  };
+  return find('first') ?? find('parents') ?? null;
 }
 
 /** How easily you'd end up at every genre by wandering out from this one and often starting over. */

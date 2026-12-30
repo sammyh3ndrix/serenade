@@ -301,6 +301,6 @@ add('jersey-drill', '140-150 BPM', 'Drill rapping over Jersey club kicks.', 'Jer
 export function soundFor(graph, id, walk) {
   const own = SOUND[graph.nodes[id].slug];
   if (own) return { sound: own, from: id };
-  const near = walk(graph, id, 'parents').ids.find(i => SOUND[graph.nodes[i].slug]);
+  const near = walk(graph, id, 'first').ids.find(i => SOUND[graph.nodes[i].slug]);
   return near === undefined ? null : { sound: SOUND[graph.nodes[near].slug], from: near };
 }
