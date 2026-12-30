@@ -2,6 +2,7 @@
 import csv
 import io
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -24,6 +25,20 @@ QUERIES = {
 }
 
 
+def fetch(req, tries=8):
+    for attempt in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read().decode("utf-8")
+        except (urllib.error.URLError, TimeoutError) as e:
+            code = getattr(e, "code", None)
+            if attempt == tries - 1 or (code and code != 429 and code < 500):
+                raise
+            wait = max(PAUSE * (attempt + 1), int((e.headers.get("Retry-After") if code else None) or 0))
+            print(f"{e}; waiting {wait}s", flush=True)
+            time.sleep(wait)
+
+
 def main():
     RAW.mkdir(exist_ok=True)
     for name, query in QUERIES.items():
@@ -31,8 +46,7 @@ def main():
             continue  # delete the file to refresh it
         url = "https://query.wikidata.org/sparql?" + urllib.parse.urlencode({"query": query})
         req = urllib.request.Request(url, headers={"User-Agent": "GenreGraphImporter/0.1", "Accept": "text/csv"})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            text = r.read().decode("utf-8")
+        text = fetch(req)
         (RAW / f"{name}.csv").write_text(text, "utf-8", newline="")
         print(name, sum(1 for _ in csv.reader(io.StringIO(text))) - 1, "rows")
         time.sleep(PAUSE)

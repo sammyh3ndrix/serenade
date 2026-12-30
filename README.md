@@ -1,4 +1,4 @@
-# Genre map
+# Serenade
 
 Pick any music genre and see where it came from and what it led to, drawn as a 3D DNA helix or a tree. Click a genre to make it the new centre.
 
@@ -30,6 +30,6 @@ To refresh it:
 ```
 python tools/fetch_wikidata.py
 python tools/fetch_missing.py
-python tools/crawl_musicbrainz.py    # about 80 minutes at the site's requested pace; resumable
+python tools/crawl_musicbrainz.py    # about 100 minutes at the site's requested pace; resumable
 python tools/build_data.py           # writes public/data/genres.json
 ```

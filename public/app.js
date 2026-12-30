@@ -181,7 +181,7 @@ function relations(links, key, path) {
 
 function fillPanel() {
   const n = graph.nodes[view.focus], count = (k, w) => `${k.toLocaleString()} ${w}`;
-  document.title = `${n.name} · Genre map`;
+  document.title = `${n.name} · Serenade`;
   $('name').textContent = n.name;
   $('meta').textContent = [n.when || 'Date unknown', n.place].filter(Boolean).join(' · ');
   $('desc').textContent = n.desc ? n.desc[0].toUpperCase() + n.desc.slice(1) : '';
