@@ -25,6 +25,10 @@ The helix places relatives in date order, one strand per family of ancestors; it
 
 The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). `public/places.js` gives each genre its own sky, seeded from its name, and the optional scene behind the **Worlds** switch. Detail drops automatically when frames run slow, and animation is off for people who ask for reduced motion.
 
+**Splice** (`public/splice.js`) joins two genres into a new one: drag one onto another, or use the Genome Builder. The result lives in its link and, if saved, in the browser's local storage. The genre map itself never changes.
+
+**The artist galaxy** loads the first time it is opened. `public/sky.js` is the data side with no drawing in it: 14 regions of ten clumps each, how the galaxy filled up year by year, each star's place, the way between two artists, and `bloodline`, the line back through the people who influenced an artist, each older than the last. `public/galaxy.js` draws it, `public/deepspace.js` draws everything around it, and `public/starmap.js` is the panel, names and clicks. It shares the genre map's renderer, so only one of the two is ever drawn.
+
 `public/forge.js` draws the steel logo. The flat logos come from `python tools/build_logo.py`; the full set is in `logo/`.
 
 ## Data
@@ -43,6 +47,10 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 `tools/fixes.txt` holds corrections to the source data (merged duplicates, missing genres and links), applied on every build.
 
+`public/data/galaxy.json` holds the galaxy: which region each genre is in (`tools/regions.py`), where it sits, which bigger genre it gathers round, and who influenced whom. Links come from Wikidata and from `tools/influences.txt`, read by hand from English Wikipedia articles; each one names its source. `tools/also.txt` lists musicians the importer leaves out because they also act or write; they appear in the galaxy only.
+
+`public/photos/` holds small versions of freely licensed artist photos from Wikimedia Commons. `public/data/photos.json` keeps each one's author, licence and page, and the site shows them.
+
 To refresh the graph:
 
 ```
@@ -54,6 +62,9 @@ python tools/fetch_artists.py        # about 15 minutes; resumable
 python tools/fetch_jobs.py
 python tools/match_people.py         # ids for the artists named by hand; check new ones in tools/people.json
 python tools/build_artists.py        # writes public/data/artists.json
+python tools/fetch_influences.py     # links, and sentences to judge by hand for tools/influences.txt
+python tools/build_galaxy.py         # writes public/data/galaxy.json (needs numpy)
+python tools/fetch_photos.py         # over an hour at the site's requested pace; resumable (needs Pillow)
 ```
 
 Pushing `main` runs the tests, then `tools/stamp.js` copies `public/` and gives each file a new address for that version, so returning visitors never get old files from their browser's cache.

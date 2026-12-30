@@ -99,7 +99,7 @@ function talk(old, per, d) {
 }
 
 /** Each line in turn listens to the ones under it, and steps off any note a half step away from what they are holding. */
-function settle(parts, shifts, fixed) {
+export function settle(parts, shifts, fixed) {
   const ringing = (steps, i) => { for (let n = 0; n < steps.length; n++) { const c = steps[(i - n + steps.length) % steps.length]; if (c === '.') return null; if (c !== '_') return pitch(c); } return null; };
   const rubs = (a, b) => [1, 11].includes(((a - b) % 12 + 12) % 12);
   const tuned = parts.map((p, i) => i).filter(i => isPitched(parts[i].voice)).sort((a, b) => fixed[b] - fixed[a] || LOW.test(parts[b].voice) - LOW.test(parts[a].voice));

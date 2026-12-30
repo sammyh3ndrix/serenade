@@ -35,24 +35,44 @@
   <div class="find">
     <label class="hide" for="q">Search genres</label>
     <input id="q" type="search" placeholder="Find a genre" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
-    <ul id="results" role="listbox" aria-label="Matching genres" hidden></ul>
+    <ul id="results" class="results" role="listbox" aria-label="Matching genres" hidden></ul>
   </div>
   <button id="random" type="button">Surprise me</button>
+  <button id="genome" type="button">Genome Builder</button>
 </header>
 <main>
   <section class="title" aria-live="polite" aria-atomic="true">
+    <p id="trail"><button id="back" type="button" hidden></button><a id="out" href="#galaxy" hidden>Whole galaxy</a></p>
     <h1 id="name">Serenade</h1>
     <p id="when"></p>
     <p id="desc"></p>
+    <button id="mix" type="button" class="mutate">Splice this</button>
   </section>
   <aside id="notes"></aside>
 </main>
-<button id="worlds" type="button" aria-pressed="false" title="Swap space for a full scene built around each family of genres"><i></i>Worlds</button>
+<button id="worlds" class="switch" type="button" aria-pressed="false" title="Swap space for a full scene built around each family of genres"><i></i>Worlds</button>
 <div class="views" role="group" aria-label="View">
   <button id="helix" type="button" aria-pressed="true">Helix</button>
   <button id="tree" type="button" aria-pressed="false">Tree</button>
+  <button id="galaxy" type="button" aria-pressed="false">Galaxy</button>
   <i></i>
 </div>
+<div id="chip" aria-hidden="true"></div>
+<dialog id="builder" aria-labelledby="bname">
+  <form id="pair">
+    <h2 id="bname">Genome Builder</h2>
+    <p>Splice two genres into one that doesn’t exist yet.</p>
+    <div class="slots">
+      <div class="find"><label for="one">First genre</label><input id="one" type="search" placeholder="Trap" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="ones" aria-autocomplete="list"><ul id="ones" class="results" role="listbox" aria-label="Matching genres" hidden></ul></div>
+      <svg viewBox="0 0 40 120" aria-hidden="true"><path d="M4 0C4 30 36 30 36 60S4 90 4 120"/><path d="M36 0C36 30 4 30 4 60s32 30 32 60"/><path class="rungs" d="M7 12h26M14 24h12M14 38h12M6 52h28M6 68h28M14 82h12M14 96h12M7 108h26"/></svg>
+      <div class="find"><label for="two">Second genre</label><input id="two" type="search" placeholder="Shoegaze" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="twos" aria-autocomplete="list"><ul id="twos" class="results" role="listbox" aria-label="Matching genres" hidden></ul></div>
+    </div>
+    <p id="same" role="status" hidden>Those are the same genre. Pick a different second one.</p>
+    <div class="strain left"><button id="go" class="mutate" disabled>Splice</button><button id="shut" type="button">Close</button></div>
+    <p class="haze tip">On the map, drag one genre onto another to splice them.</p>
+  </form>
+  <section id="kept" hidden><h3>Saved on this device</h3><ul id="keptlist"></ul></section>
+</dialog>
 <script type="module" src="app.js"></script>
 </body>
 </html>

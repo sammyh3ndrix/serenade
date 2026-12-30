@@ -190,11 +190,19 @@ export function mixer(ctx) {
 export const lengthOf = groove => Math.max(...groove.parts.map(p => p.steps.length));
 export const stepTime = groove => 60 / groove.bpm / groove.per;
 
+// Which instruments land like a drum, and which crack like a snare. Scenes move to these.
+export const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|dirt808|sub|log)$/, CRACK = /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
+
 let audio, desk, session = null;
 export function stopGroove() {
   if (!session) return;
   const ended = session; session = null;
   clearInterval(ended.timer); ended.bus.disconnect(); audio.suspend(); ended.onStop();
+}
+/** Glides the volume of whatever is playing. */
+export function fadeGroove(to, seconds) {
+  if (!session) return;
+  const g = session.bus.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + seconds);
 }
 // `plays(index)` is asked at every step, so parts can be muted while the groove keeps going.
 export function playGroove(groove, onStep, onStop, plays = () => true) {

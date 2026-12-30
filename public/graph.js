@@ -37,6 +37,7 @@ export function search(graph, query, limit = 12) {
   if (!q) return [];
   const hits = [];
   for (const n of graph.nodes) {
+    if (n.made) continue;
     n.keys ??= [n.name, ...n.aka].map(fold);
     let best = 9;
     for (const name of n.keys) {
@@ -93,11 +94,18 @@ export function layout(graph, focus, amount = 1) {
   const tally = {};
   for (const i of older) tally[nodes[i].family] = (tally[nodes[i].family] ?? 0) + 1;
   const ranked = Object.keys(tally).sort((a, b) => tally[b] - tally[a]);
-  const mixed = ranked.length > 1;
+  let mixed = ranked.length > 1, side = i => mixed ? Number(nodes[i].family !== ranked[0]) : null, strands = mixed ? [ranked[0], ranked[1]] : [ranked[0] ?? 'w', ranked[0] ?? 'w'];
+  if (node.made) {
+    // A splice gets one strand per parent: everything on it leads up to that parent.
+    const { a, b } = node.made, far = start => { const w = walk(graph, start, 'parents'), d = new Map([[start, 0]]); for (const i of w.ids) d.set(i, d.get(w.from.get(i).near) + 1); return d; }, A = far(a), B = far(b), own = new Set([a, b]);
+    side = i => i === a ? 0 : i === b ? 1 : Number((B.get(i) ?? 99) < (A.get(i) ?? 99));
+    strands = [nodes[a].family, nodes[b].family === nodes[a].family ? 'p' : nodes[b].family];
+    older.sort((x, y) => own.has(y) - own.has(x));
+  }
   older.forEach((i, n) => {
     const y = -(1.1 + n * step);
     role.set(i, nodes[i].family); height.set(i, y);
-    helix.set(i, [y, mixed ? Number(nodes[i].family !== ranked[0]) : n % 2]);
+    helix.set(i, [y, side(i) ?? n % 2]);
   });
   newer.forEach((i, n) => {
     const y = 1.2 + n * step;
@@ -129,7 +137,7 @@ export function layout(graph, focus, amount = 1) {
   return {
     focus, ids: [...role.keys()], role, helix, tree, links, above, beneath,
     top: Math.max(above, ...ys), bottom: Math.max(beneath, ...ys.map(y => -y)),
-    strands: mixed ? [ranked[0], ranked[1]] : [ranked[0] ?? 'w', ranked[0] ?? 'w'],
+    strands,
     hidden: { up: Math.max(0, up.total - up.ids.length), down: Math.max(0, down.total - down.ids.length) },
   };
 }

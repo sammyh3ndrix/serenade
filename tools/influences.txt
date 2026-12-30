@@ -1,0 +1,261 @@
+# Who influenced whom, read by hand from English Wikipedia articles in December 2026.
+# Kept only where the article says someone influenced or inspired the other, not where they worked together or were compared.
+# Artist < their influences | article        Artist > people they influenced | article
+$uicideboy$ < T-Pain; Lou Reed; Three 6 Mafia | Suicideboys
+070 Shake < Kanye West; Lauryn Hill; Michael Jackson; Paramore; My Chemical Romance | 070 Shake
+100 gecs < John Zorn; Breathe Carolina; I See Stars; 3OH!3; Playboi Carti; Cannibal Corpse; Skrillex | 100 Gecs
+21 Savage < Gucci Mane; Three 6 Mafia | 21 Savage
+6lack < Usher; T-Pain; Sade | 6lack
+A$AP Rocky < Three 6 Mafia; UGK; Bone Thugs-n-Harmony; Wu-Tang Clan; Mobb Deep | ASAP Rocky
+A. G. Cook < Conlon Nancarrow | A. G. Cook
+Ab-Soul < Nas; Lupe Fiasco; Twista; Eminem | Ab-Soul
+Adele < Spice Girls; Lauryn Hill; Gabrielle; Amy Winehouse; Beyoncé; Ella Fitzgerald; Roberta Flack | Adele
+Adele > Britney Spears; Lauren Daigle; Harry Styles | Adele
+Anggun < Guns N' Roses; Bon Jovi; Megadeth; Tracy Chapman; Sting; Trent Reznor | Anggun
+Baby Keem < Kanye West; Metro Boomin; XXXTentacion; Lil Uzi Vert | Baby Keem
+Bb Trickz < Cash Cobain; Amy Winehouse | BB Trickz
+Big Scarr < Kodak Black | Big Scarr
+Black Sherif < Travis Scott; Kanye West; Stormzy; J Hus; Sarkodie | Black Sherif
+Blackpink < 2NE1; Spice Girls; TLC; Lady Gaga; Cardi B | Blackpink
+Bladee < Chief Keef; The Beach Boys; Basshunter; James Ferraro; Lil B | Bladee
+Bladee > xaviersobased | Bladee
+Bones < Marvin Gaye; Nas; Stevie Nicks; Bootsy Collins | Bones (rapper)
+Bree Runway < Britney Spears; Missy Elliott; Lil' Kim; Foxy Brown; Kelis | Bree Runway
+Cardi B < Lady Gaga; Lil' Kim; Spice; Ivy Queen; Beyoncé | Cardi B
+Cardi B > Rosalía; Nathy Peluso; Olivia Rodrigo; María Becerra | Cardi B
+Central Cee < YoungBoy Never Broke Again; Chip; Bow Wow; Skepta | Central Cee
+Charli XCX < Britney Spears; No Doubt; t.A.T.u.; The Donnas; Bikini Kill; Björk; Siouxsie and the Banshees; Lil Wayne; Lily Allen; Kate Bush; Crystal Castles; Calvin Harris; Daft Punk; The Cure; Kanye West; Sophie | Charli XCX
+Che < Chief Keef; Crystal Castles; Lil Uzi Vert; Playboi Carti; Paramore; Lil Tecca | Che (rapper)
+Chief Keef > 21 Savage; YoungBoy Never Broke Again; Lil Uzi Vert; Playboi Carti; Lil Pump; XXXTentacion; Ski Mask the Slump God; Trippie Redd; Juice Wrld; Polo G; Tay-K | Chief Keef
+Chloe Moriondo < Green Day; Avril Lavigne; Simple Plan; All Time Low; Paramore | Chloe Moriondo
+Chris Brown < Michael Jackson; Prince; Usher; Marvin Gaye; Sam Cooke; Phil Collins; Bobby Brown; Rakim; Lil Wayne | Chris Brown
+Chris Brown > Justin Bieber; Zayn Malik; Lil Yachty; Jay Park; Maluma; Ozuna; Harmonize; 6lack; YNW Melly; Rauw Alejandro; Jimin; Dadju | Chris Brown
+DJ Premier < Marley Marl | DJ Premier
+DJ Quik < George Clinton | DJ Quik
+DaBaby < Lil Wayne; Kanye West; Future | DaBaby
+Destiny's Child < En Vogue; Janet Jackson; TLC | Destiny's Child
+Destiny's Child > Lady Gaga; Meghan Trainor; Little Mix; Katy B | Destiny's Child
+Destroy Lonely < Lil Wayne; Young Thug; Playboi Carti; Drake; Future; The Cure; Deftones; Crystal Castles | Destroy Lonely
+Don Toliver < Travis Scott; Sade; Paul Wall | Don Toliver
+Dr. Dre < Isaac Hayes; Curtis Mayfield; George Clinton; Grandmaster Flash | Dr. Dre
+Drake < Kanye West; Usher; MF DOOM; Lil Wayne; Vybz Kartel | Drake (musician)
+Earth, Wind & Fire > Alicia Keys; Janet Jackson; Usher; Janelle Monáe; Pharrell Williams; Babyface; OutKast; Lenny Kravitz; Amy Winehouse; Meghan Trainor; Erykah Badu; Bonnie Raitt | Earth, Wind & Fire
+Elton John < The Beach Boys; Aretha Franklin; The Beatles; Freddie Mercury; Ray Charles | Elton John
+Eminem < Nas; AZ; Beastie Boys; Ice-T; Rakim; LL Cool J; Big Daddy Kane; Kool G Rap; Masta Ace; Boogie Down Productions; Led Zeppelin; Jimi Hendrix | Eminem
+F1lthy < SpaceGhostPurrp | F1lthy
+F5ve < The Pussycat Dolls; Morning Musume; Blackpink | F5ve
+Fakemink < Drake; xaviersobased; James Blunt; Yung Lean; Kanye West; Imogen Heap | Fakemink
+Geto Boys > UGK; T.I.; Lil Wayne; Rick Ross; OutKast; Eminem; 50 Cent; Juvenile; Mystikal; Esham; Insane Clown Posse | Geto Boys
+Girlset < Britney Spears; Missy Elliott; Taylor Swift; Shakira; Stray Kids | Girlset
+GloRilla < Chief Keef | GloRilla
+Gym Class Heroes < Rage Against the Machine; Prince; Hall & Oates | Gym Class Heroes
+Ice-T < The Sugarhill Gang | Ice-T
+Isaiah Rashad < Lil Wayne; Schoolboy Q; T.I.; Erykah Badu; OutKast; Scarface; Gnarls Barkley | Isaiah Rashad
+Ivorian Doll < Nicki Minaj; Lil' Kim; Foxy Brown | Ivorian Doll
+J. Cole < Nas; Eminem; André 3000 | J. Cole
+Jane Remover < Virtual Riot; Skrillex; Kill the Noise; Porter Robinson; Earl Sweatshirt; Tyler, the Creator; Trippie Redd | Jane Remover
+Jennie < Rihanna | Jennie (singer)
+Juice Wrld < Chief Keef; Travis Scott; Kanye West; Billy Idol; XXXTentacion; Black Sabbath; The Cranberries; Fall Out Boy; Wu-Tang Clan; Eminem; Escape the Fate | Juice Wrld
+Kendrick Lamar < Lil Wayne; Mobb Deep; Kanye West; The Notorious B.I.G.; DMX; Marvin Gaye; Anita Baker; Michael Jackson; Sade; Miles Davis; Parliament-Funkadelic | Kendrick Lamar
+Kendrick Lamar > BTS; Tyler, the Creator; Rosalía | Kendrick Lamar
+Keri Hilson < Janet Jackson; Lauryn Hill; Michael Jackson; TLC | Keri Hilson
+Key Glock < Three 6 Mafia | Key Glock
+Kid Ink < Pharrell Williams; Swizz Beatz | Kid Ink
+King Von < Lil Wayne; Kanye West; Lil Bibby; G Herbo; Gucci Mane; Lil Durk; Twista; Waka Flocka Flame | King Von
+Kurupt > Kendrick Lamar | Kurupt
+Laura Les < Black Sabbath | Laura Les
+Lex Luger < Juicy J; Jazze Pha | Lex Luger (music producer)
+Lil B > Kendrick Lamar; Playboi Carti; Young Thug; Lil Yachty; Chief Keef; Chance the Rapper; Yung Lean; Earl Sweatshirt; Black Kray; Bladee; xaviersobased; Tyler, the Creator | Lil B
+Lil Jon < Three 6 Mafia; UGK; 8Ball & MJG; Geto Boys; 2 Live Crew; OutKast | Lil Jon
+Lil Skies < Wiz Khalifa; Lil Wayne; The Offspring; Eminem; 50 Cent | Lil Skies
+Lil Tecca < Chief Keef | Lil Tecca
+Lil Tjay < Usher; Drake | Lil Tjay
+Lil Uzi Vert < Young Thug; Lil Wayne; Kanye West; A$AP Rocky; Pharrell Williams; Simple Plan; Ying Yang Twins; Wiz Khalifa; Hayley Williams | Lil Uzi Vert
+Lil Wayne < Missy Elliott; T-Pain; Prince; Wyclef Jean; Lauryn Hill; Erykah Badu; Alicia Keys; Lenny Kravitz; The Notorious B.I.G.; Nirvana | Lil Wayne
+Lil Wayne > Nicki Minaj; Drake; Fall Out Boy; Kendrick Lamar; Tyga; Future; Lil B; Young Thug; Trippie Redd; Lil Skies; Playboi Carti; YoungBoy Never Broke Again; Lil Baby; DaBaby; Polo G; NLE Choppa; The Kid Laroi | Lil Wayne
+Lil Xan < Pharrell Williams; N.E.R.D.; Arctic Monkeys; Queens of the Stone Age; Drake | Lil Xan
+Lon3r Johny < Yeat | Lon3r Johny
+Louis Jordan > Little Richard; Ray Charles; James Brown | Louis Jordan
+MC Ren < Run-DMC; Rakim; KRS-One; Big Daddy Kane | MC Ren
+Mac Dre > Kendrick Lamar; Drake; G-Eazy | Mac Dre
+Maluma < Michael Jackson; Héctor Lavoe; Shakira | Maluma
+Marley Marl > The Notorious B.I.G.; DJ Premier; Madlib; RZA; Pete Rock | Marley Marl
+Megan Thee Stallion < Pimp C; Three 6 Mafia; Missy Elliott; The Notorious B.I.G.; Lil' Kim; Foxy Brown; Trina; Beyoncé | Megan Thee Stallion
+Mick Jagger > Iggy Pop; Jack White | Mick Jagger
+Moneybagg Yo < Future; Yo Gotti; Juvenile | Moneybagg Yo
+N.W.A. > Limp Bizkit; Slipknot; System of a Down; Korn | N.W.A
+NF < Eminem; Adele; Ed Sheeran | NF (rapper)
+Nate Dogg < Maurice White; Marvin Gaye; Stevie Wonder | Nate Dogg
+Nettspend < Chief Keef; Young Thug; Lil Uzi Vert; Michael Jackson; Justin Bieber; Future | Nettspend
+Odetari < Travis Scott | Odetari
+OsamaSon < Lil B; Chief Keef; Summrs; NLE Choppa | OsamaSon
+OutKast < Parliament-Funkadelic; George Clinton | Outkast
+Pi'erre Bourne < Wiz Khalifa; Pharrell Williams; Kanye West; T-Pain; G-Unit; J Dilla | Pi'erre Bourne
+PinkPantheress < Kelela; Imogen Heap; Michael Jackson; Frank Ocean; My Chemical Romance; Lily Allen; Just Jack; Linkin Park; Panic! at the Disco; Green Day; Blink-182; Good Charlotte; Hayley Williams | PinkPantheress
+Pitbull < Nas; Celia Cruz | Pitbull (rapper)
+Playboi Carti < Gucci Mane; Lil Wayne; Kiss; Slayer; Michael Jackson; MF DOOM; Sex Pistols; Wiz Khalifa; Odd Future; A$AP Rocky; Kanye West | Playboi Carti
+Polo G < Lil Wayne | Polo G
+Pooh Shiesty < Chief Keef; Lil Wayne; Gucci Mane; Kodak Black | Pooh Shiesty
+Psy < Freddie Mercury | Psy
+Quadeca < Tyler, the Creator; Joji; Frank Ocean; Duster; Björk | Quadeca
+Raider Klan < Odd Future | Raider Klan
+Raider Klan > Lil Uzi Vert; XXXTentacion; Night Lovell | Raider Klan
+Rich Amiri < Future; YoungBoy Never Broke Again | Rich Amiri
+Rich Brian < Yung Lean; Young Thug; Tyler, the Creator | Rich Brian
+Run-DMC > Cypress Hill; N.W.A. | Run-DMC
+Ruth Brown < Billie Holiday; Sarah Vaughan | Ruth Brown
+Sasha Go Hard < Nicki Minaj; Lauryn Hill; Trina | Sasha Go Hard
+Scarlxrd < Missy Elliott; Eminem; Slipknot | Scarlxrd
+Schoolboy Q < The Notorious B.I.G.; Nas; Kurupt; 50 Cent | Schoolboy Q
+Skaiwater < Travis Scott | Skaiwater
+Slayr < SoFaygo; Ken Carson; Kanye West; Lil Uzi Vert; Playboi Carti; XXXTentacion; Pi'erre Bourne; F1lthy; Travis Scott; Metro Boomin | Slayr
+Slayyyter < Britney Spears; Lady Gaga; Beyoncé; Taylor Swift; M.I.A.; Ayesha Erotica; Janet Jackson; Lana Del Rey; Whitney Houston; Nelly Furtado | Slayyyter
+SoFaygo < Chief Keef; Travis Scott; Chris Brown; Lil Wayne; Lil Uzi Vert; Playboi Carti; Drake | SoFaygo
+SpaceGhostPurrp < Three 6 Mafia; UGK; Wiz Khalifa; Kanye West; Gucci Mane; Big L; Bone Thugs-n-Harmony; DJ Screw | SpaceGhostPurrp
+Tana < Chief Keef; Fredo Santana; BabyTron | Tana (rapper)
+Tataee < Public Enemy | Tataee
+Tay-K < Soulja Boy | Tay-K
+The Notorious B.I.G. < Marvin Gaye; Stevie Wonder | The Notorious B.I.G.
+Theodora < The Weeknd; Rihanna | Theodora (singer)
+Tommy Wright III > Lil B; A$AP Rocky; Denzel Curry | Tommy Wright III
+Travis Scott < Björk; Toro y Moi; Kanye West; Thom Yorke; M.I.A.; T.I.; Bon Iver; Tame Impala | Travis Scott
+Turf Talk < Too Short; E-40 | Turf Talk
+Ty Dolla Sign < Chris Brown; Nate Dogg | Ty Dolla Sign
+Tyga < Lil Wayne; Prince | Tyga
+Tyler, the Creator < Pharrell Williams; Missy Elliott; Kanye West; Q-Tip; André 3000; Busta Rhymes | Tyler, the Creator
+UGK < Run-DMC | UGK
+UGK > Big Boi; Paul Wall | UGK
+Usher < Michael Jackson; Prince; Janet Jackson; Marvin Gaye; Luther Vandross; Boyz II Men; Stevie Wonder; New Edition; Bobby Brown | Usher (musician)
+Usher > Chris Brown; Trey Songz; Drake; Justin Bieber; Miguel; August Alsina; Zayn Malik; Liam Payne; 6lack | Usher (musician)
+XXXTentacion < Kurt Cobain; Coldplay; Eminem; The Fray; Chief Keef; Gorillaz; Hoobastank; Lana Del Rey; Laura Mvula; The Notorious B.I.G.; Papa Roach; Yoko Shimomura; Slipknot; Tech N9ne; Three Days Grace; The Weeknd; Kanye West; Chingy | XXXTentacion
+XXXTentacion > Trippie Redd; Juice Wrld; Lil Nas X | XXXTentacion
+Yeat < Young Thug; Future; T-Pain | Yeat
+Young Thug < Lil Wayne; Gucci Mane; Kanye West | Young Thug
+Yung Lean < Nas; 50 Cent | Yung Lean
+femtanyl < Nine Inch Nails; Throbbing Gristle; Drain Gang; The Prodigy | Femtanyl
+underscores < Skrillex; 100 gecs; Imogen Heap; Bruce Springsteen; Sufjan Stevens; Laura Les; Kesha | Underscores
+wifiskeleton < Mac DeMarco; Rivers Cuomo; Tame Impala | Wifiskeleton
+xaviersobased < Chief Keef; Lil B | Xaviersobased
+Øneheart < Martin Garrix; KSHMR; Don Diablo | Øneheart
+# Second reading: the artists where lines stopped, and the musicians in also.txt
+$uicideboy$ < T-Pain | Suicideboys
+A$AP Rocky < Run-DMC | ASAP Rocky
+Ab-Soul < Jay-Z; Canibus | Ab-Soul
+Adele < Madonna | Adele
+Adele > Selena Gomez; Billie Eilish; Lizzo; Sam Smith; Sabrina Carpenter | Adele
+Baby Keem < Kid Cudi | Baby Keem
+070 Shake < Kid Cudi | 070 Shake
+6lack < The-Dream | 6lack
+Big Scarr < Boosie Badazz | Big Scarr
+Blackpink < Ariana Grande; Selena Gomez | Blackpink
+Bones < Master P; Joni Mitchell; Earth, Wind & Fire | Bones (rapper)
+Bree Runway < Madonna; Pharrell Williams | Bree Runway
+Cardi B < Madonna; Selena | Cardi B
+Cardi B > Selena Gomez | Cardi B
+Central Cee < Jay-Z | Central Cee
+Charli XCX < Donna Summer | Charli XCX
+Chris Brown < 2Pac | Chris Brown
+Chris Brown > Bryson Tiller; Normani | Chris Brown
+DJ Quik < Roger Troutman | DJ Quik
+Destiny's Child > Little Mix | Destiny's Child
+Don Toliver < Teddy Pendergrass; Mike Jones | Don Toliver
+Drake < Jay-Z; Aaliyah | Drake (musician)
+Eminem < 2Pac; Run-DMC; Melle Mel | Eminem
+Geto Boys > 2Pac; Jay-Z | Geto Boys
+Ice-T > 2Pac | Ice-T
+Isaiah Rashad < Jay-Z | Isaiah Rashad
+J. Cole < Canibus; 2Pac; Jay-Z | J. Cole
+JasonMartin < Eminem; Prince; Aaliyah | JasonMartin
+Juice Wrld < 2Pac; Kid Cudi | Juice Wrld
+Kendrick Lamar < Snoop Dogg; Teddy Pendergrass; 2Pac; Ice Cube | Kendrick Lamar
+Kendrick Lamar > Dua Lipa | Kendrick Lamar
+Keri Hilson < Aaliyah | Keri Hilson
+Lil Tjay < Meek Mill | Lil Tjay
+Lil Uzi Vert < Meek Mill; Mike Jones | Lil Uzi Vert
+Lil Wayne > 2 Chainz | Lil Wayne
+MC Ren < Chuck D | MC Ren
+Mac Dre > Snoop Dogg | Mac Dre
+Maluma < Justin Timberlake | Maluma
+Megan Thee Stallion < Queen Latifah | Megan Thee Stallion
+Moneybagg Yo < Boosie Badazz | Moneybagg Yo
+Nettspend < Katy Perry | Nettspend
+Pharaoh < Snoop Dogg; Rammstein; T.I. | Pharaoh (rapper)
+Pi'erre Bourne < Kid Cudi; Timbaland | Pi'erre Bourne
+Pitbull < Jay-Z; Snoop Dogg | Pitbull (rapper)
+Playboi Carti < Jay-Z | Playboi Carti
+Polo G < 2Pac | Polo G
+Pooh Shiesty < Boosie Badazz | Pooh Shiesty
+Rich Brian < Childish Gambino | Rich Brian
+Quadeca < Childish Gambino | Quadeca
+Schoolboy Q < Jay-Z; 2Pac | Schoolboy Q
+Slayyyter < Madonna; Justin Timberlake | Slayyyter
+SpaceGhostPurrp < Eazy-E; 2Pac | SpaceGhostPurrp
+Tay-K < Eazy-E | Tay-K
+Travis Scott < Kid Cudi; DJ Screw | Travis Scott
+Tyler, the Creator < Busta Rhymes | Tyler, the Creator
+UGK > Boosie Badazz | UGK
+Usher < Al Green | Usher (musician)
+Usher > Bryson Tiller | Usher (musician)
+Rakim > 2Pac; Nas; GZA; Ghostface Killah; Raekwon | Rakim
+Wiz Khalifa > Lil Uzi Vert | Wiz Khalifa
+XXXTentacion < 2Pac | XXXTentacion
+XXXTentacion > Billie Eilish | XXXTentacion
+50 Cent < KRS-One; Boogie Down Productions; Big Daddy Kane; EPMD; LL Cool J; Nas; Rakim; The Notorious B.I.G. | 50 Cent
+50 Cent > Pop Smoke | 50 Cent
+Aphex Twin < Erik Satie; 808 State; Luke Vibert; Squarepusher | Aphex Twin
+Aphex Twin > Daft Punk; Skrillex; Tame Impala; C418; Grimes; Charli XCX; Radiohead; Thom Yorke | Aphex Twin
+Aretha Franklin < Sam Cooke; Ray Charles | Aretha Franklin
+Bad Bunny < Héctor Lavoe; El Gran Combo de Puerto Rico; Vico C; Romeo Santos; Aventura; Juan Luis Guerra; Daddy Yankee; Tego Calderón; Don Omar; Calle 13; Ivy Queen; Marc Anthony; Rubén Blades; Wisin & Yandel | Bad Bunny
+Beastie Boys > Eminem; Rage Against the Machine; Hed PE; Limp Bizkit; Sublime; Blur | Beastie Boys
+Beyoncé < Michael Jackson; Diana Ross; Whitney Houston; Mariah Carey; Prince; Janet Jackson; Lauryn Hill; Sade Adu; Donna Summer; Fairuz | Beyoncé
+Beyoncé > Taylor Swift; Rihanna; Adele; Ariana Grande | Beyoncé
+Billie Holiday < Louis Armstrong; Bessie Smith | Billie Holiday
+DJ Screw > Oneohtrix Point Never; Travis Scott | DJ Screw
+Daft Punk < George Clinton; Aphex Twin; Wendy Carlos; Vangelis; Philip Glass | Daft Punk
+Duke Ellington < Claude Debussy; Maurice Ravel | Duke Ellington
+Earth, Wind & Fire < Sly and the Family Stone; Stevie Wonder | Earth, Wind & Fire
+Frank Ocean < The Beach Boys; The Beatles | Frank Ocean
+George Clinton < The Teenagers | George Clinton (funk musician)
+Howlin' Wolf < Blind Lemon Jefferson; Ma Rainey | Howlin' Wolf
+James Brown < Louis Jordan; Little Richard | James Brown
+James Brown > Sly and the Family Stone; Funkadelic; Edwin Starr; Michael Jackson | James Brown
+Janet Jackson < Sly and the Family Stone; Tracy Chapman; U2; Bob Dylan; Prince | Janet Jackson
+Kanye West < Portishead | Kanye West
+Kanye West > Drake; Nicki Minaj; Kendrick Lamar; Travis Scott; Playboi Carti; Lil Uzi Vert; Chance the Rapper | Kanye West
+Kraftwerk < The Beach Boys; James Brown; Karlheinz Stockhausen; MC5; The Stooges | Kraftwerk
+Kraftwerk > Underworld; Ladytron; Aphex Twin; Björk; Joy Division; New Order; John Frusciante | Kraftwerk
+Lauryn Hill > Adele; Beyoncé; Kanye West; Jay-Z; Missy Elliott; Nicki Minaj; Nas; Dua Lipa; Christina Aguilera; Britney Spears; Doja Cat; H.E.R.; Alessia Cara; Kelly Clarkson; Babyface; Rapsody; Bebe Rexha; Stormzy; Janelle Monáe | Lauryn Hill
+Little Richard < Sister Rosetta Tharpe; Mahalia Jackson; Marion Williams; Louis Jordan | Little Richard
+Little Richard > The Beatles; Paul McCartney; Michael Jackson; Jimi Hendrix; David Bowie; Elton John; Bruno Mars; James Brown; Prince; Deep Purple | Little Richard
+MF DOOM > Thom Yorke | MF Doom
+Marvin Gaye < Mahalia Jackson; Ray Charles; Nat King Cole; Billie Holiday; Frank Sinatra | Marvin Gaye
+Marvin Gaye > Stevie Wonder; Barry White | Marvin Gaye
+Michael Jackson < James Brown; Little Richard; Jackie Wilson; Diana Ross | Michael Jackson
+Missy Elliott > Cardi B; Lil Wayne; Tyler, the Creator; Solange Knowles; M.I.A.; Janelle Monáe; Rapsody; Ciara; Bree Runway; Doja Cat; Ivy Queen; Tierra Whack; Little Simz; A$AP Ferg | Missy Elliott
+Muddy Waters < Son House; Robert Johnson | Muddy Waters
+Nicki Minaj < Foxy Brown; Lil Wayne; Jay-Z; The Notorious B.I.G.; Lauryn Hill; Snoop Dogg; Eazy-E; 2Pac; Beyoncé; Whitney Houston; Madonna; Enya | Nicki Minaj
+Nicki Minaj > Tinashe; Cher Lloyd; Billie Eilish; Lil Nas X; Doja Cat; Megan Thee Stallion; Latto; Shenseea; Ice Spice; Rico Nasty; Ivorian Doll; Angel Haze; Saweetie | Nicki Minaj
+Parliament-Funkadelic < Jimi Hendrix; Sly and the Family Stone; Frank Zappa | Parliament-Funkadelic
+Prince > Beyoncé; Justin Timberlake; Bruno Mars; Rihanna; Alicia Keys; Usher; Janelle Monáe; The Weeknd; Lady Gaga; Lorde; Marilyn Manson; Lenny Kravitz; André 3000; Snoop Dogg; Dua Lipa; Doja Cat; Frank Ocean; Miguel; H.E.R. | Prince (musician)
+Public Enemy > My Bloody Valentine; ...And You Will Know Us by the Trail of Dead | Public Enemy
+Radiohead < R.E.M.; Queen; Bob Dylan; Elvis Costello; Joy Division; Siouxsie and the Banshees; U2; Pixies; The Smiths; Sonic Youth; DJ Shadow; Miles Davis; Charles Mingus; Ennio Morricone; The Beatles; The Beach Boys; Aphex Twin; Autechre; Can; Neu!; Olivier Messiaen; Björk; M.I.A. | Radiohead
+Radiohead > Coldplay; Keane; James Blunt; Travis | Radiohead
+Rakim < John Coltrane; Sade | Rakim
+Ray Charles < Nat King Cole; Art Tatum; Louis Jordan | Ray Charles
+Ray Charles > Elvis Presley; Aretha Franklin; Stevie Wonder; Van Morrison; Billy Joel; Roger Waters | Ray Charles
+Rihanna < Janet Jackson; Aaliyah; Beyoncé; Grace Jones; Lil' Kim; Prince | Rihanna
+Rihanna > Lorde; Sam Smith; Billie Eilish; Selena Gomez; Ed Sheeran; Ellie Goulding; Marilyn Manson; Jessie J; SZA; Ayra Starr; Demi Lovato | Rihanna
+Robert Johnson > Bob Dylan; Keith Richards; Eric Clapton | Robert Johnson
+SZA < RZA; GZA; Ella Fitzgerald; Lauryn Hill; Björk; Red Hot Chili Peppers; Common; Jamiroquai; Wu-Tang Clan; Nas | SZA
+Sam Cooke > Otis Redding; James Brown; Johnny Nash; Tina Turner; Mick Jagger; Al Green; Paul McCartney; Diana Ross; Marvin Gaye; Stevie Wonder | Sam Cooke
+Skrillex < Marilyn Manson; Nine Inch Nails; The Doors | Skrillex
+Sly and the Family Stone > Michael Jackson; George Clinton; Funkadelic; Herbie Hancock; Miles Davis; Stevie Wonder; Prince; OutKast; Red Hot Chili Peppers | Sly and the Family Stone
+Sonic Youth < The Velvet Underground; The Stooges; MC5; Glenn Branca; Rhys Chatham; Ornette Coleman; John Coltrane; La Monte Young; Neil Young; Yoko Ono; Patti Smith; Wire; My Bloody Valentine; Minor Threat | Sonic Youth
+Sonic Youth > Nirvana; Sleater-Kinney | Sonic Youth
+T-Pain < Roger Troutman; Teddy Riley | T-Pain
+Taylor Swift < Patsy Cline; Loretta Lynn; Dolly Parton; Joni Mitchell; Melissa Etheridge; Sarah McLachlan; Alanis Morissette; Phil Collins; Annie Lennox; Peter Gabriel | Taylor Swift
+The Notorious B.I.G. < Marvin Gaye; Stevie Wonder; Teddy Pendergrass | The Notorious B.I.G.
+The Velvet Underground < Bo Diddley; La Monte Young | The Velvet Underground
+The Weeknd < Deftones; Lana Del Rey; David Bowie; The Smiths; Bad Brains; Talking Heads; 50 Cent; Wu-Tang Clan; Eminem | The Weeknd
+Whitney Houston < Dionne Warwick; Aretha Franklin; Karen Carpenter; Roberta Flack | Whitney Houston
+Whitney Houston > Mariah Carey; Rihanna; Michael Jackson | Whitney Houston

@@ -128,15 +128,16 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .36, .6, .85), grade = new ShaderPass(glsl.grade);
-  composer.addPass(new RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grade);
+  const pass = new RenderPass(scene, camera); let stage = null; composer.addPass(pass); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grade);
 
   /* state */
   let nodes = new Map(), links = [], view = null, morph = 1, morphGoal = 1, age = 9, focusNode = null, hover = null;
   let fly = null, span = { helix: [0, 0], tree: [0, 0] }, live = 0, music = { on: false, bass: 0, tone: 0, at: .5 }, pad = { right: 0, left: 0, top: 0, bottom: 0 }, quality = 0, slow = 0, smooth = 0, retries = 4, trial = null, capped = false, paused = false;
+  let held = null; const ray = new THREE.Vector3();
   const tmp = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(), eu = new THREE.Euler();
 
   const point = (id, helixAt, treeAt, role, size, sats) => {
-    const n = { id, helix: helixAt, tree: treeAt, cur: new THREE.Vector3(), from: new THREE.Vector3(), color: color[role].clone(), goal: color[role], role, size, seed: rnd(id + 1), hover: 0, life: 0, dying: false, sats: [] };
+    const n = { id, helix: helixAt, tree: treeAt, cur: new THREE.Vector3(), from: new THREE.Vector3(), color: color[role].clone(), goal: color[role], role, size, seed: rnd(id + 1), hover: 0, life: 0, dying: false, sats: [], off: new THREE.Vector3() };
     for (let i = 0; i < sats; i++) {
       const k = id * 13 + i, axis = new THREE.Vector3(rnd(k) - .5, 1.1, rnd(k + 5) - .5).normalize(), side = new THREE.Vector3(1, 0, 0).cross(axis).normalize();
       n.sats.push({ axis, side, fore: axis.clone().cross(side), r: size * (1.7 + 1.6 * rnd(k + 3)), a: i / sats * 6.283 + rnd(k + 8), speed: (.1 + .25 * rnd(k + 2)) * (rnd(k + 6) > .3 ? 1 : -1), size: size * (.1 + .13 * rnd(k + 4)), tilt: (rnd(k + 7) - .5) * 1.2, at: new THREE.Vector3() });
@@ -217,7 +218,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
 
   function goalShot() {
     // Leave room under a genre with no roots, or the title would cover its orb.
-    const m = morphGoal, lo = Math.min(-4.6, lerp(span.tree[0], span.helix[0], m) - .7), hi = lerp(span.tree[1], span.helix[1], m) + .7;
+    const m = morphGoal, lo = Math.min(-4.6, lerp(span.tree[0], span.helix[0], m) - .7), hi = Math.max(1.6, lerp(span.tree[1], span.helix[1], m) + .7);
     const w = canvas.clientWidth, h = canvas.clientHeight, freeH = Math.max(.35, 1 - (pad.top + pad.bottom) / h), freeW = Math.max(.3, 1 - (pad.left + pad.right) / w), half = Math.tan(camera.fov * Math.PI / 360);
     return { target: new THREE.Vector3(0, (lo + hi) / 2, 0), dist: Math.max((hi - lo) / 2 / half / freeH, 4.6 / half / (w / h) / freeW) * lerp(1.04, .92, m) + 1 };
   }
@@ -239,6 +240,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     if (!w || !h) return;
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
     camera.aspect = w / h; camera.setViewOffset(w, h, (pad.right - pad.left) / 2, (pad.bottom - pad.top) / 2, w, h); camera.updateProjectionMatrix();
+    stage?.resize(w, h, dpr, pad);
     U.uScale.value = h * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
 
@@ -247,7 +249,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = now - prev, dt = clamp(raw, 0, 60) / 1000; prev = now;
-    if (!view || paused || document.hidden) return;
+    if ((!view && !stage) || paused || document.hidden) return;
     // Drop resolution, then effects, if this machine cannot keep up.
     if (raw < 400) {
       slow = lerp(slow, raw, .03); smooth = slow < 19 ? smooth + raw : 0;
@@ -266,6 +268,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     }
     const time = U.uTime.value += calm ? 0 : dt; grade.uniforms.uTime.value = time; grade.uniforms.uKick.value = U.uKick.value;
     age += dt;
+    if (stage) { stage.frame(dt); composer.render(dt); return; }
     // With nothing playing the clouds all but stop; a beat gives them speed, and its loud moments a push.
     const follow = (from, to, up, down) => from + (to - from) * (1 - Math.exp(-dt * (to > from ? up : down)));
     live = follow(live, music.on ? 1 : 0, 3, 1.2); U.uBass.value = follow(U.uBass.value, music.bass, 14, 3.5);
@@ -290,6 +293,10 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
         n.cur.lerpVectors(n.tree, n.helix, m); if (swirl) n.cur.applyAxisAngle(UP, swirl * Math.sin(n.cur.y * .35));
         n.cur.lerpVectors(n.from, n.cur, move);
         if (n !== focusNode && !n.virtual) { n.cur.x += Math.sin(time * .6 + s) * sway; n.cur.y += Math.sin(time * .47 + s * 2) * sway; n.cur.z += Math.cos(time * .52 + s) * sway; }
+        // A genre being dragged follows the pointer; let go, it swings back home.
+        if (held && n.id === held.id && !n.virtual) { camera.getWorldDirection(ray); const deep = tmp.copy(n.cur).sub(camera.position).dot(ray); tmp.set(held.x / canvas.clientWidth * 2 - 1, 1 - held.y / canvas.clientHeight * 2, .5).unproject(camera).sub(camera.position); tmp.multiplyScalar(deep / tmp.dot(ray)).add(camera.position).sub(n.cur); n.off.lerp(tmp, 1 - Math.exp(-dt * 22)); }
+        else n.off.multiplyScalar(Math.exp(-dt * 7));
+        n.cur.add(n.off);
       }
       n.color.lerp(n.goal, 1 - Math.exp(-dt * 3)); n.hover = lerp(n.hover, n.id === hover && !n.virtual ? 1 : 0, 1 - Math.exp(-dt * 7));
     };
@@ -385,6 +392,13 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     },
     setSpin: on => { controls.autoRotate = on; },
     setHover: id => { hover = id; },
+    /** Shows another scene in place of the genres, sharing this renderer, so only one is ever using the graphics card. */
+    setStage: s => { if (stage === s) return; stage?.active(false); stage = s; pass.scene = s ? s.scene : scene; pass.camera = s ? s.camera : camera; controls.enabled = !s; s?.active(true); resize(); },
+    cloud: U.uMap.value, renderer,
+    lock: on => { controls.enabled = !on && !stage; },
+    /** Drags a genre to a point on the screen, or lets go of it with null. The scene holds still meanwhile. */
+    hold: (id, x, y) => { held = id === null ? null : { id, x, y }; controls.autoRotate = !held && !calm; if (held) fly = null; },
+    under: (x, y, not) => screen.filter(s => s.seen && s.id !== not).map(s => ({ id: s.id, d: Math.hypot(s.x - x, s.y - y) - s.r })).filter(s => s.d < 26).sort((a, b) => a.d - b.d)[0]?.id ?? null,
     setPad: p => { pad = { ...pad, ...p }; resize(); },
     reframe: () => frameShot('morph'),
     pick: (x, y) => screen.filter(s => s.seen && Math.hypot(s.x - x, s.y - y) < Math.max(16, s.r * 1.8)).sort((a, b) => a.depth - b.depth)[0]?.id ?? null,

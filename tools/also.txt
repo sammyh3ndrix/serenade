@@ -1,0 +1,14 @@
+# Musicians the "mostly a musician" filter in build_artists.py drops because they also act, write or run companies.
+# They are added to the galaxy only. Names as Wikidata has them; Name = what the page shows.
+Tupac Shakur = 2Pac; Jay-Z; Snoop Dogg; Ice Cube; Eazy-E; Aaliyah; Kid Cudi; Meek Mill; 2 Chainz; A$AP Ferg; Donald Glover = Childish Gambino
+Madonna; Bob Dylan; John Lennon; Selena Gomez; Ariana Grande; Katy Perry; Jennifer Lopez; Christina Aguilera; Dua Lipa; Tina Turner; Cher; Frank Sinatra; Leonard Cohen
+Édith Piaf; Bing Crosby; Judy Garland; Selena; Justin Timberlake; Barbra Streisand; Yoko Ono; Josephine Baker; Victoria Beckham; Twice; "Weird Al" Yankovic; Jared Leto; Jolin Tsai
+Sabrina Carpenter; Kelly Clarkson; Ricky Martin; Adriano Celentano; Dean Martin; Leonard Bernstein; George Gershwin; Charles Aznavour; Richard Wagner; Pyotr Ilyich Tchaikovsky
+Hector Berlioz; Dmitri Shostakovich; Nikolai Rimsky-Korsakov; Sergei Rachmaninoff; Modest Petrovich Mussorgsky = Modest Mussorgsky; Vladimir Vysotsky; Anastacia; Hilary Duff; Jamie Foxx
+Common; Method Man; Redman; Queen Latifah; Timbaland; Missy Elliott; Ludacris; Nelly; Busta Rhymes; Solange Knowles; Ciara; Ne-Yo
+Joni Mitchell; Patti Smith; Neil Young; Willie Nelson; Dolly Parton; Johnny Cash; Mary J. Blige; Teddy Pendergrass; Al Green; Isaac Hayes; Luther Campbell; Boosie Badazz
+Master P; Mike Jones; Juicy J; Project Pat; Gangsta Boo; Trick Daddy; Pitbull; Canibus; Chuck D; Flavor Flav; Melle Mel; Kool Moe Dee; Roger Troutman; Rick James; Donna Summer; Grace Jones; Diana Ross
+Peter Gabriel; Elvis Costello; Tom Petty; Serge Gainsbourg; Caetano Veloso; Chico Buarque; Gilberto Gil; Fela Kuti; Umm Kulthum; Lata Mangeshkar; Kishore Kumar; A. R. Rahman; Asha Bhosle; Sting; Phil Collins; Mike Dean
+Woody Guthrie; Chuck Berry; Bessie Smith; Bobby Womack; Curtis Mayfield; The-Dream; Bryson Tiller; Normani; Tinashe; Lizzo; Sam Smith; Post Malone; Tyla; Doechii; Latto; GloRilla
+# Not in the download at all: name | Wikidata id | active from | born | genres
+Billie Eilish | Q29564107 | 2015 | 2001 | pop-music electropop alternative-pop indie-pop
