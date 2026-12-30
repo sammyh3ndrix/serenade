@@ -21,6 +21,24 @@ export const listOf = releases => releases.flatMap(r => r.relations ?? []).map(l
 /** [{ title, secs, by: [names credited] }] */
 export const tidyTracks = e => e.tracks.map(t => ({ title: t.title, secs: Math.round((t.length ?? t.recording?.length ?? 0) / 1000), by: (t['artist-credit'] ?? []).map(c => c.artist?.name ?? c.name) }));
 
+/** The cover, from the Cover Art Archive. big for the page itself, small for a row of them. */
+export const coverOf = (id, big = true) => `https://coverartarchive.org/release-group/${longId(id)}/front-${big ? 500 : 250}`;
+const toHex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+/** What a cover looks like, from its pixels (RGBA): { colors: up to three that stand out, strongest first, dark: its shadow, light: 0 to 1, cool: mostly blue or green }. */
+export function palette(px) {
+  const bins = Array.from({ length: 24 }, () => [0, 0, 0, 0]), all = [0, 0, 0]; let light = 0, cool = 0, warm = 0; const n = px.length / 4;
+  for (let i = 0; i < px.length; i += 4) {
+    const [r, g, b] = [px[i], px[i + 1], px[i + 2]], top = Math.max(r, g, b), low = Math.min(r, g, b), d = top - low; all[0] += r / n; all[1] += g / n; all[2] += b / n; light += (r * .3 + g * .59 + b * .11) / 255 / n; if (d < 20 || top < 40 || d < top * .17) continue;
+    const h = ((top === r ? (g - b) / d : top === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360, skin = h > 4 && h < 46 && d / top > .15 && d / top < .7, /* faces are on most covers, and say little about them */ w = (d / 255) ** .95 * (top / 255) * (skin ? .1 : 1), q = bins[Math.floor(h / 15) % 24]; q[0] += r * w; q[1] += g * w; q[2] += b * w; q[3] += w; if (h > 95 && h < 290) cool += w; else warm += w;
+  }
+  const best = bins.map((b, i) => ({ i, w: b[3], c: b[3] ? b.slice(0, 3).map(v => v / b[3]) : null })).filter(b => b.w > n * .0012).sort((a, b) => b.w - a.w), take = [];
+  for (const b of best) if (take.length < 3 && take.every(t => { const d = Math.abs(t.i - b.i); return Math.min(d, 24 - d) > 1; })) take.push(b);
+  const colors = take.filter(t => t.w > take[0].w * .03).map(t => toHex(t.c)), grey = 110 + light * 110;
+  return { colors: colors.length ? colors : [toHex([grey, grey * 1.02, grey * 1.08]), toHex([grey * .7, grey * .74, grey * .86])], dark: toHex(all.map(v => v * .5)), light, cool: cool > warm };
+}
+/** How much of the strand each track takes: by its length, but never so little that its name has no room. */
+export function shares(secs) { const known = secs.filter(Boolean), mean = known.reduce((a, b) => a + b, 0) / (known.length || 1); return secs.map(s => s && mean ? Math.max(.72, Math.min(2.1, s / mean)) : 1); }
+
 const got = new Map(), wait = ms => new Promise(r => setTimeout(r, ms));
 /** { all: the tracks, list: a YouTube playlist or null }, asked of MusicBrainz when someone opens the page. It is a free service that is sometimes busy, so it is asked a few times. */
 export function getTracks(id) {

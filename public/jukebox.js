@@ -11,8 +11,9 @@ const fade = (to, ms, then) => {
   clearInterval(fading); let from = 0; try { from = player.getVolume(); } catch { /* not ready */ } const t0 = performance.now();
   fading = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { player.setVolume(Math.round(from + (to - from) * k)); } catch { /* not ready */ } if (k === 1) { clearInterval(fading); fading = 0; then?.(); } }, 60);
 };
-/** onchange: a song started or stopped. stop: what the player's own Stop button does. onend: a song played to its end, for whoever has a next one. next, prev: set by whoever has a list. */
-export const juke = { onchange: () => {}, stop: () => hush(), onend: null, next: null, prev: null };
+/** onchange: a song started or stopped. stop: what the player's own Stop button does. onend: a song played to its end, for whoever has a next one. next, prev: set by whoever has a list. onbox: the player appeared, left or changed size. ontick(at, of): twice a second. */
+export const juke = { onchange: () => {}, stop: () => hush(), onend: null, next: null, prev: null, onbox: null, ontick: null };
+const show = on => { if (!box || box.hidden !== on) return; box.hidden = !on; juke.onbox?.(); };
 const settle = ok => { const f = told; told = null; f?.(ok); };
 const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -20,12 +21,12 @@ const ICONS = { play: 'M7 4l13 8-13 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', ne
 const icon = (name, label, onclick) => { const p = svg('path', { d: ICONS[name] }), b = el('button', { type: 'button', onclick }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, p)); b.setAttribute('aria-label', label); b.turn = (n, l) => { p.setAttribute('d', ICONS[n]); b.setAttribute('aria-label', l); }; return b; };
 function furnish() {
   words = el('p'); const stop = el('button', { type: 'button', className: 'stop', textContent: 'Stop', onclick: () => juke.stop() }), size = el('button', { type: 'button', className: 'stop', textContent: 'Bigger' }); stop.setAttribute('aria-label', 'Stop the song');
-  size.onclick = () => { size.textContent = box.classList.toggle('big') ? 'Smaller' : 'Bigger'; };
+  size.onclick = () => { size.textContent = box.classList.toggle('big') ? 'Smaller' : 'Bigger'; juke.onbox?.(); };
   const pause = icon('pause', 'Pause', () => { try { player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo(); } catch { /* not ready */ } }), prev = icon('prev', 'Previous song', () => juke.prev?.()), next = icon('next', 'Next song', () => juke.next?.());
   const seek = el('input', { type: 'range', min: 0, max: 1000, step: 1, value: 0 }), at = el('span', { textContent: '0:00' }); seek.setAttribute('aria-label', 'Place in the song'); let held = false;
   seek.oninput = () => { held = true; seek.style.setProperty('--at', seek.value / 10 + '%'); }; seek.onchange = () => { held = false; try { player.seekTo(player.getDuration() * seek.value / 1000, true); } catch { /* not ready */ } };
-  ui = { pause, prev, next, tick() { try { const d = player.getDuration(), t = player.getCurrentTime(); if (!d) return; at.textContent = time(t); if (!held) { seek.value = t / d * 1000; seek.style.setProperty('--at', t / d * 100 + '%'); } } catch { /* not ready */ } } };
-  box = el('section', { id: 'juke', hidden: true }, el('div', { className: 'video' }, el('div', { id: 'tube' })), el('div', { className: 'deck' }, words, el('div', { className: 'keys' }, prev, pause, next, at), seek, el('div', { className: 'ends' }, size, stop))); box.setAttribute('aria-label', 'Song playing'); document.querySelector('.views').before(box);
+  ui = { pause, prev, next, tick() { try { const d = player.getDuration(), t = player.getCurrentTime(); if (!d) return; juke.ontick?.(t, d); at.textContent = time(t); if (!held) { seek.value = t / d * 1000; seek.style.setProperty('--at', t / d * 100 + '%'); } } catch { /* not ready */ } } };
+  box = el('section', { id: 'juke', hidden: true }, el('div', { className: 'tube' }, el('div', { id: 'tube' })), el('div', { className: 'deck' }, words, el('div', { className: 'keys' }, prev, pause, next, at), seek, el('div', { className: 'ends' }, size, stop))); box.setAttribute('aria-label', 'Song playing'); document.querySelector('.views').before(box);
 }
 async function ready() {
   if (!box) furnish(); await load();
@@ -38,7 +39,7 @@ async function ready() {
 /** The videos in a YouTube playlist, in order, or [] when it can't be read. */
 export async function readList(list) {
   try { await ready(); } catch { return []; }
-  box.hidden = false; const ids = await new Promise(r => { const late = setTimeout(() => r([]), 7000); cued = (v, tries = 0) => { if (!v.length && tries < 12 && tries >= 0) return setTimeout(() => cued?.(player.getPlaylist?.() ?? [], tries + 1), 250); clearTimeout(late); r(v); }; player.cuePlaylist({ list, listType: 'playlist' }); }); cued = null; return Array.isArray(ids) ? ids.filter(v => /^[\w-]{11}$/.test(v)) : [];
+  show(true); const ids = await new Promise(r => { const late = setTimeout(() => r([]), 7000); cued = (v, tries = 0) => { if (!v.length && tries < 12 && tries >= 0) return setTimeout(() => cued?.(player.getPlaylist?.() ?? [], tries + 1), 250); clearTimeout(late); r(v); }; player.cuePlaylist({ list, listType: 'playlist' }); }); cued = null; return Array.isArray(ids) ? ids.filter(v => /^[\w-]{11}$/.test(v)) : [];
 }
 /** What YouTube calls the video that is on. */
 export const onNow = () => { try { return player.getVideoData().title ?? ''; } catch { return ''; } };
@@ -47,13 +48,13 @@ export const onNow = () => { try { return player.getVideoData().title ?? ''; } c
 export async function playSong([video, title, year], artist, start = START) {
   const mine = now = { video }; settle(false); juke.onchange();
   try { await ready(); } catch { if (now === mine) hush(true); return false; } if (now !== mine) return false;
-  words.replaceChildren(el('b', { textContent: title }), ` ${artist}${year ? `, ${year}` : ''}`); box.hidden = false; ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; ui.pause.turn('pause', 'Pause'); clearInterval(ticking); ticking = setInterval(ui.tick, 500);
+  words.replaceChildren(el('b', { textContent: title }), ` ${artist}${year ? `, ${year}` : ''}`); show(true); ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; ui.pause.turn('pause', 'Pause'); clearInterval(ticking); ticking = setInterval(ui.tick, 500);
   const heard = new Promise(r => { told = r; }), late = setTimeout(() => { if (now === mine) settle(false); }, 7000);
   clearInterval(fading); player.setVolume(0); player.loadVideoById({ videoId: video, startSeconds: start }); const ok = await heard; clearTimeout(late); return ok && now === mine;
 }
 /** Fades out and puts the player away. */
 export function hush(quick = false) {
-  if (!now) { if (box && !fading) box.hidden = true; return; } now = null; settle(false); juke.onchange(); clearInterval(ticking); const end = () => { if (now) return; try { player?.stopVideo(); } catch { /* not ready */ } if (box) box.hidden = true; };
+  if (!now) { if (box && !fading) show(false); return; } now = null; settle(false); juke.onchange(); clearInterval(ticking); const end = () => { if (now) return; try { player?.stopVideo(); } catch { /* not ready */ } show(false); };
   if (quick || !player) { clearInterval(fading); end(); } else fade(0, 500, end);
 }
 export const singing = () => now !== null;

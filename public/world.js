@@ -228,7 +228,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     if (kind === 'cut' || calm) {
       camera.position.copy(g.target).addScaledVector(new THREE.Vector3(.35, .06, 1).normalize(), g.dist); controls.target.copy(g.target); fly = null; return;
     }
-    fly = { t: 0, time: kind === 'intro' ? 6.5 : kind === 'morph' ? 2.4 : 3.2, target: controls.target.clone(), dist: camera.position.distanceTo(controls.target), dir, goal: g, dip: kind === 'fly' ? .62 : 0, spin: kind === 'intro' ? 1.5 : kind === 'fly' ? .9 : .5, rise: kind === 'fly' ? .5 : 1 };
+    fly = { t: 0, time: kind === 'intro' ? 3.6 : kind === 'morph' ? 2.4 : 3.2, target: controls.target.clone(), dist: camera.position.distanceTo(controls.target), dir, goal: g, dip: kind === 'fly' ? .62 : 0, spin: kind === 'intro' ? 1.5 : kind === 'fly' ? .9 : .5, rise: kind === 'fly' ? .5 : 1 };
   }
   function intro() {
     if (calm) return;

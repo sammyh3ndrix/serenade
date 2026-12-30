@@ -65,3 +65,10 @@ test('album pages: addresses, editions and matching a track to its video', async
   const e = edition([cd(12, '2009'), cd(9, '1990'), cd(9, '1982'), { media: [] }]); assert.equal(e.date, '1982'); assert.deepEqual(tidyTracks(e)[0], { title: 'T0', secs: 61, by: ['A'] }); assert.equal(tidyTracks(e).length, 9); assert.equal(edition([]), null);
   assert.equal(listOf([{ relations: [{ url: { resource: 'https://music.youtube.com/playlist?list=OLAK5uy_l1U925dsiDi2DqlG' } }] }]), 'OLAK5uy_l1U925dsiDi2DqlG'); assert.equal(listOf([{}]), null);
 });
+test('a cover gives a palette, and tracks share the strand by length', async () => {
+  const { palette, shares, coverOf } = await import('../public/album.js'), fill = (...parts) => parts.flatMap(([n, c]) => Array.from({ length: n }, () => [...c, 255]).flat());
+  const blue = palette(fill([700, [20, 60, 200]], [200, [220, 40, 40]], [100, [250, 250, 250]])); assert.ok(blue.cool); assert.match(blue.colors[0], /^#[0-9a-f]{6}$/); assert.ok(parseInt(blue.colors[0].slice(5), 16) > 150); assert.ok(blue.colors.length >= 2 && blue.colors.length <= 3);
+  const face = palette(fill([800, [224, 172, 140]], [200, [150, 130, 200]])); assert.ok(parseInt(face.colors[0].slice(5), 16) > 150, 'a face does not drown out the rest');
+  for (const c of [[0, 0, 0], [128, 128, 128], [255, 255, 255]]) { const p = palette(fill([100, c])); assert.ok(p.colors.length && p.colors.every(x => /^#[0-9a-f]{6}$/.test(x))); assert.match(p.dark, /^#[0-9a-f]{6}$/); }
+  assert.deepEqual(shares([0, 0]), [1, 1]); const s = shares([20, 200, 1200, 0]); assert.equal(s[0], .72); assert.equal(s[2], 2.1); assert.equal(s[3], 1); assert.match(coverOf('8y-rZ3fdOTet3JBi4o5MNw'), /f32fab67-.*front-500$/);
+});

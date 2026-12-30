@@ -1,16 +1,18 @@
 // Draws a list of songs as a strand of DNA. Each song is a rung; the two backbones take on the colours of the genres they pass, so a playlist's drift can be seen.
-import { calm, el, hue } from './dom.js';
+import { calm, el, hue, small } from './dom.js';
 
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), rgb = (c, a = 1) => `rgba(${c.map(Math.round).join()},${a})`, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const TURN = .82, STEEL = [214, 224, 255], DARK = [16, 20, 48];
 
-/** box holds it. songs: [{ title, by, color, photo, mark, dim }], where mark is a word for the node when there is no photo and dim is for a song that can't be played, ties: [[from, to]]. onpick(n) when a song is clicked. */
+/** box holds it. songs: [{ title, by, color, photo, mark, dim }], where mark is a word for the node when there is no photo dim is for a song that can't be played, and long is how much of the strand it takes (1 is usual), ties: [[from, to]]. onpick(n) when a song is clicked. */
 export function createStrand(box, { onpick, onmove = () => {} }) {
   const canvas = el('canvas'), labels = el('ol', { className: 'rungs' }), ctx = canvas.getContext('2d'); canvas.setAttribute('aria-hidden', 'true'); box.append(canvas, labels);
-  let songs = [], ties = [], W = 0, H = 0, dpr = 1, tall = false, gap = 120, R = 100, at = 0, want = 0, now = -1, born = 0, beat = 0, raf = 0, last = 0, faces = new Map(), items = [], over = -1, live = true;
+  let songs = [], ties = [], W = 0, H = 0, dpr = 1, tall = false, gap = 120, R = 100, at = 0, want = 0, now = -1, born = 0, beat = 0, raf = 0, last = 0, faces = new Map(), items = [], over = -1, live = true, xs = [0], head = null, lit = 0;
+  /* Songs can take up more or less of the strand, so there are two scales: u counts songs, x is how far along that is. */
+  const X = u => { const n = songs.length; if (u <= 0) return u; if (u >= n) return xs[n] + u - n; const i = Math.floor(u); return xs[i] + (u - i) * (xs[i + 1] - xs[i]); }, Uat = x => { const n = songs.length; if (x <= 0) return x; if (x >= xs[n]) return n + x - xs[n]; let i = 0; while (xs[i + 1] <= x) i++; return i + (x - xs[i]) / (xs[i + 1] - xs[i]); };
   const colour = u => { const n = songs.length; if (!n) return STEEL; const k = Math.max(0, Math.min(n - 1, u)), i = Math.floor(k), j = Math.min(n - 1, i + 1), f = k - i; return mix(songs[i].rgb, songs[j].rgb, f * f * (3 - 2 * f)); };
   /** Where position u along the strand is on screen, on backbone s (0 or 1). */
-  const spot = (u, s) => { const a = u * TURN + at * .35 + s * Math.PI + 1.1, y = Math.sin(a) * R, z = Math.cos(a), d = 1 + z * .16, along = tall ? u * gap + gap * .8 : (u - at) * gap + W * .5; return tall ? [W * .5 + y * d, along, z, d] : [along, H * .5 + y * d, z, d]; };
+  const spot = (u, s) => { const x = X(u), a = x * TURN + at * .35 + s * Math.PI + 1.1, y = Math.sin(a) * R, z = Math.cos(a), d = 1 + z * .16, along = tall ? x * gap + gap * .8 : (x - at) * gap + W * .5; return tall ? [W * .5 + y * d, along, z, d] : [along, H * .5 + y * d, z, d]; };
   function face(song) {
     if (!song.photo) return null; let f = faces.get(song.photo); if (f) return f.ready ? f.art : null;
     f = { ready: false, art: null }; faces.set(song.photo, f); const img = new Image(); img.referrerPolicy = 'no-referrer';
@@ -25,17 +27,17 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
     for (const [x, y] of edge.reverse()) ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
   }
   function backbone(front) {
-    const from = tall ? -.8 : at - W * .5 / gap - .4, to = tall ? songs.length : at + W * .5 / gap + .4, lo = Math.max(from, -.75), hi = Math.min(to, -.75 + (songs.length + .5) * Math.min(1, born)), step = 7 / gap;
+    const from = tall ? -.8 : at - W * .5 / gap - .4, to = tall ? xs[songs.length] : at + W * .5 / gap + .4, lo = Math.max(from, -.75), hi = Math.min(to, -.75 + (xs[songs.length] + .5) * Math.min(1, born)), step = 7 / gap;
     for (const s of [0, 1]) {
       let run = []; const flush = () => {
         if (run.length > 2) {
-          const size = p => (5.5 + 6.5 * p[5]) * (tall ? .85 : 1) * (1 + beat * .22 * Math.max(0, 1 - Math.abs(p[4] - now))), end = p => Math.max(0, Math.min(1, (p[4] + .75) / .6, (hi - p[4]) / .4));
+          const size = p => (5.5 + 6.5 * p[5]) * (tall ? .85 : 1) * (1 + beat * .22 * Math.max(0, 1 - Math.abs(p[4] - now))), end = p => Math.max(0, Math.min(1, (p[6] + .75) / .6, (hi - p[6]) / .4)) * (head === null ? 1 : p[6] < lit ? 1 : 1 - .56 * Math.min(1, (p[6] - lit) * 5));
           if (front) { ctx.globalCompositeOperation = 'lighter'; for (const k of [4.6, 2.9]) ribbon(run, p => size(p) * k * p[5], p => rgb(colour(p[4]), .07 * end(p) * p[5])); ctx.globalCompositeOperation = 'source-over'; }
           ribbon(run, size, p => rgb(mix(DARK, colour(p[4]), .2 + .34 * p[5]), end(p))); ribbon(run, p => size(p) * .62, p => rgb(mix(DARK, colour(p[4]), .4 + .6 * p[5]), end(p)), .12); ribbon(run, p => size(p) * .17, p => rgb(mix(colour(p[4]), STEEL, .8), end(p) * (.12 + .8 * p[5])), 1.5);
         }
         run = [];
       };
-      for (let u = lo; u <= hi; u += step) { const p = spot(u, s); p.push(u, (p[2] + 1) / 2); if ((p[2] > 0) === front) run.push(p); else { if (run.length) run.push(p); flush(); } } flush();
+      for (let x = lo; x <= hi; x += step) { const u = Uat(x), p = spot(u, s); p.push(u, (p[2] + 1) / 2, x); if ((p[2] > 0) === front) run.push(p); else { if (run.length) run.push(p); flush(); } } flush();
     }
   }
   function draw() {
@@ -58,18 +60,22 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
       const rail = tall ? null : item.up ? H / 2 - R * 1.17 - 44 : H / 2 + R * 1.17 + 44; if (!tall) { const y0 = p[1] + (item.up ? -r - 3 : r + 3), y1 = rail + (item.up ? 5 : -5); if ((y1 - y0) * (item.up ? -1 : 1) > 6) { ctx.strokeStyle = rgb(s.rgb, .5); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p[0], y0); ctx.lineTo(p[0], y1); ctx.stroke(); } }
       item.li.style.transform = tall ? `translate(${item.up ? W / 2 + R * 1.17 + 28 : 0}px, ${(p[1] - 20).toFixed(1)}px)` : `translate(${(p[0] - gap / 2 + 4).toFixed(1)}px, ${rail.toFixed(1)}px)${item.up ? ' translateY(-100%)' : ''}`;
     }
+    // How far the music has got: a light on both backbones with the rung between them glowing.
+    if (head !== null) { const u = Uat(lit), a = spot(u, 0), b = spot(u, 1); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,.75)'); ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      for (const p of [a, b]) { const r = 26 + 9 * beat, c = colour(u), q = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.16, rgb(mix(c, STEEL, .6), .85)); q.addColorStop(1, rgb(c, 0)); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
     const near = new Set(seen.map(r => r.n)); items.forEach((it, n) => { it.li.hidden = !near.has(n); it.li.classList.toggle('on', n === now); });
   }
-  function side() { if (!tall) items.forEach((it, n) => { const s = Math.sin(n * TURN + at * .35 + 1.1), up = -s; /* the far end from the middle leads, and only changes its mind when it's clear */ if (it.up === undefined || Math.abs(up) > .35) it.up = n % 2 === 0; }); }
+  function side() { if (!tall) items.forEach((it, n) => { const s = Math.sin(X(n) * TURN + at * .35 + 1.1), up = -s; /* the far end from the middle leads, and only changes its mind when it's clear */ if (it.up === undefined || Math.abs(up) > .35) it.up = n % 2 === 0; }); }
   function frame(ms) {
     raf = 0; if (!live) return; const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; let busy = false;
     if (born < 1) { born = calm ? 1 : Math.min(1, born + dt / 1.5); busy = true; } const d = want - at; if (Math.abs(d) > .001) { at += d * (calm ? 1 : 1 - Math.exp(-dt * 5)); busy = true; } else at = want;
+    if (head !== null && Math.abs(head - lit) > .001) { lit += (head - lit) * (calm ? 1 : 1 - Math.exp(-dt * 2.4)); busy = true; }
     if (now >= 0 && !calm) { beat = .5 + .5 * Math.sin(ms / 260); busy = true; } else beat = 0;
     side(); draw(); onmove(at); if (busy) wake();
   }
-  const wake = () => { if (!raf && live) raf = requestAnimationFrame(frame); }, clamp = v => tall ? 0 : Math.max(0, Math.min(Math.max(0, songs.length - 1), v));
-  function size() { tall = box.clientWidth < 760; box.style.height = tall ? `${songs.length * 78 + 50}px` : ''; W = box.clientWidth; H = box.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); gap = tall ? 78 : 128; R = tall ? 46 : Math.min(118, H * .2); box.classList.toggle('tall', tall); for (const it of items) { it.li.style.width = tall ? `${W / 2 - R * 1.17 - 28}px` : `${gap - 8}px`; it.up = undefined; it.li.classList.toggle('left', false); } items.forEach((it, n) => { it.up = n % 2 === (tall ? 1 : 0); it.li.classList.toggle('left', tall && !it.up); }); wake(); }
-  const watch = new ResizeObserver(size); watch.observe(box);
+  const wake = () => { if (!raf && live) raf = requestAnimationFrame(frame); }, low = () => W / gap / 2 - .75, high = () => Math.max(low(), xs[songs.length] - W / gap / 2 + .35), clamp = v => tall ? 0 : Math.max(low(), Math.min(high(), v));
+  function size() { tall = small.matches || box.clientWidth < 480; box.style.height = tall ? `${xs[songs.length] * 78 + 50}px` : ''; W = box.clientWidth; H = box.clientHeight; dpr = Math.min(2, devicePixelRatio || 1); canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); gap = tall ? 78 : 128; R = tall ? 46 : Math.min(118, H * .2); box.classList.toggle('tall', tall); for (const it of items) { it.li.style.width = tall ? `${W / 2 - R * 1.17 - 28}px` : `${gap - 8}px`; it.up = undefined; it.li.classList.toggle('left', false); } items.forEach((it, n) => { it.up = n % 2 === (tall ? 1 : 0); it.li.classList.toggle('left', tall && !it.up); }); want = clamp(want); wake(); }
+  const watch = new ResizeObserver(() => requestAnimationFrame(size)); watch.observe(box);
 
   /* Drag, wheel and arrow keys move along the strand. On a phone it stands up and is as tall as it needs to be, so the page scrolls it. */
   let held = null; const hit = e => { const b = canvas.getBoundingClientRect(), x = e.clientX - b.x, y = e.clientY - b.y; return items.findIndex(it => !it.li.hidden && Math.hypot(it.x - x, it.y - y) < it.r + 6); };
@@ -80,12 +86,14 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
 
   return {
     show(list, bonds, { grow = true, keep = false } = {}) {
-      songs = list.map(s => ({ ...s, rgb: hex(s.color) })); ties = bonds; if (grow) born = 0; if (!keep) at = want = tall ? 0 : Math.min((songs.length - 1) / 2, Math.max(0, W / gap / 2 - .9)); else want = clamp(want); over = -1;
-      items = songs.map((s, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: s.title }), el('span', { textContent: s.by })); b.onclick = () => onpick(n); b.onfocus = () => { if (b.matches(':focus-visible')) { want = clamp(n); wake(); } }; b.onpointerenter = () => { over = n; wake(); }; b.onpointerleave = () => { over = -1; wake(); }; return { li: hue(el('li', { className: s.dim ? 'dim' : '' }, b), s.color), x: 0, y: 0, r: 0 }; });
-      labels.replaceChildren(...items.map(i => i.li)); size();
+      songs = list.map(s => ({ ...s, rgb: hex(s.color) })); ties = bonds; xs = [0]; for (const s of songs) xs.push(xs.at(-1) + (s.long ?? 1)); head = null; if (grow) born = 0; if (!keep) at = want = 0; else want = clamp(want); over = -1;
+      items = songs.map((s, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: s.title }), el('span', { textContent: s.by })); b.onclick = () => onpick(n); b.onfocus = () => { if (b.matches(':focus-visible')) { want = clamp(X(n)); wake(); } }; b.onpointerenter = () => { over = n; wake(); }; b.onpointerleave = () => { over = -1; wake(); }; return { li: hue(el('li', { className: s.dim ? 'dim' : '' }, b), s.color), x: 0, y: 0, r: 0 }; });
+      labels.replaceChildren(...items.map(i => i.li)); size(); if (!keep) at = want;
     },
     /** The song being played, or -1. The strand turns to bring it to the middle. */
-    play(n) { now = n; if (n >= 0) want = clamp(n); if (tall && n >= 0) items[n]?.li.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); wake(); }, slide(by) { want = clamp(want + by * Math.max(2, Math.floor(W / gap) - 2)); wake(); }, ends: () => [want <= .01, want >= songs.length - 1.01],
+    play(n) { now = n; if (n >= 0) { want = clamp(X(n)); if (head !== null) head = X(n); } else head = null; if (tall && n >= 0) items[n]?.li.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' }); wake(); }, slide(by) { want = clamp(want + by * Math.max(2, Math.floor(W / gap) - 2)); wake(); }, ends: () => [want <= low() + .01, want >= high() - .01],
+    /** The song being played has got this far, 0 to 1. */
+    reach(n, k) { const x = X(n) + (X(n + 1) - X(n)) * Math.max(0, Math.min(1, k)); if (head === null) lit = x; head = x; wake(); },
     live(on) { live = on; if (on) { size(); wake(); } }, at: () => at,
   };
 }
@@ -102,3 +110,10 @@ export function spin(color, by, light = 0) {
   const h = ((d ? (top === r ? (g - b) / d : top === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0) + by + 360) % 360, L = Math.max(.46, Math.min(.76, l + light)), c = (1 - Math.abs(2 * L - 1)) * s;
   return '#' + [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (L - c / 2 * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join('');
 }
+/** The same color, stronger: for light, where a printed color would look like mud. Greys stay grey. */
+export function vivid(color, sat = .72, low = .55, top = .7) {
+  const c = hex(color), hi = Math.max(...c), lo = Math.min(...c), l = (hi + lo) / 510, s = hi === lo ? 0 : (hi - lo) / 255 / (1 - Math.abs(2 * l - 1)); if (s < .12) return blend(color, '#e6ecff', .35);
+  const L = Math.max(low, Math.min(top, l)), k = Math.max(s, sat) * (1 - Math.abs(2 * L - 1)) * 255 / (hi - lo), mid = (hi + lo) / 2; return '#' + c.map(v => Math.round(Math.max(0, Math.min(255, L * 255 + (v - mid) * k))).toString(16).padStart(2, '0')).join('');
+}
+/** Part of the way from one color to another. */
+export const blend = (a, b, k) => '#' + mix(hex(a), hex(b), k).map(v => Math.round(v).toString(16).padStart(2, '0')).join('');

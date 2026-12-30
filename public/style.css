@@ -157,9 +157,9 @@ ul.key { display: grid; gap: 13px; font-weight: 500; } ul.key li { display: grid
 .seek { position: relative; margin-top: 10px; } .seek + .seek { margin-top: 16px; } .seek input { width: 100%; padding: 6px 0 9px; border-bottom: 1px solid #dfe7ff55; border-radius: 0; } .seek input:focus { outline: 0; border-color: var(--ember); } .seek input::placeholder { color: var(--haze); opacity: 1; } .seek .results { background: #12163a; z-index: 3; left: 0; right: 0; max-height: 270px; }
 
 /* opening: the name of the place, then the place */
-header, #notes, .views, .switch, #dock, #tags, .title { transition: opacity 1.4s ease; }
+header, #notes, .views, .switch, #dock, #tags, .title { transition: opacity .6s ease; }
 .opening header, .opening #notes, .opening .views, .opening .switch, .opening #dock, .opening #tags, .opening .title { opacity: 0; }
-body::before { content: ''; position: fixed; inset: 0; background: #030406; opacity: 0; pointer-events: none; z-index: 4; transition: opacity 1.8s ease; } .opening::before { opacity: .9; }
+body::before { content: ''; position: fixed; inset: 0; background: #030406; opacity: 0; pointer-events: none; z-index: 4; transition: opacity .7s ease; } .opening::before { opacity: .9; }
 #wait { position: fixed; inset: 0; margin: auto; width: 84px; opacity: 0; z-index: 6; pointer-events: none; animation: wait 1.8s 1s ease-in-out infinite alternate; } @keyframes wait { to { opacity: .8; } }
 #splash { position: fixed; left: 50%; top: 50%; width: min(94vw, 1180px); aspect-ratio: 1028 / 300; translate: -50% -50%; pointer-events: none; z-index: 6; }
 
@@ -244,7 +244,7 @@ ul.key .k-age::before { height: 5px; border-radius: 3px; background: linear-grad
 .home #juke:not([hidden]) { display: block; position: fixed; z-index: 5; inset: 88px 30px auto auto; width: 264px; padding: 12px; background: #0a0d22f2; border-radius: 3px 18px 3px 18px; }
 @media (max-width: 760px) {
   .home #home { position: relative; min-height: 100svh; padding: 86px 0 200px; overflow: visible; } #home > * { padding-inline: 18px; } :is(.home, .making) .views { position: fixed; top: auto; bottom: 12px; right: 18px; z-index: 6; } .strand { height: auto; } .turn { display: none; }
-  .rows > div { grid-template-columns: 1fr; padding: 12px 0; } .rows p a { padding: 6px 0; } .rows p { gap: 0 18px; } .home #juke:not([hidden]) { inset: auto 12px 62px 12px; width: auto; display: grid; grid-template-columns: 200px 1fr; gap: 12px; } :is(.home, .making) header { z-index: 5; }
+  .rows > div { grid-template-columns: 1fr; padding: 12px 0; } .rows p a { padding: 6px 0; } .rows p { gap: 0 18px; } .home #juke:not([hidden]) { inset: auto 12px 62px 12px; width: auto; display: grid; grid-template-columns: 200px 1fr; gap: 12px; } #juke .deck { min-width: 0; } #juke .keys button { width: 34px; padding: 8px; } :is(.home, .making) header { z-index: 5; }
 }
 
 /* discography and legends */
@@ -276,6 +276,22 @@ ul.key .k-age::before { height: 5px; border-radius: 3px; background: linear-grad
 /* an album */
 .rungs .dim { opacity: .55; } .rungs .dim:hover { opacity: 1; } #home .lead a { color: #fff; font-weight: 600; text-underline-offset: 4px; } #home .lead button { text-decoration: underline; text-underline-offset: 4px; color: #fff; }
 #home [hidden] { display: none; } #home.album .pickers { display: none; }
-.years ol { position: relative; display: flex; gap: 0; list-style: none; padding: 20px 0 14px; margin-top: -20px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #dfe7ff44 transparent; } .years li { flex: 0 0 150px; border-top: 2px solid color-mix(in srgb, var(--c) 55%, transparent); } .years a { position: relative; display: grid; gap: 3px; padding: 16px 18px 6px 0; text-decoration: none; } .years a::before { content: ''; position: absolute; left: 0; top: -7px; width: 12px; height: 12px; border-radius: 50%; background: #05060f; border: 2px solid var(--c); } .years time { color: var(--haze); font-size: 13.5px; } .years b { font-weight: 600; line-height: 1.3; } .years a:is(:hover, [aria-current]) b { color: #fff; } .years a:is(:hover, [aria-current])::before { background: var(--c); } .years a[aria-current]::before { box-shadow: 0 0 16px 3px var(--c); }
+.years ol { position: relative; display: flex; gap: 0; list-style: none; padding: 20px 0 14px; margin-top: -20px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #dfe7ff44 transparent; } .years li { flex: 0 0 150px; border-top: 2px solid color-mix(in srgb, var(--c) 55%, transparent); } .years li a { position: relative; display: grid; gap: 3px; padding: 16px 18px 6px 0; text-decoration: none; } .years li a::before { content: ''; position: absolute; left: 0; top: -7px; z-index: 1; width: 12px; height: 12px; border-radius: 50%; background: #05060f; border: 2px solid var(--c); } .years time { color: var(--haze); font-size: 13.5px; } .years b { font-weight: 600; line-height: 1.3; } .years li a:is(:hover, [aria-current]) b { color: #fff; } .years li a:is(:hover, [aria-current])::before { background: var(--c); } .years li a[aria-current]::before { box-shadow: 0 0 16px 3px var(--c); }
 :is(.home, .sky) #juke.big:not([hidden]) { position: fixed; z-index: 8; display: block; inset: 50% auto auto 50%; translate: -50% -50%; width: min(880px, 100vw - 24px, (100svh - 220px) * 16 / 9); min-width: 224px; padding: 14px; background: #0a0d22fa; border-radius: 3px 22px 3px 22px; } #juke.big iframe { width: 100%; height: auto; min-height: 200px; aspect-ratio: 16 / 9; }
-@media (min-width: 1100px) { .home:has(#juke:not([hidden], .big)) #home .stage { margin-right: 300px; } }
+@media (min-width: 1100px) { .home:has(#juke:not([hidden], .big)) #home:not(.album) .stage { margin-right: 300px; } }
+
+/* an album's own world */
+.aura { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s ease; pointer-events: none; } .aura.on { opacity: 1; } #home > .aura { padding: 0; }
+#home.album :is(.sleeve, .side > .under), #home.album > :not(.aura) { position: relative; z-index: 1; } .home:has(#home.album) header { background: linear-gradient(#05060fcc, transparent); }
+#home.album h1 { text-wrap: balance; text-shadow: 0 2px 30px #05060f99; } #home.album h1.long { font-size: clamp(30px, 3.3vw, 50px); } #home.album :is(.lead, .parts-line, .haze, .rungs span, .years time) { color: #ccd5f5; } #home.album .rungs :is(b, span) { text-shadow: 0 0 6px #05060f, 0 0 16px #05060f; } #home.album .rungs li.on span { color: #fff; }
+.sleeve { aspect-ratio: 1; background: #ffffff0a; box-shadow: 0 24px 80px -10px color-mix(in srgb, var(--glow, #000) 62%, transparent), 0 8px 30px #000a; } .sleeve img { display: block; width: 100%; height: 100%; object-fit: cover; animation: arrive .7s ease; } @keyframes arrive { from { opacity: 0; filter: brightness(1.8) blur(8px); } } .sleeve.bare { display: grid; place-items: center; background: #05060f66; }
+.years img { width: 120px; height: 120px; object-fit: cover; margin-bottom: 5px; background: #ffffff10; transition: filter .25s; } .years li a:not(:hover, [aria-current]) img { filter: brightness(.72); } .years > p { margin-top: 18px; font-size: 13px; }
+@media (min-width: 761px) {
+  #home.album { padding-top: 112px; } .home #home.album { display: grid; grid-template-columns: clamp(230px, 27vw, 390px) minmax(0, 1fr); grid-template-rows: auto auto minmax(66px, 1fr) auto; column-gap: clamp(24px, 3.4vw, 54px); padding-inline: 44px; align-content: start; } #home.album > * { padding-inline: 0; }
+  #home.album .side { grid-area: 1 / 1 / 4 / 2; } #home.album .intro { grid-area: 1 / 2; } #home.album .stage { grid-area: 2 / 2; margin-right: -44px; } #home.album .card { grid-area: 3 / 2; align-self: start; margin-top: 6px; } #home.album .years { grid-area: 4 / 1 / 5 / 3; min-width: 0; }
+  #home.album .strand { height: clamp(400px, 52vh, 560px); } .side .under { margin-top: 20px; min-height: 172px; align-content: start; } .docked .side .under { visibility: hidden; }
+  .home.docked #juke:not([hidden], .big) { inset: var(--y) auto auto var(--x); width: var(--w); padding: 0; background: none; border-radius: 0; } .docked #juke:not(.big) iframe { width: 100%; height: var(--w); border-radius: 0; } .docked #juke p { text-shadow: 0 0 8px #05060f; color: #ccd5f5; }
+}
+@media (max-width: 760px) { .home #home.album { display: flex; flex-direction: column; } #home.album .side { display: contents; } .sleeve { width: min(74vw, 330px); margin: 8px 18px 22px; order: 1; } #home.album .intro { order: 2; } .side .under { order: 3; margin: 18px 0 8px; padding-inline: 18px; } #home.album .stage { order: 4; } #home.album .card { order: 5; } #home.album .years { order: 6; } }
+
+#home.album .years li { --c: var(--glow) !important; } #home.album .years ol { padding-left: 8px; margin-left: -8px; } #home.album .years h2 { margin-top: 30px; } #home.album .mutate { border-color: var(--glow); }

@@ -9,9 +9,10 @@ import { LETTERS, ORB } from './letters.js';
  *   clear  see-through background
  *   born   forge it from nothing: the eclipse lights, white heat runs out along the letters, then the steel cools
  *   at     start the forging this many seconds in
+ *   rate   how many times faster than real time to forge
  * Returns { done, stop }: `done` resolves once it has cooled, `stop` frees the graphics memory.
  */
-export function forge(canvas, { only = false, still = false, clear = false, born = false, at = 0 } = {}) {
+export function forge(canvas, { only = false, still = false, clear = false, born = false, at = 0, rate = 1 } = {}) {
 const gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: clear, preserveDrawingBuffer: true });
 gl.setPixelRatio(Math.min(2, devicePixelRatio)); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(16, 1, 10, 9000), SX = -86, SY = -50, K = 1.62;
@@ -108,11 +109,11 @@ const disc = new THREE.Mesh(new THREE.CircleGeometry(39, 96), new THREE.MeshBasi
 const back = new THREE.PointLight('#fff1dc', 26000, 0, 2); back.position.set(SX + 40, SY + 40, 26); scene.add(back);
 if (!only) { const ball = new THREE.Mesh(new THREE.SphereGeometry(9.5, 48, 32), steel); ball.position.set(ORB[0], ORB[1], 6); scene.add(ball); }
 
-const look = { x: 0, y: 0 }, BORN = 3.6; let age = at, last = 0, on = true, finish; const done = new Promise(r => { finish = r; });
+const look = { x: 0, y: 0 }, BORN = 3.6; let age = at, last = 0, drawn = 0, on = true, finish; const done = new Promise(r => { finish = r; });
 function frame(now) {
   if (!on) return;
   // Count time in small steps, so a slow first frame can't skip the forging.
-  const dt = last ? Math.min(.05, (now - last) / 1000) : 0; last = now; age += dt;
+  const dt = last ? Math.min(drawn++ < 3 ? .03 : .12, (now - last) / 1000) : 0; last = now; age += dt * (born && age < BORN ? rate : 1);
   const w = canvas.clientWidth, h = canvas.clientHeight, [x0, x1] = only ? [SX - 135, SX + 135] : [-238, 790], W = x1 - x0, H = only ? 270 : 300, cx = (x0 + x1) / 2, cy = SY; if (canvas.width !== Math.round(w * gl.getPixelRatio()) || canvas.height !== Math.round(h * gl.getPixelRatio())) gl.setSize(w, h, false); camera.aspect = w / h;
   const half = Math.tan(camera.fov * Math.PI / 360), z = Math.max(H / 2 / half, W / 2 / half / camera.aspect), idle = still || born ? 0 : age, k = Math.min(1, age / BORN), sweep = born ? (1 - k) ** 2 : 0;
   camera.position.set(cx + look.x * z * .16 - z * .03, cy + look.y * z * .12 - z * .05, z); camera.lookAt(cx, cy, 0); camera.updateProjectionMatrix();

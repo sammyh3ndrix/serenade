@@ -504,18 +504,18 @@ function listen() {
   small.addEventListener('change', pads); pads();
 }
 
-/** The steel logo forges itself over the scene, then flies to its place in the corner. Any press skips ahead. */
+/** The steel logo forges itself over the scene, then flies to its place in the corner: about two seconds the first time, one after that. Any press skips ahead. */
 async function opening(begin) {
   const body = document.body, splash = el('canvas', { id: 'splash' }); splash.setAttribute('aria-hidden', 'true');
-  let steel, skip; const skipped = new Promise(r => { skip = r; });
+  let steel, skip; const been = store.get('been') === 'yes'; store.set('been', 'yes'); const skipped = new Promise(r => { skip = r; });
   try {
     body.append(splash); body.classList.add('forging');
-    steel = forge(splash, { clear: true, born: true });
+    steel = forge(splash, { clear: true, born: true, rate: been ? 6 : 2.7 });
     for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, skip, { once: true });
-    await Promise.race([steel.done, skipped]); begin();
+    await Promise.race([steel.done, skipped, new Promise(r => setTimeout(r, been ? 1200 : 2200))]); begin();
     const to = document.querySelector('.mark img').getBoundingClientRect(), at = splash.getBoundingClientRect(), k = to.width / at.width;
     const land = small.matches ? { opacity: 0 } : { transform: `translate(${to.x + to.width / 2 - at.x - at.width / 2}px, ${to.y + to.height / 2 - at.y - at.height / 2}px) scale(${k})` };
-    await splash.animate([{ transform: 'none', filter: 'brightness(1)' }, { ...land, filter: 'brightness(1.5)' }], { duration: small.matches ? 700 : 1200, easing: 'cubic-bezier(.7,0,.15,1)', fill: 'forwards' }).finished;
+    await splash.animate([{ transform: 'none', filter: 'brightness(1)' }, { ...land, filter: 'brightness(1.5)' }], { duration: been ? 420 : 600, easing: 'cubic-bezier(.7,0,.15,1)', fill: 'forwards' }).finished;
   } catch (err) { console.error(err); begin(); }
   for (const kind of ['pointerdown', 'keydown']) removeEventListener(kind, skip);
   body.classList.remove('forging'); splash.remove(); steel?.stop();
