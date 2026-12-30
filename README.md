@@ -25,7 +25,13 @@ The helix places relatives in date order, one strand per family of ancestors; it
 
 The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). `public/places.js` gives each genre its own sky, seeded from its name, and the optional scene behind the **Worlds** switch. Detail drops automatically when frames run slow, and animation is off for people who ask for reduced motion.
 
-**Splice** (`public/splice.js`) joins two genres into a new one: drag one onto another, or use the Genome Builder. The result lives in its link and, if saved, in the browser's local storage. The genre map itself never changes.
+**Splice** (`public/splice.js`) joins two to four genres into a new one: drag one onto another, or use the Genome Builder. Sliders set how much of each goes into the beat. The result lives in its link and, if saved, in the browser's local storage. The genre map itself never changes.
+
+**The home page** (`#home`) grows a strand of songs from the artists and genres someone picks. `public/dna.js` decides what goes in it, using only recorded influences and shared genres: roots, favorites, then something new. `public/strand.js` draws any list of songs as a helix, one rung a song. Playlists are ordered lists of video ids, kept in the link and in local storage.
+
+**The beat maker** (`public/maker.js`, `public/beatbook.js`) opens any genre's beat as a grid. The whole beat is in its address, and it can be saved as a WAV file.
+
+**The search** also takes a feeling, such as "rainy late night drive". `public/vibes.js` matches it against a hand-written word book and the genres' own descriptions, all in the browser.
 
 **The artist galaxy** loads the first time it is opened. `public/sky.js` is the data side with no drawing in it: 14 regions of ten clumps each, how the galaxy filled up year by year, each star's place, the way between two artists, and `bloodline`, the line back through the people who influenced an artist, each older than the last. `public/galaxy.js` draws it, `public/deepspace.js` draws everything around it, and `public/starmap.js` is the panel, names and clicks. It shares the genre map's renderer, so only one of the two is ever drawn.
 
@@ -45,7 +51,9 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 `public/videos.js` maps genres to one YouTube video each, played through YouTube's embedded player. Nothing is loaded from YouTube until a song is played. `python tools/check_videos.py` confirms every video still exists and allows embedding.
 
-`public/sounds/` holds the recordings, one file per instrument, with `public/data/sounds.json` saying where each sound starts. The acoustic ones are cut from CC0 libraries: [VCSL](https://github.com/sgossner/VCSL), [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) and Karoryfer's [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), [Swagbass](https://github.com/sfzinstruments/karoryfer.swagbass) and [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars). The drum machines are made in code. To rebuild: `python tools/fetch_samples.py` (about 480 MB, resumable), then `python tools/make_samples.py`.
+`public/data/releases/` holds the artists' discographies from [MusicBrainz](https://musicbrainz.org) (CC0), split over 256 files so a page loads only one. `tools/fetch_discographies.py` collects them, best known artists first, and can be stopped and resumed.
+
+`public/sounds/` holds the recordings, one file per instrument, with `public/data/sounds.json` saying where each sound starts. The acoustic ones are cut from CC0 and public domain libraries (every one is listed in `tools/fetch_samples.py`), including: [VCSL](https://github.com/sgossner/VCSL), [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums) and Karoryfer's [Meatbass](https://github.com/sfzinstruments/karoryfer.meatbass), [Swagbass](https://github.com/sfzinstruments/karoryfer.swagbass) and [Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars). The drum machines are made in code. To rebuild: `python tools/fetch_samples.py` (about 960 MB, resumable), then `python tools/make_samples.py`.
 
 `tools/fixes.txt` holds corrections to the source data (merged duplicates, missing genres and links), applied on every build.
 

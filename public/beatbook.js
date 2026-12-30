@@ -15,7 +15,9 @@ for (const list of [KIT, BAND]) for (const [k, v] of Object.entries(list)) if (!
 /** A copy that is safe to change, with every part as long as the longest. */
 export function copyOf(groove) {
   const total = Math.min(LONGEST, lengthOf(groove));
-  return { source: groove.source?.id ?? groove.id, name: '', bpm: groove.bpm, per: groove.per, swing: !!groove.swing, parts: groove.parts.slice(0, MOST_PARTS).map(p => ({ label: p.label, voice: p.voice, shift: p.shift ?? 0, chord: p.chord ?? '', args: p.args ?? [], loud: 5, steps: Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]).join('').replace(/^_+/, m => '.'.repeat(m.length)) })) };
+  // Splices and solo instruments aren't in the book, so those count as built on the style that brought the drums.
+  const source = [groove.source?.id, groove.id, groove.drummer, ...(groove.from ?? [])].find(i => GROOVES.has(i)) ?? 'folk';
+  return { source, name: '', bpm: groove.bpm, per: groove.per, swing: !!groove.swing, parts: groove.parts.slice(0, MOST_PARTS).map(p => ({ label: p.label, voice: p.voice, shift: p.shift ?? 0, chord: p.chord ?? '', args: p.args ?? [], loud: 5, steps: Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]).join('').replace(/^_+/, m => '.'.repeat(m.length)) })) };
 }
 
 /* #beat=salsa&bpm=180&per=4&swing=1&name=Late%20night&parts=Kick,kick,0,,,5,x...x...~...  Everything in the beat is in its address. */

@@ -410,7 +410,7 @@ function show(id) {
   if (small.matches && before) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 }
 const open = id => { location.hash = graph.nodes[id].slug; };
-function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); $('q').placeholder = 'Find a genre or vibe'; pressed(); }
+function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); $('q').placeholder = small.matches ? 'Genre or vibe' : 'Find a genre or vibe'; pressed(); }
 /** The galaxy's code and data are only fetched the first time it is opened, then kept. */
 async function enterSky(where) {
   if (!inSky) stopBeat(); made = twin = null; inSky = true; document.body.classList.add('sky'); $('q').placeholder = 'Find an artist'; pressed(); setHover(null);
@@ -496,8 +496,8 @@ function listen() {
   $('pair').onsubmit = e => { e.preventDefault(); if ($('go').disabled) return; const [a, b, ...rest] = slots; $('builder').close(); splice(a, b, { rest: rest.filter(s => s !== null) }); };
   // Every stop remembers what it was reached from, so Back can say where it goes, even after a reload.
   addEventListener('hashchange', e => {
-    const name = document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
-    if (!history.state?.from) history.replaceState({ from: name + (was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route();
+    const old = new URL(e.oldURL).hash.slice(1), page = readHome(old) ? (old.startsWith('playlist') ? 'your playlist' : 'home') : old.startsWith('beat=') ? 'your beat' : '', name = page || document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
+    if (!history.state?.from) history.replaceState({ from: name + (page || was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route();
   });
   $('back').onclick = () => history.back(); trail(); addEventListener('resize', () => { if (view) block(); });
   const pads = () => { world.setPad(small.matches ? { right: 0, top: 50, bottom: 10 } : { right: 330, top: 60, bottom: 30 }); if (view) world.reframe(); };

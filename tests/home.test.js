@@ -4,9 +4,10 @@ import test from 'node:test';
 import { LONGEST, copyOf, loopOf, readBeat, setNote, writeBeat } from '../public/beatbook.js';
 import { PARTS, bonds, grow, readHome, songBook, writeHome } from '../public/dna.js';
 import { buildGraph } from '../public/graph.js';
-import { GROOVES } from '../public/grooves.js';
+import { GROOVES, grooveFor } from '../public/grooves.js';
 import { buildSky, legacy } from '../public/sky.js';
-import { mixBeat, readSplice, writeSplice } from '../public/splice.js';
+import { mutate } from '../public/mutate.js';
+import { beatFor, mixBeat, readSplice, writeSplice } from '../public/splice.js';
 import { byVibe, vibeSlugs } from '../public/vibes.js';
 
 globalThis.matchMedia ??= () => ({ matches: false }); // releases.js draws too, and asks for this on load
@@ -28,6 +29,11 @@ test('home links survive a round trip and junk is refused', () => {
 });
 test('every beat on the site can be opened, linked and played in the maker', () => {
   for (const g of GROOVES.values()) { const b = copyOf(g), link = writeBeat(b), again = readBeat(link); assert.ok(again, g.id); assert.equal(writeBeat(again), link, g.id); const loop = loopOf(again); assert.equal(loop.tracks.length, b.parts.length); assert.equal(loop.bar * loop.song[0].bars, b.parts[0].steps.length); }
+});
+test('splices, mutations and borrowed beats open in the maker too', () => {
+  const opens = (g, what) => { const link = writeBeat(copyOf(g)), b = readBeat(link); assert.ok(b, what); assert.equal(writeBeat(b), link, what); loopOf(b); };
+  for (let i = 0; i < graph.nodes.length; i += 9) opens(grooveFor(graph, i).groove, graph.nodes[i].slug);
+  const all = [...GROOVES.keys()].filter(k => graph.bySlug.has(k)); for (let i = 0; i < 300; i++) { const [a, b, c] = [i * 7, i * 7 + 31, i * 7 + 73].map(k => id(all[k % all.length])), { groove } = beatFor(graph, { a, b, ...(i % 2 && { rest: [c] }) }); opens(groove, `${a} ${b} ${c}`); opens(mutate(groove, i + 1), `mutated ${a} ${b} ${c}`); }
 });
 test('the maker refuses links that are not beats', () => {
   const good = writeBeat(copyOf(GROOVES.get('trap'))); assert.ok(readBeat(good));

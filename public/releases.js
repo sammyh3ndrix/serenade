@@ -9,7 +9,7 @@ export const shard = id => (parseInt(id.slice(1), 10) % 256).toString(16).padSta
 /** [[title, year, shelf, [[name, id or 0], ...], 1 if they guest on it], ...], newest first, or [] when nothing is known. */
 export async function getReleases(id) {
   if (!/^Q\d+$/.test(id)) return []; const f = shard(id);
-  if (!files.has(f)) files.set(f, fetch(`data/releases/${f}.json`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status} for ${r.url}`); return r.json(); }).catch(err => { files.delete(f); throw err; }));
+  if (!files.has(f)) files.set(f, fetch(`data/releases/${f}.json${new URL(import.meta.url).search}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status} for ${r.url}`); return r.json(); }).catch(err => { files.delete(f); throw err; }));
   return (await files.get(f))[id] ?? [];
 }
 /** Sorted onto shelves: [{ name, list }], only those with something on them. What they guest on has a shelf of its own. */

@@ -194,7 +194,7 @@ ul.key .k-age::before { height: 5px; border-radius: 3px; background: linear-grad
 
 @media (max-width: 760px) {
   :root { --notes: 0px; }
-  #genome { padding: 6px 2px; } #genome svg { display: block; width: 15px; height: 34px; } #genome span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #builder { padding: 26px 22px 24px; } .slots { grid-template-columns: 1fr; gap: 14px; } .slots svg { display: none; }
+  #genome { padding: 6px 13px; margin: 0 -13px 0 -10px; } #random { white-space: nowrap; } #genome svg { display: block; width: 15px; height: 34px; } #genome span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #builder { padding: 26px 22px 24px; } .slots { grid-template-columns: 1fr; gap: 14px; } .slots svg { display: none; }
   header { padding: 16px 18px; gap: 16px; } .find { width: auto; flex: 0 1 128px; } .mark { margin: -10px auto -10px -8px; } .mark img { width: 50px; aspect-ratio: 1; }
   body { overflow: auto; } #splash { top: 36svh; }
   header, #map, #tags { position: absolute; } #map, #tags { height: 72svh; bottom: auto; }
@@ -212,7 +212,7 @@ ul.key .k-age::before { height: 5px; border-radius: 3px; background: linear-grad
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } #splash { display: none; } }
 
-#genome svg { display: none; fill: none; stroke: currentColor; stroke-width: 5; } #genome .rungs { stroke: var(--ember); stroke-width: 4; }
+@media (min-width: 761px) { #genome svg { display: none; } } #genome svg { fill: none; stroke: currentColor; stroke-width: 5; } #genome .rungs { stroke: var(--ember); stroke-width: 4; }
 .slots .find[hidden] { display: none; } .slots .last { grid-column: 3; } @media (max-width: 760px) { .slots .last { grid-column: 1; } }
 .mixer { display: grid; gap: 12px; } .mixer label { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; gap: 14px; align-items: center; font-weight: 600; } .mixer input { width: 100%; height: 28px; margin: 0; appearance: none; background: none; cursor: grab; }
 .mixer input::-webkit-slider-runnable-track { height: 3px; background: linear-gradient(to right, var(--c) var(--at), #dfe7ff33 0); } .mixer input::-moz-range-track { height: 3px; background: linear-gradient(to right, var(--c) var(--at), #dfe7ff33 0); } .mixer input::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 3px var(--c); } .mixer input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 14px 3px var(--c); }
@@ -223,7 +223,7 @@ ul.key .k-age::before { height: 5px; border-radius: 3px; background: linear-grad
 :is(.home, .making) .views { right: 30px; bottom: 14px; padding: 4px 14px; background: #05060fd9; border-radius: 3px 16px 3px 16px; } @media (min-width: 1160px) { :is(.home, .making) .views { inset: 30px auto auto 330px; background: none; z-index: 5; } }
 #home > * { padding-inline: 44px; } #home .stage { padding: 0; position: relative; }
 #home .intro { max-width: 980px; } #home h1 { font-size: clamp(38px, 5vw, 76px); } #home .lead { max-width: 58ch; margin-top: 14px; color: var(--haze); font-size: 16.5px; }
-.pickers { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; margin-top: 20px; } .pickers .find { width: min(330px, 100%); } #love, #listname { width: 100%; padding: 8px 0 10px; font-size: 18px; border-bottom: 1px solid #dfe7ff66; border-radius: 0; } #love:focus, #listname:focus { outline: 0; border-color: var(--ember); } :is(#love, #listname)::placeholder { color: var(--haze); opacity: 1; } #listname { max-width: 330px; margin-top: 14px; font-size: 15px; } #listname[hidden] { display: none; }
+.pickers { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; margin-top: 20px; } .pickers .find { flex: none; width: min(330px, 100%); } #love, #listname { width: 100%; padding: 8px 0 10px; font-size: 18px; border-bottom: 1px solid #dfe7ff66; border-radius: 0; } #love:focus, #listname:focus { outline: 0; border-color: var(--ember); } :is(#love, #listname)::placeholder { color: var(--haze); opacity: 1; } #listname { max-width: 330px; margin-top: 14px; font-size: 15px; } #listname[hidden] { display: none; }
 #home .results { z-index: 4; background: #0d1130; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px 18px; } .chips li { display: flex; align-items: center; font-weight: 600; border-bottom: 2px solid var(--c); } .chips button { padding: 5px 4px 5px 9px; color: var(--haze); font-size: 18px; line-height: 1; } .chips button:hover { color: #fff; }
 .strand { position: relative; height: clamp(430px, 58vh, 620px); overflow: hidden; cursor: grab; touch-action: pan-y; user-select: none; } .strand:not(.tall) { mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent); } .strand:active { cursor: grabbing; } .strand.over { cursor: pointer; } .strand canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
