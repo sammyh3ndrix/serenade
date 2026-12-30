@@ -290,7 +290,7 @@ export async function createStarmap({ canvas, world, graph }) {
     if (s.up.length && s.down.length) out.push(el('nav', { className: 'modes' }, ...[[false, 'Where they come from'], [true, 'Who they shaped']].map(([on, text]) => { const a = link(artistLink(s.id) + (on ? '+shaped' : ''), text); if (on === !!shaped) a.setAttribute('aria-current', 'page'); return a; })));
     if (pic) out.push(hue(el('div', { className: 'portrait' }, pic), color(s)), el('p', { className: 'credit' }, 'Photo: ', el('a', { href: page, target: '_blank', rel: 'noopener', textContent: by }), `, ${licence}, shown in black and white`));
     if (sky.legends.includes(i)) out.push(crown(i));
-    const mine = el('div', { className: 'songs' }), records = el('div'); out.push(mine); const gone = () => current?.artist !== s.id, start = (song, n = -1) => { endRide(); stage.playing(n < 0 ? null : n); playSong(song, s.name, 0).then(ok => { if (!ok && !gone()) stage.playing(null); }); };
+    const mine = el('div', { className: 'songs' }), records = el('div'); out.push(mine, records); const gone = () => current?.artist !== s.id, start = (song, n = -1) => { endRide(); stage.playing(n < 0 ? null : n); playSong(song, s.name, 0).then(ok => { if (!ok && !gone()) stage.playing(null); }); };
     getSongs().then(() => {
       const list = songs[s.id] ?? []; if (gone() || !mine.isConnected) return; orbiting = { list, start }; stage.orbit(i, list.length);
       if (list.length) mine.append(h2('Songs'), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => start(song, n); b.onpointerenter = () => stage.overSong(n); b.onpointerleave = () => stage.overSong(null); return b; }));
@@ -317,7 +317,7 @@ export async function createStarmap({ canvas, world, graph }) {
       label([{ star: i, main: true }, ...near.map(j => ({ star: j }))]); stage.light([i, ...near], []); stage.close([stage.point(i), ...near.map(stage.point)], 9, cut);
     }
     if (s.down.length || s.up.length) out.push(h2(`Connect ${s.name} to`), seek('Another artist', j => { if (j !== i) location.hash = pathLink(s.id, stars[j].id); }));
-    out.push(records); if (s.genres.length) out.push(h2('Makes'), genres(s.genres.slice(0, 12).map(g => g[0])));
+    if (s.genres.length) out.push(h2('Makes'), genres(s.genres.slice(0, 12).map(g => g[0])));
     out.push(el('p', { style: 'margin-top:34px' }, el('a', { href: youtube(s.name + ' music'), target: '_blank', rel: 'noopener', textContent: `Find more by ${s.name} on YouTube` })), credits()); panel(...out);
   }
   function path(a, b, cut) {

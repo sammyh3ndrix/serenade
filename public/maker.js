@@ -40,7 +40,7 @@ export function createMaker() {
   function draw() {
     colors = colorsOf(beat); const total = beat.parts[0].steps.length; grid.style.setProperty('--n', total); lit = -1; grid.classList.toggle('long', total > 32);
     rows = beat.parts.map((p, i) => {
-      const cells = Array.from({ length: total }, (_, n) => el('i', { className: n % beat.per === 0 ? 'on-beat' : '' })), line = el('div', { className: 'line', tabIndex: 0 }, ...cells), title = el('button', { type: 'button', className: 'part', onclick: () => { picked = i; draw(); } }, p.label);
+      const cells = Array.from({ length: total }, (_, n) => el('i', { className: n % beat.per === 0 ? 'on-beat' : '' })), line = el('div', { className: 'notesrow', tabIndex: 0 }, ...cells), title = el('button', { type: 'button', className: 'part', onclick: () => { picked = i; draw(); } }, p.label);
       line.setAttribute('role', 'group'); line.setAttribute('aria-label', `${p.label}, ${total} steps. Arrow keys move, space changes a step.`); if (i === picked) title.setAttribute('aria-current', 'true'); brush(line, cells, i); return { row: hue(el('div', { className: 'track-row' + (i === picked ? ' picked' : '') + (isPitched(p.voice) ? ' tuned' : '') }, title, line), colors[i]), cells };
     });
     grid.replaceChildren(...rows.map(r => r.row), el('div', { className: 'strain left' }, ...(beat.parts.length < MOST_PARTS ? [adder()] : []), total * 2 <= LONGEST ? b('Make it twice as long', () => edit(() => beat.parts.forEach(p => { p.steps += p.steps; }), true)) : '', total >= beat.per * 4 && total % 2 === 0 ? b('Cut it in half', () => edit(() => beat.parts.forEach(p => { p.steps = p.steps.slice(0, total / 2); }), true)) : '')); bench(); paintRows();
