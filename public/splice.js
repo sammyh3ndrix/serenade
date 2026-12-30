@@ -4,27 +4,29 @@ import { grooveFor } from './grooves.js';
 import { settle } from './mutate.js';
 
 /* ---------- addresses ---------- */
-// #splice=trap+shoegaze&beat=123&swap=1&name=My%20genre. Everything needed to hear and see it again is in the link.
+// #splice=trap+shoegaze&beat=123&swap=1&name=My%20genre, or up to four genres with how much of each: #splice=trap+salsa+jazz&mix=50.30.20. Everything needed to hear and see it again is in the link.
 const LONGEST = 40;
 export const tidy = name => [...String(name ?? '').replace(/[\p{C}\s]+/gu, ' ').trim()].slice(0, LONGEST).join('').trim();
 export function readSplice(graph, hash) {
-  const said = /^splice=([a-z0-9-]+)\+([a-z0-9-]+)((?:&.*)?)$/.exec(hash); if (!said) return null;
-  const a = graph.bySlug.get(said[1]), b = graph.bySlug.get(said[2]); if (a === undefined || b === undefined || a === b) return null;
-  const more = new URLSearchParams(said[3]), beat = Number(more.get('beat'));
-  return { a, b, beat: Number.isInteger(beat) && beat > 0 && beat < 2 ** 32 ? beat : 0, swap: more.get('swap') === '1', name: tidy(more.get('name')) };
+  const said = /^splice=([a-z0-9-]+(?:\+[a-z0-9-]+){1,3})((?:&.*)?)$/.exec(hash); if (!said) return null;
+  const all = said[1].split('+').map(s => graph.bySlug.get(s)), [a, b, ...rest] = all; if (all.includes(undefined) || new Set(all).size < all.length) return null;
+  const more = new URLSearchParams(said[2]), beat = Number(more.get('beat')), mix = (more.get('mix') ?? '').split('.').map(Number), fair = mix.length === all.length && mix.every(n => Number.isInteger(n) && n >= 0 && n <= 100) && mix.some(n => n > 0);
+  return { a, b, beat: Number.isInteger(beat) && beat > 0 && beat < 2 ** 32 ? beat : 0, swap: more.get('swap') === '1', name: tidy(more.get('name')), ...(rest.length && { rest }), ...(fair && { mix }) };
 }
-export function writeSplice(graph, { a, b, beat, swap, name }) {
-  return `splice=${graph.nodes[a].slug}+${graph.nodes[b].slug}` + (beat ? `&beat=${beat}` : '') + (swap ? '&swap=1' : '') + (name ? `&name=${encodeURIComponent(name)}` : '');
+/** Every genre in a splice, two to four of them. */
+export const genresIn = s => [s.a, s.b, ...(s.rest ?? [])];
+export function writeSplice(graph, { a, b, rest, mix, beat, swap, name }) {
+  return 'splice=' + genresIn({ a, b, rest }).map(i => graph.nodes[i].slug).join('+') + (mix ? `&mix=${mix.join('.')}` : '') + (beat ? `&beat=${beat}` : '') + (swap ? '&swap=1' : '') + (name ? `&name=${encodeURIComponent(name)}` : '');
 }
 
 /* ---------- the genre ---------- */
-export const plainName = (graph, a, b) => `${graph.nodes[a].name} × ${graph.nodes[b].name}`;
+export const plainName = (graph, ...ids) => ids.map(i => graph.nodes[i].name).join(' × ');
 /** Adds the made-up genre to the end of the list. Its parents never learn about it, so the real map stays as it was. */
-export function born(graph, { a, b, name }) {
-  const { nodes } = graph, known = nodes.find(n => n.made && n.made.a === a && n.made.b === b);
-  const node = known ?? { i: nodes.length, slug: writeSplice(graph, { a, b }), when: '', order: 9999, family: nodes[a].family, place: '', links: 2, wikidata: '', musicbrainz: '', aka: [], parents: [{ to: a, type: 2 }, { to: b, type: 2 }], kids: [], made: { a, b } };
+export function born(graph, { a, b, rest, name }) {
+  const { nodes } = graph, all = genresIn({ a, b, rest }), known = nodes.find(n => n.made && n.made.all.join() === all.join());
+  const node = known ?? { i: nodes.length, slug: writeSplice(graph, { a, b, rest }), when: '', order: 9999, family: nodes[a].family, place: '', links: all.length, wikidata: '', musicbrainz: '', aka: [], parents: all.map(to => ({ to, type: 2 })), kids: [], made: { a, b, all } };
   if (!known) nodes.push(node);
-  node.name = name || plainName(graph, a, b); node.desc = name ? plainName(graph, a, b) : '';
+  node.name = name || plainName(graph, ...all); node.desc = name ? plainName(graph, ...all) : '';
   return node;
 }
 
@@ -52,13 +54,13 @@ function reach(graph, start) {
   }
   return sum;
 }
-/** Real genres that sit between the two, nearest first. */
-export function nearest(graph, a, b, most = 8) {
-  const A = reach(graph, a), B = reach(graph, b), out = [];
+/** Real genres that sit between these, nearest first. */
+export function nearest(graph, ids, most = 8) {
+  const from = ids.map(i => reach(graph, i)), out = [];
   for (const n of graph.nodes) {
     // Every road leads to the biggest genres, so being big counts against a match.
-    if (n.i === a || n.i === b || n.made || !A[n.i] || !B[n.i]) continue;
-    out.push([Math.sqrt(A[n.i] * B[n.i]) / (n.parents.length + n.kids.length + 4) ** .6, n.i]);
+    if (ids.includes(n.i) || n.made || from.some(r => !r[n.i])) continue;
+    out.push([from.reduce((m, r) => m * r[n.i], 1) ** (1 / ids.length) / (n.parents.length + n.kids.length + 4) ** .6, n.i]);
   }
   return out.sort((x, y) => y[0] - x[0]).slice(0, most).map(x => x[1]);
 }
@@ -106,6 +108,11 @@ export function spliceBeat(beat, song) {
     if (low && line >= 0) lead[line] = { ...lead[line], label: low.label, voice: low.voice, args: low.args, shift: (lead[line].shift ?? 0) + lowest(lead[line].voice) - lowest(low.voice) };
     parts = [...back, ...(low && line < 0 ? [low] : []), ...lead];
   }
+  const bpm = Math.round(Math.sqrt(beat.bpm * song.bpm));
+  return { id: 'splice', name: 'Splice', bpm, per, swing: hits.length ? beat.swing : song.swing, parts: join(parts, per), kind, turned, from: [beat.id, song.id], drummer: hits.length ? beat.drummer ?? beat.id : song.id };
+}
+/** Parts from different places made into one loop: no two names alike, one length for all, and no notes that rub. */
+function join(parts, per) {
   parts = parts.slice(0, 8);
   const seen = new Map(); parts = parts.map(p => { const k = p.label.toLowerCase(), n = (seen.get(k) ?? 0) + 1; seen.set(k, n); return n > 1 ? { ...p, label: `${p.label} ${n}` } : p; });
   // Long enough for every part to come around, up to four bars of four.
@@ -113,11 +120,25 @@ export function spliceBeat(beat, song) {
   parts = parts.map(p => ({ ...p, steps: Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]).join('').replace(/^_+/, m => '.'.repeat(m.length)) }));
   const tuned = parts.filter(p => isPitched(p.voice));
   if (tuned.length > 1) parts = settle(parts, parts.map(p => (p.shift ?? 0) + (lowest(p.voice) ?? 0)), parts.map(p => !!p.chord));
-  return { id: 'splice', name: 'Splice', bpm: Math.round(Math.sqrt(beat.bpm * song.bpm)), per, swing: hits.length ? beat.swing : song.swing, parts, kind, turned, from: [beat.id, song.id], drummer: hits.length ? beat.drummer ?? beat.id : song.id };
+  return parts;
+}
+/** Up to four styles in one beat. list: [{ groove, w }], where w says how much of each. The heaviest brings the drums and bass; tunes are shared out by weight, and anyone left over adds a drum of their own. */
+export function mixBeat(list) {
+  const on = list.filter(x => x.w > 0).sort((x, y) => y.w - x.w), all = on.reduce((n, x) => n + x.w, 0); if (on.length === 1) return { ...on[0].groove, from: [on[0].groove.id], kind: 'one', shares: [on[0]] };
+  const lead = on.find(x => drums(x.groove).length) ?? on[0], fit = on.map(x => { let g = x.groove; if (g.bpm / lead.groove.bpm > 1.45) g = { ...g, bpm: g.bpm / 2 }; else if (lead.groove.bpm / g.bpm > 1.45) g = doubled(g); return { ...x, g, tunes: tunes(g).map(p => regrid(p, g.per, lead.groove.per)), hits: drums(g).map(p => regrid(p, g.per, lead.groove.per)) }; });
+  const home = fit.find(x => x.groove === lead.groove), low = [home, ...fit].map(x => x.tunes.find(p => LOWS.test(p.voice))).find(Boolean), kit = home.hits.slice(0, 4), room = 8 - kit.length - (low ? 1 : 0) - Math.min(1, on.length - 1), songs = fit.map(x => ({ x, left: x.tunes.filter(p => !LOWS.test(p.voice)), got: 0 })), picked = [];
+  // One tune at a time to whoever is furthest behind their share.
+  for (let n = 0; n < Math.min(4, room); n++) { const next = songs.filter(s => s.left.length).sort((s, t) => (t.x.w / all) * (n + 1) - t.got - ((s.x.w / all) * (n + 1) - s.got))[0]; if (!next) break; picked.push(next.left.shift()); next.got++; }
+  const extra = fit.filter(x => x !== home && x.w / all >= .15).map(x => x.hits.find(p => !/^(kick|snare|crack|clap|hat|tick)$/.test(p.voice) && !kit.some(q => q.voice === p.voice))).filter(Boolean);
+  return { id: 'splice', name: 'Splice', bpm: Math.round(Math.exp(fit.reduce((n, x) => n + Math.log(x.g.bpm) * x.w / all, 0))), per: lead.groove.per, swing: lead.groove.swing, parts: join([...kit, ...extra.slice(0, 2), ...(low ? [low] : []), ...picked], lead.groove.per), kind: 'mix', from: fit.map(x => x.groove.id), drummer: lead.groove.drummer ?? lead.groove.id, shares: songs.filter(s => s.got).map(s => list.find(y => y.groove === s.x.groove)), lead: list.find(y => y.groove === lead.groove) };
 }
 
 /** The spliced beat with who gave what, in the genres' own names. */
-export function beatFor(graph, { a, b, swap }) {
+export function beatFor(graph, { a, b, rest, mix, swap }) {
+  if (rest?.length || mix) {
+    const all = genresIn({ a, b, rest }), groove = mixBeat(all.map((i, k) => ({ groove: grooveFor(graph, i).groove, w: mix?.[k] ?? 50, i }))), names = l => [...new Set(l.map(x => graph.nodes[x.i].name))];
+    groove.credit = groove.kind === 'one' ? `All ${names(groove.shares)[0]}` : `Drums from ${names([groove.lead])[0]}` + (groove.shares.length ? `, melody from ${names(groove.shares).join(', ').replace(/, ([^,]*)$/, ' and $1')}` : ''); return { groove, own: true };
+  }
   // Hip-hop and electronic styles live in their drums, so they bring them unless told otherwise.
   const name = i => graph.nodes[i].name, weight = i => ({ r: 2, e: 2, p: 1 })[graph.nodes[i].family] ?? 0, first = (weight(b) > weight(a)) !== !!swap ? b : a, other = first === a ? b : a;
   const A = grooveFor(graph, a), B = grooveFor(graph, b), groove = spliceBeat(grooveFor(graph, first).groove, grooveFor(graph, other).groove), [drum, song] = groove.turned ? [other, first] : [first, other];

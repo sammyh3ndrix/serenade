@@ -1,11 +1,13 @@
 // The artist galaxy's screen: the panel, the names among the stars, and what a click does. Loaded the first time the galaxy is opened.
 import { $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
 import { arrange, shown as performed } from './arrange.js';
+import { getPeople, getSky, getSongs as loadSongs } from './atlas.js';
 import { CRACK, THUMP, hits, lengthOf } from './band.js';
 import { grooveFor } from './grooves.js';
 import { hush, juke, playSong, singing } from './jukebox.js';
-import { artistLink, bloodline, buildSky, chart, descent, fromYear, findStars, formation, history, pathLink, route, shared, spread } from './sky.js';
+import { artistLink, bloodline, chart, descent, fromYear, findStars, formation, history, legacy, pathLink, route, shared, spread } from './sky.js';
 import { createGalaxy } from './galaxy.js';
+import { discography, getReleases } from './releases.js';
 import { fadeBeat, playBeat, stopBeat } from './studio.js';
 
 const DOWN = '#ff7a52', UP = '#8fb4ff', FAINT = { down: '#7a2f1c', up: '#2c3f78' };
@@ -13,14 +15,14 @@ const DOWN = '#ff7a52', UP = '#8fb4ff', FAINT = { down: '#7a2f1c', up: '#2c3f78'
 const ANTHEM = { 'Hip-hop': 'boom-bap', 'R&B, soul and funk': 'funk', 'Jazz and blues': 'swing', 'Reggae and Caribbean': 'reggae', Rock: 'rock-music', Metal: 'heavy-metal-music', Punk: 'punk', Electronic: 'house', Pop: 'pop-music', 'Country and folk': 'country', 'Classical and stage': 'classical-music', Latin: 'salsa', African: 'afrobeats', 'Asian and Middle Eastern': 'arabic-music' };
 const json = r => { if (!r.ok) throw new Error(`HTTP ${r.status} for ${r.url}`); return r.json(); };
 
-export async function createStarmap({ canvas, world, graph, people }) {
+export async function createStarmap({ canvas, world, graph }) {
   // Setting up is split into short pieces, so a slow phone can still answer a touch in between.
   const breathe = () => new Promise(r => setTimeout(r));
-  const [data, map, photos] = await Promise.all([people ?? fetch('data/artists.json').then(json), fetch('data/galaxy.json').then(json), fetch('data/photos.json').then(json).catch(() => ({}))]);
+  const [sky, data, photos] = await Promise.all([getSky(graph), getPeople(), fetch('data/photos.json').then(json).catch(() => ({}))]);
   // Most photos stay on Wikimedia's servers. Their list is long, so the wide view doesn't wait for it.
   const WIKI = 'https://upload.wikimedia.org/wikipedia/commons/', more = fetch('data/more_photos.json').then(json).then(list => { for (const [id, [by, licence, place, w, h]] of Object.entries(list)) photos[id] ??= [by, licence, 'https://commons.wikimedia.org/wiki/File:' + place.slice(5), w, h, place]; }).catch(err => console.error(err));
   if (location.hash !== '#galaxy') await more;
-  const genreOf = slug => graph.nodes[graph.bySlug.get(slug)], sky = buildSky(data, map, slug => genreOf(slug)?.family ?? 'w'), { stars } = sky; await breathe();
+  const genreOf = slug => graph.nodes[graph.bySlug.get(slug)], { stars } = sky; await breathe();
   const color = s => sky.regions[s.region].color, tone = n => sky.regions[sky.genres[n].region].color, when = s => s.born ? `born ${s.born}` : s.from ? `since ${s.from}` : '', years = s => s.born && s.ended ? `${s.born} to ${s.ended}` : s.born ? `Born ${s.born}` : s.from ? `Since ${s.from}` : '';
   let tags = [], count = 0, current = null, hover = null; const tip = el('span', { className: 'tip' });
 
@@ -72,7 +74,7 @@ export async function createStarmap({ canvas, world, graph, people }) {
   /* Each stretch of years is heard through a real song that came out then. */
   let songs = null, charted = [], asked = null, nextSong = 0, closing = 0, pinned = null; const recent = new Set();
   const hearing = () => store.get('sky-sound') !== 'off';
-  const getSongs = () => asked ??= fetch('data/songs.json').then(json).then(s => { songs = s; charted = chart(sky, s); }).catch(err => { console.error(err); asked = null; songs ??= {}; });
+  const getSongs = () => asked ??= loadSongs().then(s => { songs = s; charted = chart(sky, s); }).catch(err => { console.error(err); asked = null; songs ??= {}; });
   /** Names one star for as long as its song plays. */
   function pin(i) { pinned = i; if (i !== null && !tags.some(t => t.key === i)) { const [t, n] = nameTag({ star: i, extra: true, pic: true }, true); tags.unshift(t); named.unshift(n); $('tags').append(t.a); measure(t); stage.name(named); } }
   async function eraSong(tries = 3) {
@@ -125,7 +127,7 @@ export async function createStarmap({ canvas, world, graph, people }) {
     heard();
   };
   // Stop on the player ends a single song. Mid-ride or in time travel another would follow, so there it turns the sound off.
-  juke.onchange = heard; juke.stop = () => trip || running ? loud.click() : hush(); heard();
+  juke.onchange = () => { heard(); if (!singing()) stage.playing(null); }; juke.stop = () => trip || running ? loud.click() : hush(); heard();
   // Browsers keep a page silent until someone touches it, and the beat stops when the tab is hidden.
   const wake = () => { if (wanted && !playing && current) begin(); };
   addEventListener('pointerup', () => setTimeout(wake, 60)); addEventListener('keyup', () => setTimeout(wake, 60)); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
@@ -273,6 +275,13 @@ export async function createStarmap({ canvas, world, graph, people }) {
     panel(el('p', {}, link('#region=' + home.key, home.name)), el('p', { style: 'margin-top:14px' }, el('a', { className: 'open', href: '#' + g.slug, textContent: `Open ${node.name} in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}` })), pics.length ? el('div', { className: 'faces', style: 'margin-top:22px' }, ...pics.map(i => el('a', { href: artistLink(stars[i].id) }, face(stars[i], {}, true), stars[i].name))) : null, ...(rest.length ? [h2(pics.length ? 'Also here' : 'Artists'), names(rest)] : []), credits());
     label([{ genre: n, main: true }, ...list.map(i => ({ star: i }))]); stage.light(list, []); stage.close([g.at, ...list.slice(0, 16).map(stage.point)], 9, cut); tune(g.slug, g.region); stage.enter(g.region);
   }
+  /** What sets a legend apart: how many artists trace back to them, decade by decade. */
+  function crown(i) {
+    const { all, decades } = legacy(sky, i), most = Math.max(1, ...decades.map(d => d[1])), first = decades[0]?.[0] ?? 0, last = decades.at(-1)?.[0] ?? 0, by = new Map(decades), cols = []; for (let d = first; d <= last; d += 10) cols.push([d, by.get(d) ?? 0]);
+    const chart_ = hue(el('ol', { className: 'reach' }, ...cols.map(([d, n]) => { const li = el('li', {}, el('i'), el('span', { textContent: `${String(d).slice(2)}s` })); li.style.setProperty('--n', Math.sqrt(n / most).toFixed(3)); li.title = `${n} came up in the ${d}s`; return li; })), color(stars[i]));
+    return el('section', { className: 'legend' }, el('p', { className: 'sign' }, el('b', { textContent: all.toLocaleString('en') }), ' artists here trace back to them, directly or through someone else.'), ...(cols.length > 1 ? [chart_] : []));
+  }
+  let orbiting = null; // the songs circling whoever is on screen
   function artist(i, cut, shaped) {
     const s = stars[i], pic = face(s, { loading: 'eager', width: photos[s.id]?.[3], height: photos[s.id]?.[4], alt: s.name }, true), line = bloodline(sky, i); if (!line.length) shaped = s.down.length > 0;
     const near = s.down.length + s.up.length ? [] : [...sky.genres[s.genres[0]?.[0]]?.members.keys() ?? []].filter(j => j !== i).slice(0, 12);
@@ -280,7 +289,13 @@ export async function createStarmap({ canvas, world, graph, people }) {
     const [by, licence, page] = photos[s.id] ?? [], out = [];
     if (s.up.length && s.down.length) out.push(el('nav', { className: 'modes' }, ...[[false, 'Where they come from'], [true, 'Who they shaped']].map(([on, text]) => { const a = link(artistLink(s.id) + (on ? '+shaped' : ''), text); if (on === !!shaped) a.setAttribute('aria-current', 'page'); return a; })));
     if (pic) out.push(hue(el('div', { className: 'portrait' }, pic), color(s)), el('p', { className: 'credit' }, 'Photo: ', el('a', { href: page, target: '_blank', rel: 'noopener', textContent: by }), `, ${licence}, shown in black and white`));
-    const mine = el('div', { className: 'songs' }); out.push(mine); getSongs().then(() => { const list = songs[s.id]; if (list?.length && mine.isConnected) mine.append(h2('Songs'), ...list.map(song => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => { endRide(); playSong(song, s.name, 0); }; return b; })); });
+    if (sky.legends.includes(i)) out.push(crown(i));
+    const mine = el('div', { className: 'songs' }), records = el('div'); out.push(mine); const gone = () => current?.artist !== s.id, start = (song, n = -1) => { endRide(); stage.playing(n < 0 ? null : n); playSong(song, s.name, 0).then(ok => { if (!ok && !gone()) stage.playing(null); }); };
+    getSongs().then(() => {
+      const list = songs[s.id] ?? []; if (gone() || !mine.isConnected) return; orbiting = { list, start }; stage.orbit(i, list.length);
+      if (list.length) mine.append(h2('Songs'), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => start(song, n); b.onpointerenter = () => stage.overSong(n); b.onpointerleave = () => stage.overSong(null); return b; }));
+      getReleases(s.id).then(rows => { if (gone() || !records.isConnected || !rows.length) return; records.append(h2('Discography'), discography(rows, { songs: list, play: song => start(song, list.indexOf(song)), more: (title, by) => youtube(`${by ?? s.name} ${title}`), known: id => sky.byId.has(id) }), el('p', { className: 'haze credits' }, 'From ', link('https://musicbrainz.org', 'MusicBrainz'), '.')); }).catch(err => console.error(err));
+    });
     let bolts = [], spots = null;
     if (shaped) {
       const down = spread(sky, i, 'down', 2, 72); out.push(h2(`${s.name} influenced`, DOWN), ...ties(s.down, 'to'));
@@ -302,7 +317,7 @@ export async function createStarmap({ canvas, world, graph, people }) {
       label([{ star: i, main: true }, ...near.map(j => ({ star: j }))]); stage.light([i, ...near], []); stage.close([stage.point(i), ...near.map(stage.point)], 9, cut);
     }
     if (s.down.length || s.up.length) out.push(h2(`Connect ${s.name} to`), seek('Another artist', j => { if (j !== i) location.hash = pathLink(s.id, stars[j].id); }));
-    if (s.genres.length) out.push(h2('Makes'), genres(s.genres.slice(0, 12).map(g => g[0])));
+    out.push(records); if (s.genres.length) out.push(h2('Makes'), genres(s.genres.slice(0, 12).map(g => g[0])));
     out.push(el('p', { style: 'margin-top:34px' }, el('a', { href: youtube(s.name + ' music'), target: '_blank', rel: 'noopener', textContent: `Find more by ${s.name} on YouTube` })), credits()); panel(...out);
   }
   function path(a, b, cut) {
@@ -325,7 +340,7 @@ export async function createStarmap({ canvas, world, graph, people }) {
 
   let shown = false;
   function show(where) {
-    endRide(false); current = where; stage.point_out(null); stage.enter(null); $('out').hidden = history.state?.from === 'Artist galaxy' || !(where.region || where.genre || where.artist || where.path); if (where.artist || where.path || where.genre) clock(false); hush(); if (where.artist || where.path) tune(null); stage.spin(true); const cut = !shown; shown = true; hover = null; stage.setHover(null);
+    endRide(false); orbiting = null; stage.orbit(null); current = where; stage.point_out(null); stage.enter(null); $('out').hidden = history.state?.from === 'Artist galaxy' || !(where.region || where.genre || where.artist || where.path); if (where.artist || where.path || where.genre) clock(false); hush(); if (where.artist || where.path) tune(null); stage.spin(true); const cut = !shown; shown = true; hover = null; stage.setHover(null);
     const star = id => sky.byId.get(id);
     // A genre no artist is listed under stands in for the closest one above it that has some.
     for (let n = graph.bySlug.get(where.genre), tries = 0; where.genre && !sky.bySlug.has(where.genre) && n !== undefined && tries < 12; tries++) { n = graph.nodes[n].parents[0]?.to; where.genre = graph.nodes[n]?.slug; }
@@ -343,10 +358,10 @@ export async function createStarmap({ canvas, world, graph, people }) {
   canvas.addEventListener('pointermove', e => {
     if (!current || e.buttons || waiting || e.pointerType === 'touch') return;
     // Looking through every star once per frame is plenty.
-    waiting = true; requestAnimationFrame(() => { waiting = false; if (!current) return; const i = at(e); if (i === hover) return; hover = i; stage.setHover(i); tip.textContent = i === null ? '' : stars[i].name; canvas.classList.toggle('over', i !== null); });
+    waiting = true; requestAnimationFrame(() => { waiting = false; if (!current) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; stage.overSong(n); if (n !== null) { stage.setHover(null); hover = -1 - n; tip.textContent = orbiting.list[n][1]; canvas.classList.add('over'); return; } const i = at(e); if (i === hover) return; hover = i; stage.setHover(i); tip.textContent = i === null ? '' : stars[i].name; canvas.classList.toggle('over', i !== null); });
   });
-  canvas.addEventListener('pointerleave', () => { hover = null; stage.setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!current || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const i = at(e); if (i !== null) go(i); });
+  canvas.addEventListener('pointerleave', () => { stage.overSong(null); hover = null; stage.setHover(null); });
+  canvas.addEventListener('pointerup', e => { if (!current || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); const i = at(e); if (i !== null) go(i); });
 
   /** The genre to open when leaving for the helix or tree: the one on screen, or the one that says most about who is. */
   function nearest(slug) {

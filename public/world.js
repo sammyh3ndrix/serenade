@@ -132,6 +132,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
 
   /* state */
   let nodes = new Map(), links = [], view = null, morph = 1, morphGoal = 1, age = 9, focusNode = null, hover = null;
+  let resting = false; // while something covers the whole map
   let fly = null, span = { helix: [0, 0], tree: [0, 0] }, live = 0, music = { on: false, bass: 0, tone: 0, at: .5 }, pad = { right: 0, left: 0, top: 0, bottom: 0 }, quality = 0, slow = 0, smooth = 0, retries = 4, trial = null, capped = false, paused = false;
   let held = null; const ray = new THREE.Vector3();
   const tmp = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(), eu = new THREE.Euler();
@@ -249,7 +250,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   function frame(now) {
     requestAnimationFrame(frame);
     const raw = now - prev, dt = clamp(raw, 0, 60) / 1000; prev = now;
-    if ((!view && !stage) || paused || document.hidden) return;
+    if ((!view && !stage) || paused || resting || document.hidden) return;
     // Drop resolution, then effects, if this machine cannot keep up.
     if (raw < 400) {
       slow = lerp(slow, raw, .03); smooth = slow < 19 ? smooth + raw : 0;
@@ -393,6 +394,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     setSpin: on => { controls.autoRotate = on; },
     setHover: id => { hover = id; },
     /** Shows another scene in place of the genres, sharing this renderer, so only one is ever using the graphics card. */
+    rest: on => { resting = on; },
     setStage: s => { if (stage === s) return; stage?.active(false); stage = s; slow = 16; trial = null; /* loading a stage says nothing about how fast it runs */ pass.scene = s ? s.scene : scene; pass.camera = s ? s.camera : camera; controls.enabled = !s; s?.active(true); resize(); },
     cloud: U.uMap.value, renderer,
     lock: on => { controls.enabled = !on && !stage; },

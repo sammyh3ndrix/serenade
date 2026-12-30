@@ -2,11 +2,14 @@ import { buildGraph, search, layout, walk } from './graph.js';
 import { SOUND, soundFor } from './sound.js';
 import { NOW, AS_OF } from './now.js';
 import { arrange, shown } from './arrange.js';
+import { getPeople } from './atlas.js';
+import { readHome } from './dna.js';
+import { byVibe } from './vibes.js';
 import { CRACK, THUMP, hits, isPitched, lengthOf } from './band.js';
 import { playBeat, stopBeat } from './studio.js';
 import { grooveFor } from './grooves.js';
 import { mutate } from './mutate.js';
-import { already, beatFor, born, bridging, nearest, plainName, readSplice, tidy, writeSplice } from './splice.js';
+import { already, beatFor, born, bridging, genresIn, nearest, plainName, readSplice, tidy, writeSplice } from './splice.js';
 import { FACES, HIT, SWAP, TIME, outline, place, pose } from './shuriken.js';
 import { VIDEOS } from './videos.js';
 import { createWorld, HUES } from './world.js';
@@ -192,6 +195,7 @@ function drum({ groove, own }, stopSong, first = groove, kept = null) {
   const change = el('button', { type: 'button', className: 'mutate', textContent: 'Mutate', title: 'Turn this into a new beat in the same style' });
   change.onclick = () => { const seed = 1 + Math.floor(Math.random() * (2 ** 32 - 2)); become(mutate(first.source ?? first, seed), seed); };
   const strain = el('div', { className: 'strain' }, change);
+  const build = el('button', { type: 'button', textContent: 'Build on this beat' }); build.onclick = () => openMaker(groove); strain.append(build);
   if (groove !== first) { const back = el('button', { type: 'button', textContent: 'Back to the original' }); back.onclick = () => become(first); strain.append(back); }
   if (made && groove.canSwap) { const turn = el('button', { type: 'button', textContent: 'Swap drums and melody' }); turn.onclick = () => { made.swap = !made.swap; const next = beatFor(graph, made).groove; become(next, 0, next); }; strain.append(turn); }
   const out = [box, keys, strain, el('p', { className: 'bpm', textContent: `${bpm} BPM` + (groove.credit ? `. ${groove.credit}.` : '') + (own || groove.solo ? '' : `, borrowed from its closest style: ${groove.name}`) })];
@@ -265,7 +269,7 @@ function keep() {
 
 function spliceNotes() {
   stopBeat();
-  const { a, b } = made, n = graph.nodes[view.focus], name = i => graph.nodes[i].name, link = i => el('a', { href: '#' + graph.nodes[i].slug, textContent: name(i) });
+  const { a, b } = made, all = genresIn(made), n = graph.nodes[view.focus], name = i => graph.nodes[i].name, link = i => el('a', { href: '#' + graph.nodes[i].slug, textContent: name(i) });
   const list = ids => el('div', { className: 'kin' }, ...ids.map(i => hue(link(i), HUES[graph.nodes[i].family] ?? HUES.p)));
   const field = el('input', { id: 'title', type: 'text', value: made.name, placeholder: 'Name it', maxLength: 40, autocomplete: 'off', spellcheck: false });
   const call = () => { const was = isSaved(made); made.name = tidy(field.value); if (was) setSaved(made, true); born(graph, made); nameplate(n); here.firstChild.textContent = n.name; here.size = 0; keep(); };
@@ -277,21 +281,25 @@ function spliceNotes() {
     setTimeout(() => { copy.textContent = 'Copy link'; }, 2200);
   };
   again.onclick = () => builder(null);
-  const { groove } = beatFor(graph, made), beat = drum({ groove: made.beat ? mutate(groove, made.beat) : groove, own: true }, () => {}, groove);
-  const out = [el('p', { className: 'sign' }, 'This genre doesn’t exist yet. It’s ', link(a), ' spliced with ', link(b), '.'),
+  const beatNow = () => { const { groove } = beatFor(graph, made); return drum({ groove: made.beat ? mutate(groove, made.beat) : groove, own: true }, () => {}, groove); }, beat = el('div', {}, ...beatNow());
+  // How much of each genre goes in. The beat is rebuilt when a slider is let go, and carries on if it was playing.
+  const mixer = el('div', { className: 'mixer' }, ...all.map((i, k) => { const s = el('input', { type: 'range', min: 0, max: 100, step: 5, value: made.mix?.[k] ?? 50 }); s.setAttribute('aria-label', `How much ${name(i)}`); const tone = HUES[graph.nodes[i].family] ?? HUES.p, show = () => s.style.setProperty('--at', s.value + '%'); show(); s.oninput = show;
+    s.onchange = () => { const mix = [...mixer.querySelectorAll('input')].map(x => +x.value); if (!mix.some(v => v)) { s.value = 5; mix[k] = 5; show(); } made.mix = mix; made.beat = 0; made.swap = false; const going = !!beat.querySelector('.live'); stopBeat(); const next = beatNow(); beat.replaceChildren(...next); if (going) next.begin(); keep(); }; return hue(el('label', {}, el('span', { textContent: name(i) }), s), tone); }));
+  const extra = all.length < 4 ? el('button', { type: 'button', textContent: 'Add another genre' }) : null; if (extra) extra.onclick = () => builder(all);
+  const out = [el('p', { className: 'sign' }, 'This genre doesn’t exist yet. It’s ', link(a), ' spliced with ', ...all.slice(1).flatMap((i, k) => [k ? k === all.length - 2 ? ' and ' : ', ' : '', link(i)]), '.'),
     el('label', { className: 'hide', htmlFor: 'title', textContent: 'Name this genre' }), field, el('div', { className: 'strain left' }, save, copy, again),
-    el('h2', { textContent: 'How it might sound' }), ...beat, el('h2', { textContent: 'Closest real genres' }), list(nearest(graph, a, b))];
+    el('h2', { textContent: 'How much of each' }), mixer, el('div', { className: 'strain left' }, ...(extra ? [extra] : [])), el('h2', { textContent: 'How it might sound' }), beat, el('h2', { textContent: 'Closest real genres' }), list(nearest(graph, all))];
   const who = artists ? bridging(graph, artists, a, b) : [];
   if (who.length) out.push(el('h2', { textContent: 'Artists in both worlds' }), el('div', { className: 'kin' }, ...who.map(i => hue(el('a', { href: artistLink(artists.artists[i][0]), textContent: artists.artists[i][1] }), HUES[n.family] ?? HUES.p))));
   $('notes').replaceChildren(...out); $('notes').scrollTop = 0; keep();
 }
 
 /** Joins two genres. If the world already has that mix, it goes there instead and says so. */
-function splice(a, b, { x = canvas.clientWidth / 2 - (small.matches ? 0 : 170), y = canvas.clientHeight / 2, anyway = false } = {}) {
-  const real = anyway ? null : already(graph, a, b);
+function splice(a, b, { rest = [], x = canvas.clientWidth / 2 - (small.matches ? 0 : 170), y = canvas.clientHeight / 2, anyway = false } = {}) {
+  const real = anyway || rest.length ? null : already(graph, a, b);
   twin = real === null ? null : { a, b, id: real };
-  shuriken(x, y, [a, b].map(i => HUES[graph.nodes[i].family] ?? HUES.p), () => {
-    if (real === view.focus) notes(false); else location.hash = real === null ? writeSplice(graph, { a, b }) : graph.nodes[real].slug;
+  shuriken(x, y, [a, b, ...rest].map(i => HUES[graph.nodes[i].family] ?? HUES.p), () => {
+    if (real === view.focus) notes(false); else location.hash = real === null ? writeSplice(graph, { a, b, rest }) : graph.nodes[real].slug;
     world.pulse('kick', 1);
   });
 }
@@ -299,7 +307,7 @@ function splice(a, b, { x = canvas.clientWidth / 2 - (small.matches ? 0 : 170), 
 /** The throwing star, over the map: two rings fold together, spin, and open on whatever comes next. */
 function shuriken(x, y, colors, swap) {
   if (calm) return swap();
-  const star = svg('g', { class: 'star' }, ...FACES.map(([points, face]) => svg('polygon', { points, class: face }))), lines = [119, 96, 73, 50].map((r, i) => [r, svg('path', { class: 'fold', style: `stroke:${colors[i % 2]}` })]);
+  const star = svg('g', { class: 'star' }, ...FACES.map(([points, face]) => svg('polygon', { points, class: face }))), lines = [119, 96, 73, 50].map((r, i) => [r, svg('path', { class: 'fold', style: `stroke:${colors[i % colors.length]}` })]);
   const art = svg('svg', { class: 'shuriken folding', viewBox: '-125 -125 250 250', 'aria-hidden': 'true' }, star, ...lines.map(l => l[1]));
   art.style.left = x + 'px'; art.style.top = y + 'px'; document.body.append(art);
   let began = 0, done = false;
@@ -343,16 +351,17 @@ function drag(e, id) {
 }
 
 /** The panel for picking two genres by name, with everything saved underneath. */
-const slots = [null, null]; let combos = [];
+const slots = [null, null, null, null], BOXES = ['one', 'two', 'three', 'four']; let combos = [], wideness = 2;
+const widen = n => { wideness = n; BOXES.forEach((id, i) => { $(id).closest('.find').hidden = i >= n; if (i >= n) combos[i].set(null); }); $('wider').hidden = n === 4; $('wider').textContent = n === 2 ? 'Add a third genre' : 'Add a fourth genre'; };
 function builder(id) {
-  slots[0] = id; slots[1] = null; combos.forEach((c, i) => c.set(slots[i])); ready(); listSaved();
-  $('builder').showModal(); $(id === null ? 'one' : 'two').focus();
+  const ids = Array.isArray(id) ? id : id === null ? [] : [id]; widen(Math.max(2, Math.min(4, Array.isArray(id) ? ids.length + 1 : 2))); combos.forEach((c, i) => c.set(ids[i] ?? null)); ready(); listSaved();
+  $('builder').showModal(); $(BOXES[Math.min(ids.length, 3)]).focus();
 }
-const ready = () => { const [a, b] = slots, ok = a !== null && b !== null && a !== b; $('go').disabled = !ok; $('same').hidden = a === null || a !== b; };
+const ready = () => { const all = slots.filter(s => s !== null), twice = new Set(all).size < all.length; $('go').disabled = slots[0] === null || slots[1] === null || twice; $('same').hidden = !twice; };
 function listSaved() {
   const list = saved(); $('kept').hidden = !list.length;
   $('keptlist').replaceChildren(...list.map(l => {
-    const s = readSplice(graph, l), plain = plainName(graph, s.a, s.b), go = el('a', { href: '#' + l }, el('b', { textContent: s.name || plain }), ...(s.name ? [el('span', { textContent: plain })] : [])), drop = el('button', { type: 'button', textContent: 'Remove' });
+    const s = readSplice(graph, l), plain = plainName(graph, ...genresIn(s)), go = el('a', { href: '#' + l }, el('b', { textContent: s.name || plain }), ...(s.name ? [el('span', { textContent: plain })] : [])), drop = el('button', { type: 'button', textContent: 'Remove' });
     go.onclick = () => $('builder').close(); drop.setAttribute('aria-label', `Remove ${s.name || plain}`); drop.onclick = () => { setSaved(s, false); listSaved(); if (made) keep(); $('one').focus(); };
     return el('li', {}, go, drop);
   }));
@@ -401,13 +410,13 @@ function show(id) {
   if (small.matches && before) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 }
 const open = id => { location.hash = graph.nodes[id].slug; };
-function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); $('q').placeholder = 'Find a genre'; pressed(); }
+function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); $('q').placeholder = 'Find a genre or vibe'; pressed(); }
 /** The galaxy's code and data are only fetched the first time it is opened, then kept. */
 async function enterSky(where) {
   if (!inSky) stopBeat(); made = twin = null; inSky = true; document.body.classList.add('sky'); $('q').placeholder = 'Find an artist'; pressed(); setHover(null);
   if (!galaxy) {
     $('tags').replaceChildren(); $('name').textContent = 'Artist galaxy'; $('name').classList.remove('long'); $('when').textContent = 'Lighting the stars'; $('desc').textContent = ''; $('notes').replaceChildren();
-    try { galaxy = await (opened ??= import('./starmap.js').then(m => m.createStarmap({ canvas, world, graph, people: artists }))); }
+    try { galaxy = await (opened ??= import('./starmap.js').then(m => m.createStarmap({ canvas, world, graph }))); }
     catch (err) { console.error(err); opened = null; if (inSky) { $('when').textContent = 'The galaxy didn’t load. Check your connection, then try again.'; } return; }
     artists ??= galaxy.people;
   }
@@ -417,7 +426,24 @@ async function enterSky(where) {
 }
 let opened = null;
 const trail = () => { const from = history.state?.from; $('back').hidden = !from; $('back').textContent = from ? `Back to ${from}` : ''; };
-function route() { const where = readSky(location.hash.slice(1)); if (where) return enterSky(where); leaveSky(); let slug = ''; try { slug = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link */ } made = readSplice(graph, location.hash.slice(1)); if (made) return show(born(graph, made).i); show(graph.bySlug.get(slug) ?? graph.bySlug.get('cloud-rap') ?? 0); }
+/** The home page: your DNA, playlists as strands, and every genre below. It covers the map, which rests meanwhile. */
+let home = null, opening_ = null, atHome = false;
+async function enterHome() {
+  if (!atHome) { stopBeat(); leaveSky(); atHome = true; made = twin = null; setHover(null); world.rest(true); document.body.classList.add('home'); document.title = 'Serenade'; scrollTo(0, 0); }
+  try { home = await (opening_ ??= import('./home.js').then(m => m.createHome({ graph, builder: () => builder(null), saved: () => saved().map(l => { const s = readSplice(graph, l); return { link: l, name: s.name || plainName(graph, ...genresIn(s)), colors: genresIn(s).map(i => HUES[graph.nodes[i].family] ?? HUES.p) }; }) }))); }
+  catch (err) { console.error(err); opening_ = null; if (atHome) location.hash = 'cloud-rap'; return; }
+  const now = readHome(location.hash.slice(1)); if (atHome && now) home.show(now);
+}
+/** The beat maker, on a page of its own. */
+let maker = null, atMaker = false;
+async function openMaker(groove) { const { copyOf, writeBeat } = await import('./beatbook.js'); location.hash = writeBeat(copyOf(groove)); }
+async function enterMaker() {
+  if (!atMaker) { stopBeat(); leaveSky(); atMaker = true; made = twin = null; setHover(null); world.rest(true); document.body.classList.add('making'); document.title = 'Beat maker · Serenade'; scrollTo(0, 0); }
+  const [{ createMaker }, { readBeat }] = await Promise.all([import('./maker.js'), import('./beatbook.js')]); if (!atMaker) return; const beat = readBeat(location.hash.slice(1)); if (!beat) { location.hash = 'cloud-rap'; return; } maker ??= createMaker(); maker.show(beat);
+}
+function leaveMaker() { if (!atMaker) return; atMaker = false; maker?.leave(); document.body.classList.remove('making'); world.rest(false); }
+function leaveHome() { if (!atHome) return; atHome = false; home?.leave(); document.body.classList.remove('home'); world.rest(false); }
+function route() { if (readHome(location.hash.slice(1))) { leaveMaker(); return enterHome(); } if (location.hash.startsWith('#beat=')) { leaveHome(); return enterMaker().catch(err => { console.error(err); location.hash = 'cloud-rap'; }); } leaveHome(); leaveMaker(); const where = readSky(location.hash.slice(1)); if (where) return enterSky(where); leaveSky(); let slug = ''; try { slug = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link */ } made = readSplice(graph, location.hash.slice(1)); if (made) return show(born(graph, made).i); show(graph.bySlug.get(slug) ?? graph.bySlug.get('cloud-rap') ?? 0); }
 const accent = n => document.documentElement.style.setProperty('--hue', $('worlds').getAttribute('aria-pressed') === 'true' && placeOf(n) !== 'clouds' ? HUES[n.family] ?? HUES.p : '#' + spaceOf(n).moon.getHexString());
 function setWorlds(on) { world.setWorlds(on); $('worlds').setAttribute('aria-pressed', on); store.set('worlds', on ? 'on' : 'off'); if (view) accent(graph.nodes[view.focus]); }
 const pressed = () => { const tree = store.get('view') === 'tree'; for (const [id, on] of [['helix', !inSky && !tree], ['tree', !inSky && tree], ['cosmos', inSky]]) $(id).setAttribute('aria-pressed', on); };
@@ -433,14 +459,17 @@ function toGalaxy() {
   if (crossed && crossed.map === location.hash && crossed.sky !== '#galaxy') return cross(crossed.sky, true);
   const at = made ? graph.nodes[made.a] : view && graph.nodes[view.focus]; cross('galaxy' + (at ? '=' + at.slug : ''), true);
 }
-function setView(name, instant) { store.set('view', name); world.setView(name, instant || inSky); if (inSky) toGenres(); else pressed(); }
+function setView(name, instant) { store.set('view', name); world.setView(name, instant || inSky || atHome || atMaker); if (atHome || atMaker) location.hash = graph.nodes[view?.focus ?? graph.bySlug.get('cloud-rap')].slug; else if (inSky) toGenres(); else pressed(); }
 
 /* ---------- search ---------- */
 const byGenre = { find: text => search(graph, text), tell: id => [graph.nodes[id].name, graph.nodes[id].when], none: 'No genre by that name' };
+/** The main search takes a name or a feeling. Names come first; what a feeling brings up is marked. */
+let felt = new Set();
+const byEither = text => { const named = search(graph, text, 12), more = byVibe(graph, text, named.length > 5 ? 3 : 8).filter(i => !named.includes(i)); felt = new Set(more); return named.length > 5 ? [...named.slice(0, 9), ...more] : [...named, ...more]; };
 /** One side of the Genome Builder. Typing again after a choice clears it. */
 function slot(i, input, results) {
   const set = id => { slots[i] = id; input.value = id === null ? '' : graph.nodes[id].name; input.style.setProperty('--c', id === null ? '' : HUES[graph.nodes[id].family] ?? HUES.p); input.classList.toggle('set', id !== null); };
-  combo(input, results, { ...byGenre, pick: id => { set(id); ready(); $(slots[1 - i] === null ? (i ? 'one' : 'two') : 'go').focus(); } });
+  combo(input, results, { ...byGenre, pick: id => { set(id); ready(); const gap = slots.findIndex((s, k) => k < wideness && s === null); $(gap < 0 ? 'go' : BOXES[gap]).focus(); } });
   const typed = input.oninput; input.oninput = () => { slots[i] = null; input.classList.remove('set'); ready(); typed(); };
   return { set };
 }
@@ -459,12 +488,12 @@ function listen() {
   $('cosmos').onclick = toGalaxy;
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
-  combo($('q'), $('results'), { find: text => inSky && galaxy ? galaxy.find(text) : byGenre.find(text), tell: id => inSky && galaxy ? galaxy.tell(id) : byGenre.tell(id), none: 'Nothing by that name',
+  combo($('q'), $('results'), { find: text => inSky && galaxy ? galaxy.find(text) : byEither(text), tell: id => inSky && galaxy ? galaxy.tell(id) : felt.has(id) ? [graph.nodes[id].name, 'Fits the vibe'] : byGenre.tell(id), none: 'Nothing by that name',
     pick: id => { $('q').value = ''; $('q').blur(); if (inSky && galaxy) galaxy.open(id); else open(id); } });
-  combos = [slot(0, $('one'), $('ones')), slot(1, $('two'), $('twos'))];
+  combos = BOXES.map((id, i) => slot(i, $(id), $(id + 's'))); $('wider').onclick = () => { const first = wideness; widen(first + 1); $(BOXES[first]).focus(); };
   $('mix').onclick = () => builder(view.focus); $('genome').onclick = () => builder(null); $('shut').onclick = () => $('builder').close();
   $('builder').onclick = e => { if (e.target === $('builder')) $('builder').close(); };
-  $('pair').onsubmit = e => { e.preventDefault(); if ($('go').disabled) return; const [a, b] = slots; $('builder').close(); splice(a, b); };
+  $('pair').onsubmit = e => { e.preventDefault(); if ($('go').disabled) return; const [a, b, ...rest] = slots; $('builder').close(); splice(a, b, { rest: rest.filter(s => s !== null) }); };
   // Every stop remembers what it was reached from, so Back can say where it goes, even after a reload.
   addEventListener('hashchange', e => {
     const name = document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
@@ -504,7 +533,7 @@ async function start() {
   listen(); setView(store.get('view') === 'tree' ? 'tree' : 'helix', true); setWorlds(store.get('worlds') === 'on'); route(); arrived();
   const begin = () => document.body.classList.remove('opening');
   // Not needed to draw the map, so it arrives after it and fills in the panel that is open.
-  if (!inSky) fetch('data/artists.json').then(r => r.ok ? r.json() : null).then(data => { artists ??= data; if (!data || inSky) return; if (made) spliceNotes(); else document.querySelector('.people')?.replaceWith(people(graph.nodes[view.focus])); }).catch(err => console.error(err));
+  if (!inSky) getPeople().then(data => { artists ??= data; if (!data || inSky) return; if (made) spliceNotes(); else document.querySelector('.people')?.replaceWith(people(graph.nodes[view.focus])); }).catch(err => console.error(err));
   if (calm) begin();
   else { world.intro(); opening(begin); }
 }

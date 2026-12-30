@@ -23,7 +23,7 @@ test('broken splice links are ignored', () => {
 test('a splice never changes the real map', () => {
   const a = id('trap'), b = id('shoegaze'), kids = graph.nodes[a].kids.length, n = born(graph, { a, b, name: 'Zzqx test' });
   assert.equal(graph.nodes[a].kids.length, kids); assert.equal(born(graph, { a, b, name: '' }), n);
-  assert.deepEqual(search(graph, 'Zzqx'), []); assert.ok(!nearest(graph, a, b).includes(n.i));
+  assert.deepEqual(search(graph, 'Zzqx'), []); assert.ok(!nearest(graph, [a, b]).includes(n.i));
   const l = layout(graph, n.i);
   assert.equal(l.helix.get(a)[1], 0); assert.equal(l.helix.get(b)[1], 1); assert.ok(l.ids.length > 8);
   assert.ok([a, b].every(i => l.helix.get(i)[0] > -2.2), 'parents sit right under the splice');
@@ -32,7 +32,7 @@ test('a splice never changes the real map', () => {
 test('mixes that already happened are recognised, and close ones are found', () => {
   assert.equal(graph.nodes[already(graph, id('jazz'), id('hip-hop'))].slug, 'jazz-rap');
   assert.equal(already(graph, id('opera'), id('techno')), null);
-  assert.ok(nearest(graph, id('trap'), id('shoegaze')).includes(id('cloud-rap')));
+  assert.ok(nearest(graph, [id('trap'), id('shoegaze')]).includes(id('cloud-rap')));
 });
 
 test('any two styles splice into one playable beat', () => {

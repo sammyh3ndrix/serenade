@@ -26,7 +26,9 @@ export function buildSky(people, map, family) {
   const links = map.links.map(([a, b, source, article]) => { const l = { to: a, from: b, source: map.sources[source][0], url: map.sources[source][1].replace('{}', encodeURIComponent(String(article).replaceAll(' ', '_'))) }; stars[b].down.push(l); stars[a].up.push(l); return l; });
   const power = i => stars[i].down.length;
   for (const s of stars) { s.down.sort((a, b) => power(b.to) - power(a.to)); s.up.sort((a, b) => power(b.from) - power(a.from)); s.size = 1 + .25 * s.fame + 1.15 * Math.log2(1 + s.down.length + s.up.length * .4); }
-  return { stars, genres, regions, links, lines: new Map(), byRegion: new Map(regions.map(r => [r.key, r.i])), byId: new Map(stars.map(s => [s.id, s.i])), bySlug: new Map(genres.map((g, i) => [g.slug, i])), ways: new Map() };
+  // The fifty whose music reached the most others.
+  const legends = stars.filter(s => s.down.length).sort((a, b) => b.down.length - a.down.length || b.fame - a.fame).slice(0, 50).map(s => s.i);
+  return { stars, genres, regions, links, legends, lines: new Map(), byRegion: new Map(regions.map(r => [r.key, r.i])), byId: new Map(stars.map(s => [s.id, s.i])), bySlug: new Map(genres.map((g, i) => [g.slug, i])), ways: new Map() };
 }
 
 export function findStars(sky, text, most = 8) {
@@ -38,6 +40,12 @@ export function findStars(sky, text, most = 8) {
   return hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, most).map(h => h[2]);
 }
 
+/** Everyone who traces back to an artist, however many steps away, as counts per decade: { all, decades: [[1960, 12], ...] }. */
+export function legacy(sky, start) {
+  const all = spread(sky, start, 'down', 99, Infinity).map(d => d.to), count = new Map(), mine = era(sky.stars[start]) ?? 0;
+  for (const i of all) { const e = era(sky.stars[i]); if (e && e >= mine) { const d = Math.floor(e / 10) * 10; count.set(d, (count.get(d) ?? 0) + 1); } }
+  return { all: all.length, decades: [...count].sort((a, b) => a[0] - b[0]) };
+}
 /** Everyone reached by following one direction: [{ link, from, to, step }], nearest first. */
 export function spread(sky, start, way, steps, most) {
   const seen = new Set([start]), out = []; let edge = [start];

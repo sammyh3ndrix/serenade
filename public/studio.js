@@ -139,6 +139,11 @@ export function playBeat(beat, { length = beat.bar, onStep = () => {}, onStop = 
   }).catch(err => { console.error(err); if (now === me) { stopBeat(); onError(err); } });
   return true;
 }
+/** One step of one track, on its own, so a change can be heard while nothing plays. */
+export async function taste(beat, i, step) {
+  if (!window.AudioContext) return; audio ??= new AudioContext(); audio.resume(); const track = beat.tracks[i], bar = Math.floor(step / beat.bar), at = step % beat.bar, one = { ...beat, bar: beat.bar, tracks: [{ ...track, clips: { A: typeof track.clips.A === 'string' ? track.clips.A.split('|')[bar].trim().split(/\s+/).filter(n => parseFloat(n) === at).map(n => n.replace(/^[\d.]+:/, '0:')).join(' ') : Object.fromEntries(Object.entries(track.clips.A).map(([k, line]) => [k, line.split('|')[bar][at].padEnd(beat.bar, '.')])) } }], song: [{ bars: 1, play: { [track.id]: 'A' } }] };
+  const sounds = await load(audio, one).catch(() => null); if (!sounds || now) return; const board = desk(audio, one); playBar(audio, one, sounds, board, one.song[0], 0, audio.currentTime + .03); setTimeout(() => board.out.disconnect(), 3000);
+}
 export function stopBeat() { if (!now) return; const { fader, timer, board, onStop } = now; now = null; clearInterval(timer); fader.gain.cancelScheduledValues(0); fader.gain.setTargetAtTime(0, audio.currentTime, .012); setTimeout(() => { board?.out.disconnect(); fader.disconnect(); if (!now) audio.suspend(); }, 120); onStop(); }
 /** Glides the volume of whatever is playing. */
 export function fadeBeat(to, seconds) { if (!now) return; if (!now.started) { now.fade = [to, seconds]; now.fader.gain.value = 0; return; } const g = now.fader.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + Math.max(.01, seconds)); }

@@ -10,22 +10,24 @@ const STEPS = 44, BOLTS = 220, NOW = 9999; // a year after every artist: nothing
 
 const star = {
   vertexShader: /* glsl */`
-  attribute vec3 aColor; attribute float aSize, aLit, aSeed; attribute vec2 aWhen; uniform float uTime, uScale, uDim, uYear, uCrowd, uBeat[14], uNear[14]; varying vec3 vC; varying float vA, vBig;
+  attribute vec3 aColor; attribute float aSize, aLit, aSeed, aCrown; attribute vec2 aWhen; uniform float uTime, uScale, uDim, uYear, uCrowd, uBeat[14], uNear[14]; varying vec3 vC; varying float vA, vBig, vCrown;
   // Like real stars, the old ones burn red and the young ones blue.
   vec3 heat(float y){ return y < 1. ? vec3(.62, .6, .7) : mix(mix(mix(vec3(1., .16, .07), vec3(1., .55, .16), smoothstep(1930., 1970., y)), vec3(1., .9, .7), smoothstep(1970., 1989., y)), vec3(.16, .46, 1.), smoothstep(1991., 2010., y)); }
   void main(){
     // While time runs, a star is dark until its artist comes up, then flares and settles.
     float past = uYear - aWhen.x, on = uYear > 3000. ? 1. : step(1., aWhen.x) * smoothstep(-.4, .1, past), flare = uYear > 3000. ? 0. : on * exp(-max(past, 0.) * .55), beat = uBeat[int(aWhen.y)];
     vec4 v = viewMatrix * vec4(position, 1.); float far = max(.5, -v.z), lit = max(aLit, 1. - uDim), px = uScale * aSize * (.085 + .06 * aLit) * (1. + flare * 1.8 + beat * .3) / far;
-    vBig = smoothstep(9., 26., px); gl_PointSize = clamp(px, 2.6, 150.);
+    vBig = smoothstep(9., 26., px); vCrown = aCrown * smoothstep(12., 30., px); gl_PointSize = clamp(px, 2.6, 150.);
     vA = on * mix(uCrowd, 1., smoothstep(1.5, 9., px)) * uNear[int(aWhen.y)] * (1. + flare * 1.5) * lit * min(1.25, px / 2.4 + .55) * (.82 + .18 * sin(uTime * (.4 + aSeed) + aSeed * 60.)) * smoothstep(.6, 2.5, far); vC = mix(mix(aColor, heat(aWhen.x), .94), vec3(1.), min(.6, .1 * aLit + flare * .4)); gl_Position = projectionMatrix * v;
   }`,
   fragmentShader: /* glsl */`
-  varying vec3 vC; varying float vA, vBig;
+  varying vec3 vC; varying float vA, vBig, vCrown;
   void main(){
     vec2 q = (gl_PointCoord - .5) * 2.; float d = length(q), core = smoothstep(.34, .1, d), glow = exp(-d * d * 7.) * .55;
     // Big stars grow the four thin rays a camera lens would give them.
     float ray = (exp(-abs(q.x) * 34.) * exp(-abs(q.y) * 3.4) + exp(-abs(q.y) * 34.) * exp(-abs(q.x) * 3.4)) * vBig * .7;
+    // The most influential artists wear a ring and four more rays, so they can be told apart from any star that is merely bright.
+    vec2 k = vec2(q.x + q.y, q.x - q.y) * .7071; ray += vCrown * ((exp(-abs(k.x) * 30.) * exp(-abs(k.y) * 5.) + exp(-abs(k.y) * 30.) * exp(-abs(k.x) * 5.)) * .8 + smoothstep(.035, .0, abs(d - .56)) * .55);
     gl_FragColor = vec4(mix(vC, vec3(1.), core * core * .3) * (core + glow + ray) * vA * smoothstep(1., .8, d), 1.);
   }`,
 };
@@ -64,6 +66,15 @@ const bolt = {
   fragmentShader: /* glsl */`
   uniform float uTime; varying vec3 vC; varying float vS, vT, vHead, vHot;
   void main(){ float d = abs(vS), line = smoothstep(.34, .0, d), glow = exp(-d * d * 5.) * .35 * smoothstep(1., .7, d), run = exp(-abs(fract(vT - uTime * .22) - .5) * 14.) * (1. - vHot); gl_FragColor = vec4((mix(vC, vec3(1.), .1 + vHot * .45) * line + vC * glow) * (.5 + vHot * .75 + run * .9), 1.); }`,
+};
+// A song as a small world. Its star lights one side of it.
+const world = {
+  vertexShader: /* glsl */`attribute vec3 aColor; attribute vec2 aSize; uniform float uScale, uShow; uniform vec3 uStar; varying vec3 vC, vL; varying float vOn;
+  void main(){ vec4 v = viewMatrix * vec4(position, 1.); vL = normalize((viewMatrix * vec4(uStar, 1.)).xyz - v.xyz); vC = aColor; vOn = aSize.y; gl_PointSize = clamp(uScale * aSize.x * 2.6 / max(.5, -v.z), 11., 90.) * (1. + aSize.y * .45) * uShow; gl_Position = projectionMatrix * v; }`,
+  fragmentShader: /* glsl */`uniform float uShow; varying vec3 vC, vL; varying float vOn;
+  void main(){ vec2 q = (gl_PointCoord - .5) * 2.6; float r = length(q), z = sqrt(max(0., 1. - r * r)); vec3 n = vec3(q.x, -q.y, z); float day = smoothstep(-.25, .9, dot(n, vL)), band = .5 + .5 * sin(q.y * 9. + q.x * 1.5 + vC.r * 20.);
+    vec3 c = vC * (.26 + day * (.95 + .25 * band)) + vec3(1.) * pow(max(0., dot(n, normalize(vL + vec3(0., 0., 1.)))), 22.) * .5 + vC * (1. - z) * .5 * day; float ball = smoothstep(1., .93, r), halo = exp(-max(0., r - .95) * 9.) * (.22 + vOn * .8);
+    gl_FragColor = vec4(mix(vC, c + vOn * vC * .5, ball), max(ball, halo * smoothstep(1.3, 1., r)) * uShow); }`,
 };
 export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .1, 400), controls = new OrbitControls(camera, canvas);
@@ -106,6 +117,19 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
   const dots = new THREE.BufferGeometry(), lit = new Float32Array(sky.stars.length), colors = sky.stars.map(s => shade(s.region, s.genres[0]?.[0] ?? 0));
   dots.setAttribute('position', attr(sky.stars.flatMap(s => [s.x, s.y, s.z]), 3)); dots.setAttribute('aColor', attr(colors.flatMap(c => [c.r, c.g, c.b]), 3)); dots.setAttribute('aSize', attr(sky.stars.map(s => s.size), 1)); dots.setAttribute('aSeed', attr(sky.stars.map(s => rnd(s.i)), 1));
   dots.setAttribute('aWhen', attr(sky.stars.flatMap(s => [born[s.i], s.region]), 2)); const lights = new THREE.BufferAttribute(lit, 1); dots.setAttribute('aLit', lights); put(new THREE.Points(dots, material(star, add)), 4);
+
+  const legend = new Set(sky.legends ?? []); dots.setAttribute('aCrown', attr(sky.stars.map(s => legend.has(s.i) ? 1 : 0), 1));
+
+  /* songs, as planets around the artist on screen */
+  const MOST = 12, planets = new THREE.BufferGeometry(), P = { uScale: U.uScale, uShow: { value: 0 }, uStar: { value: new THREE.Vector3() } }; for (const [k, n] of [['position', 3], ['aColor', 3], ['aSize', 2]]) planets.setAttribute(k, new THREE.BufferAttribute(new Float32Array(MOST * n), n));
+  const balls = put(new THREE.Points(planets, new THREE.ShaderMaterial({ ...world, uniforms: P, transparent: true, depthWrite: false, depthTest: false })), 6), rings = put(new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#8fa4dd', opacity: 0, ...add })), 3); balls.visible = rings.visible = false;
+  let orbit = null; const SIDES = 72;
+  const spotOn = (o, a, k) => { const r = o.r * k, x = Math.cos(a) * r, z = Math.sin(a) * r; return [x, z * Math.sin(o.lean) + x * o.roll, z * Math.cos(o.lean)]; };
+  function turn(dt) {
+    if (!orbit) return; const c = [live.getX(orbit.star), live.getY(orbit.star), live.getZ(orbit.star)], far = camera.position.distanceTo(tmp2.set(...c)), k = clamp(far / 20, .8, 2); P.uStar.value.set(...c); P.uShow.value = calm ? 1 : lerp(P.uShow.value, 1, 1 - Math.exp(-dt * 3)); rings.material.opacity = P.uShow.value * .3; rings.position.set(...c); rings.scale.setScalar(k);
+    orbit.list.forEach((o, n) => { if (!calm && n !== orbit.hover) o.a += dt * o.speed; const p = spotOn(o, o.a, k); o.at = p.map((v, x) => v + c[x]); planets.attributes.position.setXYZ(n, ...o.at); planets.attributes.aSize.setXY(n, o.size, lerp(planets.attributes.aSize.getY(n), n === orbit.on ? 1 : n === orbit.hover ? .6 : 0, calm ? 1 : 1 - Math.exp(-dt * 8))); });
+    planets.attributes.position.needsUpdate = planets.attributes.aSize.needsUpdate = true;
+  }
 
   /* lightning */
   const strip = new THREE.InstancedBufferGeometry(), pos = [], idx = []; for (let i = 0; i < STEPS; i++) for (const s of [-1, 1]) pos.push(i / (STEPS - 1), s, 0); for (let i = 0; i < STEPS - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
@@ -163,6 +187,18 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
       const c = new THREE.Vector3(...points[0]), far = Math.max(0, ...points.map(p => c.distanceTo(tmp.set(...p)))), half = Math.tan(camera.fov * Math.PI / 360), free = Math.max(.4, 1 - (pad.left + pad.right) / box.w);
       go(c, clamp(far * 1.08 / half / Math.min(1, box.w / box.h * free), least, wide() * .95), high, cut);
     },
+    /** Puts this many songs in orbit around a star, or none. */
+    orbit(i, many = 0) {
+      if (i === null || !many) { orbit = null; balls.visible = rings.visible = false; return; }
+      const n = Math.min(MOST, many), c = colors[i], line = []; orbit = { star: i, on: null, hover: null, list: Array.from({ length: n }, (_, k) => ({ r: 1.55 + k * (n > 6 ? .22 : .4), a: k * 2.39996 + rnd(i + k) * 2, lean: .32 + (rnd(i * 3 + k) - .5) * .5, roll: (rnd(i * 5 + k) - .5) * .35, speed: .34 / (1 + k * .35), size: .1 + .05 * rnd(i + k * 9), at: [0, 0, 0] })) };
+      orbit.list.forEach((o, k) => { const t = c.clone().offsetHSL((rnd(i + k * 3.7) - .5) * .5, .1, .06); planets.attributes.aColor.setXYZ(k, t.r, t.g, t.b); planets.attributes.aSize.setXY(k, o.size, 0); for (let s = 0; s < SIDES; s++) for (const e of [s, s + 1]) line.push(...spotOn(o, e / SIDES * Math.PI * 2, 1)); });
+      planets.attributes.aColor.needsUpdate = true; planets.setDrawRange(0, n); rings.geometry.dispose(); rings.geometry = new THREE.BufferGeometry(); rings.geometry.setAttribute('position', attr(line, 3)); P.uShow.value = 0; balls.visible = rings.visible = true; turn(0);
+    },
+    /** The song at a point on screen, or null. */
+    song(x, y) {
+      if (!orbit) return null; let best = null, top = 22; view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); orbit.list.forEach((o, n) => { const p = project(...o.at), d = Math.hypot((p.x + 1) / 2 * box.w - x, (1 - p.y) / 2 * box.h - y); if (p.z < 1 && d < top) { top = d; best = n; } }); return best;
+    },
+    playing: n => { if (orbit) orbit.on = n; }, overSong: n => { if (orbit) orbit.hover = n; },
     name: list => { named = list; }, setHover: i => { hover = i; },
     pick(x, y) {
       let best = null, top = 1e9; view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -182,6 +218,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
         const k = calm ? 1 : 1 - Math.exp(-dt * 4.5), p = [live.getX(i), live.getY(i), live.getZ(i)].map((v, n) => v + (a.to[n] - v) * k); live.setXYZ(i, ...p); live.needsUpdate = true;
         if (a.back && Math.hypot(...p.map((v, n) => v - a.to[n])) < .02) { live.setXYZ(i, ...a.to); away.delete(i); }
       }
+      turn(dt);
       if (fly) {
         fly.t = Math.min(1, fly.t + dt / fly.time); const t = ease(fly.t), dir = fly.dir0.clone().lerp(fly.dir1, t).normalize().applyAxisAngle(UP, fly.spin * t);
         controls.target.lerpVectors(fly.a, fly.b, t); camera.position.copy(controls.target).addScaledVector(dir, fly.d0 ** (1 - t) * fly.d1 ** t); camera.lookAt(controls.target); if (fly.t >= 1) fly = null;
@@ -189,6 +226,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
       camera.updateMatrixWorld(); view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       const list = named.map(n => { const spot = n.star === undefined ? n.at : [live.getX(n.star), live.getY(n.star), live.getZ(n.star)], p = project(...spot); const px = n.hub ? n.hub.r / Math.tan(camera.fov * Math.PI / 360) / Math.max(1, camera.position.distanceTo(tmp2.set(...n.hub.at))) * box.h / Math.min(box.h, box.w - pad.left - pad.right) : 0; return { ...n, fill: px, x: (p.x + 1) / 2 * box.w, y: (1 - p.y) / 2 * box.h, seen: p.z < 1, near: box.h / (2 * Math.tan(camera.fov * Math.PI / 360) * Math.max(.1, camera.position.distanceTo(tmp2.set(...spot)))), on: n.star === undefined ? U.uGrown.value[n.hub.i] > .12 : risen(n.star) && (lit[n.star] > .5 || !dim) }; });
       let over = null; if (hover !== null) { const p = project(live.getX(hover), live.getY(hover), live.getZ(hover)); over = { i: hover, x: (p.x + 1) / 2 * box.w, y: (1 - p.y) / 2 * box.h }; }
+      if (orbit && orbit.hover !== null) { const p = project(...orbit.list[orbit.hover].at); over = { song: orbit.hover, x: (p.x + 1) / 2 * box.w, y: (1 - p.y) / 2 * box.h }; }
       onFrame(list, { moving: !!fly, dt, over });
     },
     /** The stars right in front of the camera, closest first: the ones worth naming as someone flies through. */

@@ -11,8 +11,8 @@ const fade = (to, ms, then) => {
   clearInterval(fading); let from = 0; try { from = player.getVolume(); } catch { /* not ready */ } const t0 = performance.now();
   fading = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / ms); try { player.setVolume(Math.round(from + (to - from) * k)); } catch { /* not ready */ } if (k === 1) { clearInterval(fading); then?.(); } }, 60);
 };
-/** onchange: a song started or stopped. stop: what the player's own Stop button does. */
-export const juke = { onchange: () => {}, stop: () => hush() };
+/** onchange: a song started or stopped. stop: what the player's own Stop button does. onend: a song played to its end, for whoever has a next one. */
+export const juke = { onchange: () => {}, stop: () => hush(), onend: null };
 const settle = ok => { const f = told; told = null; f?.(ok); };
 
 /** Plays [video, title, year] by someone. Resolves to true once it can be heard, or false if it can't be played here. */
@@ -25,8 +25,8 @@ export async function playSong([video, title, year], artist, start = START) {
   const begin = () => { if (now !== mine) return; clearInterval(fading); player.setVolume(0); player.loadVideoById({ videoId: video, startSeconds: start }); };
   if (!player) {
     const made = await new Promise(r => { const p = new YT.Player('tube', { width: 240, height: 200, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, controls: 1 }, events: {
-      onReady: () => r(p), onError: () => { settle(false); hush(true); },
-      onStateChange: e => { if (e.data === 1) { fade(80, calm ? 1 : 900); settle(true); } if (e.data === 0) hush(true); } } }); });
+      onReady: () => r(p), onError: () => { const starting = told; settle(false); hush(true); if (!starting) juke.onend?.(); },
+      onStateChange: e => { if (e.data === 1) { fade(80, calm ? 1 : 900); settle(true); } if (e.data === 0) { hush(true); juke.onend?.(); } } } }); });
     player = made; if (now === null) return clearTimeout(late), false;
   }
   if (now === mine) begin(); const ok = await heard; clearTimeout(late); return ok && now === mine;

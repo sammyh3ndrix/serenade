@@ -34,11 +34,11 @@
   <a class="mark" href="#cloud-rap" aria-label="Serenade"><picture><source media="(max-width: 760px)" srcset="logo/s.svg"><img src="logo/serenade.webp" alt=""></picture></a>
   <div class="find">
     <label class="hide" for="q">Search genres</label>
-    <input id="q" type="search" placeholder="Find a genre" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <input id="q" type="search" placeholder="Find a genre or vibe" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
     <ul id="results" class="results" role="listbox" aria-label="Matching genres" hidden></ul>
   </div>
   <button id="random" type="button">Surprise me</button>
-  <button id="genome" type="button">Genome Builder</button>
+  <button id="genome" type="button"><svg viewBox="0 0 40 120" aria-hidden="true"><path d="M4 0C4 30 36 30 36 60S4 90 4 120"/><path d="M36 0C36 30 4 30 4 60s32 30 32 60"/><path class="rungs" d="M7 12h26M12 26h16M12 40h16M5 54h30M5 68h30M12 82h16M12 96h16M7 108h26"/></svg><span>Genome Builder</span></button>
 </header>
 <main>
   <section class="title" aria-live="polite" aria-atomic="true">
@@ -61,14 +61,16 @@
 <dialog id="builder" aria-labelledby="bname">
   <form id="pair">
     <h2 id="bname">Genome Builder</h2>
-    <p>Splice two genres into one that doesn’t exist yet.</p>
+    <p>Splice two, three or four genres into one that doesn’t exist yet.</p>
     <div class="slots">
       <div class="find"><label for="one">First genre</label><input id="one" type="search" placeholder="Trap" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="ones" aria-autocomplete="list"><ul id="ones" class="results" role="listbox" aria-label="Matching genres" hidden></ul></div>
       <svg viewBox="0 0 40 120" aria-hidden="true"><path d="M4 0C4 30 36 30 36 60S4 90 4 120"/><path d="M36 0C36 30 4 30 4 60s32 30 32 60"/><path class="rungs" d="M7 12h26M14 24h12M14 38h12M6 52h28M6 68h28M14 82h12M14 96h12M7 108h26"/></svg>
       <div class="find"><label for="two">Second genre</label><input id="two" type="search" placeholder="Shoegaze" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="twos" aria-autocomplete="list"><ul id="twos" class="results" role="listbox" aria-label="Matching genres" hidden></ul></div>
+      <div class="find" hidden><label for="three">Third genre</label><input id="three" type="search" placeholder="Salsa" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="threes" aria-autocomplete="list"><ul id="threes" class="results" role="listbox" aria-label="Matching genres" hidden></ul></div>
+      <div class="find last" hidden><label for="four">Fourth genre</label><input id="four" type="search" placeholder="Techno" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="fours" aria-autocomplete="list"><ul id="fours" class="results" role="listbox" aria-label="Matching genres" hidden></ul></div>
     </div>
-    <p id="same" role="status" hidden>Those are the same genre. Pick a different second one.</p>
-    <div class="strain left"><button id="go" class="mutate" disabled>Splice</button><button id="shut" type="button">Close</button></div>
+    <p id="same" role="status" hidden>The same genre is in there twice. Pick a different one.</p>
+    <div class="strain left"><button id="go" class="mutate" disabled>Splice</button><button id="wider" type="button">Add a third genre</button><button id="shut" type="button">Close</button></div>
     <p class="haze tip">On the map, drag one genre onto another to splice them.</p>
   </form>
   <section id="kept" hidden><h3>Saved on this device</h3><ul id="keptlist"></ul></section>

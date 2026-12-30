@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { LONGEST, copyOf, loopOf, readBeat, setNote, writeBeat } from '../public/beatbook.js';
+import { PARTS, bonds, grow, readHome, songBook, writeHome } from '../public/dna.js';
+import { buildGraph } from '../public/graph.js';
+import { GROOVES } from '../public/grooves.js';
+import { buildSky, legacy } from '../public/sky.js';
+import { mixBeat, readSplice, writeSplice } from '../public/splice.js';
+import { byVibe, vibeSlugs } from '../public/vibes.js';
+
+globalThis.matchMedia ??= () => ({ matches: false }); // releases.js draws too, and asks for this on load
+const { shard, shelve } = await import('../public/releases.js');
+const json = f => JSON.parse(readFileSync(new URL(`../public/data/${f}.json`, import.meta.url)));
+const graph = buildGraph(json('genres')), id = s => graph.bySlug.get(s), sky = buildSky(json('artists'), json('galaxy'), s => graph.nodes[id(s)]?.family ?? 'w'), songs = json('songs');
+
+test('a strand grows from what someone picked, in order, with nobody repeated by accident', () => {
+  for (const picks of [['artist:Q130798'], ['genre:salsa', 'genre:jazz'], ['artist:Q25095399', 'genre:house']]) {
+    const s = grow(sky, songs, picks), order = s.map(x => Object.keys(PARTS).indexOf(x.part)); assert.ok(s.length >= 8, picks.join()); assert.deepEqual(order, [...order].sort()); assert.equal(new Set(s.map(x => x.video)).size, s.length);
+    for (const [a, b] of bonds(sky, s)) assert.ok(sky.stars[s[a].star].down.some(l => l.to === s[b].star));
+  }
+  assert.ok(grow(sky, songs, ['artist:Q130798']).some(x => x.part === 'yours' && sky.stars[x.star].name === 'Kendrick Lamar')); assert.deepEqual(grow(sky, songs, ['artist:Q0', 'genre:nope', 'junk']), []);
+});
+test('home links survive a round trip and junk is refused', () => {
+  const picks = ['artist:Q130798', 'genre:trap']; assert.deepEqual(readHome(writeHome({ picks })).picks, picks);
+  const list = [...songBook(sky, songs).keys()].slice(0, 5); assert.deepEqual(readHome(writeHome({ songs: list, name: 'Late & loud +1' })), { picks: null, songs: list, name: 'Late & loud +1' });
+  assert.deepEqual(readHome('playlist=<script>+javascript:1').songs, []); assert.deepEqual(readHome('dna=evil:1+genre:TRAP').picks, []); for (const bad of ['trap', 'dna', 'dna=%E0%A4%A']) assert.equal(readHome(bad), null);
+});
+test('every beat on the site can be opened, linked and played in the maker', () => {
+  for (const g of GROOVES.values()) { const b = copyOf(g), link = writeBeat(b), again = readBeat(link); assert.ok(again, g.id); assert.equal(writeBeat(again), link, g.id); const loop = loopOf(again); assert.equal(loop.tracks.length, b.parts.length); assert.equal(loop.bar * loop.song[0].bars, b.parts[0].steps.length); }
+});
+test('the maker refuses links that are not beats', () => {
+  const good = writeBeat(copyOf(GROOVES.get('trap'))); assert.ok(readBeat(good));
+  for (const bad of ['beat=trap', 'beat=nope&per=4&parts=K,kick,0,,,5,x...', 'beat=trap&per=4&parts=K,constructor,0,,,5,x...', 'beat=trap&per=4&parts=K,kick,0,,,5,x..<', 'beat=trap&per=0&parts=K,kick,0,,,5,x...', `beat=trap&per=4&parts=K,kick,0,,,5,${'x'.repeat(LONGEST + 1)}`, 'beat=trap&per=4&parts=K,kick,0,,,5,x...~S,snare,0,,,5,x.']) assert.equal(readBeat(bad), null, bad);
+});
+test('notes can be put in, lengthened over and taken out', () => {
+  assert.equal(setNote('........', 2, 7, 3), '..7__...'); assert.equal(setNote('..7__...', 3, null), '........'); assert.equal(setNote('..7____.', 3, 5, 2), '..75_...');
+});
+test('three and four genres mix by weight', () => {
+  const s = { a: id('trap'), b: id('salsa'), beat: 0, swap: false, name: '', rest: [id('jazz')], mix: [50, 30, 20] }; assert.deepEqual(readSplice(graph, writeSplice(graph, s)), s); assert.equal(readSplice(graph, 'splice=trap+salsa+trap'), null); assert.equal(readSplice(graph, 'splice=trap+salsa+jazz+rock-music+funk'), null);
+  const all = [...GROOVES.values()]; for (let i = 0; i < 600; i++) { const list = [0, 1, 2, 3].slice(0, 2 + i % 3).map(k => ({ groove: all[(i * 37 + k * 61) % all.length], w: (i * 13 + k * 29) % 101 })); if (!list.some(x => x.w)) continue; const g = mixBeat(list); assert.ok(g.parts.length && g.parts.length <= 8); assert.ok(g.bpm > 20 && g.bpm < 400); assert.ok(g.parts.every(p => p.steps.length && p.steps[0] !== '_')); }
+  assert.equal(mixBeat([{ groove: GROOVES.get('trap'), w: 0 }, { groove: GROOVES.get('house'), w: 9 }]).id, 'house');
+});
+test('a vibe finds genres', () => {
+  assert.deepEqual(vibeSlugs().filter(s => !graph.bySlug.has(s)), []); assert.ok(byVibe(graph, 'rainy late night').includes(id('trip-hop'))); assert.ok(byVibe(graph, 'gym').includes(id('hardstyle'))); assert.deepEqual(byVibe(graph, 'the of <b>'), []); assert.deepEqual(byVibe(graph, ''), []);
+});
+test('releases are found and sorted', () => {
+  assert.equal(shard('Q2831'), '0f'); const s = shelve([['A', 2000, 0, [], 0], ['B', 2001, 2, [['X', 0]], 0], ['C', 2002, 2, [['Y', 'Q1']], 1]]); assert.deepEqual(s.map(x => [x.name, x.list.length]), [['Albums', 1], ['Singles', 1], ['Featured on', 1]]);
+});
+test('there are fifty legends, and their reach adds up', () => {
+  assert.equal(sky.legends.length, 50); const { all, decades } = legacy(sky, sky.legends[0]); assert.ok(all >= sky.stars[sky.legends[0]].down.length); assert.ok(decades.reduce((n, d) => n + d[1], 0) <= all);
+});

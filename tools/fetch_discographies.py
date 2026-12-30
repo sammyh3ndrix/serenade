@@ -25,6 +25,12 @@ def everyone():
     return [a[0] for a in people + sky["people"] if re.fullmatch(r"Q\d+", a[0])]
 
 
+def before_records():
+    """People who died before records were common. What's listed for them is other people's recordings of their music, so it isn't a discography."""
+    people = json.loads((ROOT / "public/data/artists.json").read_text(encoding="utf-8"))["artists"]
+    return {a[0] for a in people if a[4] and a[4] < 1925}
+
+
 def musicbrainz_ids():
     if IDS.exists():
         return json.loads(IDS.read_text(encoding="utf-8"))
@@ -84,10 +90,10 @@ def small(entry, known):
 
 
 def build():
-    known = {mb: i for i, (mb, _) in musicbrainz_ids().items()}
+    known, old = {mb: i for i, (mb, _) in musicbrainz_ids().items()}, before_records()
     files, count = {f"{n:02x}": {} for n in range(256)}, 0
     for e in collected():
-        rows = small(e, known)
+        rows = [] if e["id"] in old else small(e, known)
         if rows:
             files[shard(e["id"])][e["id"]] = rows; count += len(rows)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -98,8 +104,8 @@ def build():
 
 if __name__ == "__main__":
     if "--build" not in sys.argv:
-        ids, done = musicbrainz_ids(), {e["id"] for e in collected()}
-        todo = sorted((i for i in ids if i not in done), key=lambda i: -ids[i][1])
+        old = before_records(); ids, done = musicbrainz_ids(), {e["id"] for e in collected()}
+        todo = sorted((i for i in ids if i not in done and i not in old), key=lambda i: -ids[i][1])
         limit = time.time() + 60 * float(sys.argv[1] if len(sys.argv) > 1 else 600)
         with RAW.open("a", encoding="utf-8", newline="\n") as f:
             for n, i in enumerate(todo, 1):
