@@ -1,5 +1,5 @@
 // Real songs through YouTube's own player, with a small set of controls beside it. The video stays on screen while it plays, as YouTube asks. Nothing loads from YouTube until the first song.
-import { $, calm, el, svg } from './dom.js';
+import { alike, $, calm, el, svg } from './dom.js';
 
 const START = 35; // seconds in: past the intro of most songs
 let api = null, player = null, making = null, box = null, words = null, ui = null, now = null, fading = 0, told = null, cued = null, ticking = 0, ad = null; // ad: { on } while YouTube plays one before or during a song; on is false when it is paused
@@ -21,7 +21,7 @@ const ICONS = { play: 'M7 4l13 8-13 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', ne
 const icon = (name, label, onclick) => { const p = svg('path', { d: ICONS[name] }), b = el('button', { type: 'button', onclick }, svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, p)); b.setAttribute('aria-label', label); b.turn = (n, l) => { p.setAttribute('d', ICONS[n]); b.setAttribute('aria-label', l); }; return b; };
 function furnish() {
   words = el('p'); const stop = el('button', { type: 'button', className: 'stop', textContent: 'Stop', onclick: () => juke.stop() }), size = el('button', { type: 'button', className: 'stop', textContent: 'Bigger' }); stop.setAttribute('aria-label', 'Stop the song');
-  size.onclick = () => { size.textContent = box.classList.toggle('big') ? 'Smaller' : 'Bigger'; juke.onbox?.(); };
+  const like = el('button', { type: 'button', className: 'stop', textContent: 'Make one like this', onclick: () => { if (now) alike(now.title, now.artist); } }); size.onclick = () => { size.textContent = box.classList.toggle('big') ? 'Smaller' : 'Bigger'; juke.onbox?.(); };
   const pause = icon('pause', 'Pause', () => { try { (ad ? ad.on : player.getPlayerState() === 1) ? player.pauseVideo() : player.playVideo(); } catch { /* not ready */ } }), prev = icon('prev', 'Previous song', () => juke.prev?.()), next = icon('next', 'Next song', () => juke.next?.());
   const seek = el('input', { type: 'range', min: 0, max: 1000, step: 1, value: 0 }), at = el('span', { textContent: '0:00' }); seek.setAttribute('aria-label', 'Place in the song'); let held = false, last = -1;
   seek.oninput = () => { held = true; seek.style.setProperty('--at', seek.value / 10 + '%'); }; seek.onchange = () => { held = false; try { player.seekTo(player.getDuration() * seek.value / 1000, true); } catch { /* not ready */ } };
@@ -30,7 +30,7 @@ function furnish() {
     // During an ad YouTube calls the video "not started", yet its clock runs. A video that can't play has a clock that stands still.
     if (player.getPlayerState() !== -1) ad = null; else if (last >= 0 && t > last && t - last < 2) { if (!ad && told) fade(80, calm ? 1 : 900); ad = { on: true }; pause.turn('pause', 'Pause'); } else if (ad?.on && t === last) { ad.on = false; pause.turn('play', 'Play'); }
     last = t; seek.disabled = !!ad; if (ad) { at.textContent = 'Ad'; return; } if (!d || told) return; juke.ontick?.(t, d); at.textContent = time(t); if (!held) { seek.value = t / d * 1000; seek.style.setProperty('--at', t / d * 100 + '%'); } } catch { /* not ready */ } } };
-  box = el('section', { id: 'juke', hidden: true }, el('div', { className: 'tube' }, el('div', { id: 'tube' })), el('div', { className: 'deck' }, words, el('div', { className: 'keys' }, prev, pause, next, at), seek, el('div', { className: 'ends' }, size, stop))); box.setAttribute('aria-label', 'Song playing'); document.querySelector('.views').before(box);
+  box = el('section', { id: 'juke', hidden: true }, el('div', { className: 'tube' }, el('div', { id: 'tube' })), el('div', { className: 'deck' }, words, el('div', { className: 'keys' }, prev, pause, next, at), seek, el('div', { className: 'ends' }, size, like, stop))); box.setAttribute('aria-label', 'Song playing'); document.querySelector('.views').before(box);
 }
 async function ready() {
   if (!box) furnish(); await load();
@@ -50,7 +50,7 @@ export const onNow = () => { try { return player.getVideoData().title ?? ''; } c
 
 /** Plays [video, title, year] by someone. Resolves to true once it can be heard, after any ad, or false if it can't be played here. */
 export async function playSong([video, title, year], artist, start = START) {
-  const mine = now = { video }; settle(false); juke.onchange();
+  const mine = now = { video, title, artist }; settle(false); juke.onchange();
   try { await ready(); } catch { if (now === mine) hush(true); return false; } if (now !== mine) return false;
   words.replaceChildren(el('b', { textContent: title }), ` ${artist}${year ? `, ${year}` : ''}`); show(true); ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; ui.pause.turn('pause', 'Pause'); clearInterval(ticking); ticking = setInterval(ui.tick, 500);
   const heard = new Promise(r => { told = r; }), late = setTimeout(() => { if (now === mine && !ad) settle(false); }, 7000);

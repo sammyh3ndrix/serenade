@@ -1,5 +1,5 @@
 // The artist galaxy's screen: the panel, the names among the stars, and what a click does. Loaded the first time the galaxy is opened.
-import { $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
+import { alike, $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
 import { arrange, shown as performed } from './arrange.js';
 import { getPeople, getSky, getSongs as loadSongs } from './atlas.js';
 import { CRACK, THUMP, hits, lengthOf } from './band.js';
@@ -293,7 +293,7 @@ export async function createStarmap({ canvas, world, graph }) {
     const mine = el('div', { className: 'songs' }), records = el('div'); out.push(mine, records); const gone = () => current?.artist !== s.id, start = (song, n = -1) => { endRide(); stage.playing(n < 0 ? null : n); playSong(song, s.name, 0).then(ok => { if (!ok && !gone()) stage.playing(null); }); };
     getSongs().then(() => {
       const list = songs[s.id] ?? []; if (gone() || !mine.isConnected) return; orbiting = { list, start }; stage.orbit(i, list.length);
-      if (list.length) mine.append(h2('Songs'), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => start(song, n); b.onpointerenter = () => stage.overSong(n); b.onpointerleave = () => stage.overSong(null); return b; }));
+      if (list.length) mine.append(h2('Songs'), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => start(song, n); b.onpointerenter = () => stage.overSong(n); b.onpointerleave = () => stage.overSong(null); return b; })); mine.after(el('button', { type: 'button', className: 'likeit', textContent: 'Make a beat like theirs', onclick: () => alike('', s.name) }));
       getReleases(s.id).then(rows => { if (gone() || !records.isConnected || !rows.length) return; records.append(h2('Discography'), discography(rows, { owner: s.id, songs: list, play: song => start(song, list.indexOf(song)), more: (title, by) => youtube(`${by ?? s.name} ${title}`), known: id => sky.byId.has(id) }), el('p', { className: 'haze credits' }, 'From ', link('https://musicbrainz.org', 'MusicBrainz'), '.')); }).catch(err => console.error(err));
     });
     let bolts = [], spots = null;

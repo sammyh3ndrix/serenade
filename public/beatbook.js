@@ -4,6 +4,7 @@ import { VOICES, chordOf, isPitched, lengthOf, lowest } from './band.js';
 import { GROOVES, paint } from './grooves.js';
 import { notesOf, nameOf } from './studio.js';
 import { tidy } from './splice.js';
+import { EFFECTS } from './voice.js';
 
 export const MOST_PARTS = 10, LONGEST = 128, TEMPO = [40, 260];
 /** What can be added, by the name people know it by. */
@@ -17,13 +18,13 @@ export function copyOf(groove) {
   const total = Math.min(LONGEST, lengthOf(groove));
   // Splices and solo instruments aren't in the book, so those count as built on the style that brought the drums.
   const source = [groove.source?.id, groove.id, groove.drummer, ...(groove.from ?? [])].find(i => GROOVES.has(i)) ?? 'folk';
-  return { source, name: '', bpm: groove.bpm, per: groove.per, swing: !!groove.swing, parts: groove.parts.slice(0, MOST_PARTS).map(p => ({ label: p.label, voice: p.voice, shift: p.shift ?? 0, chord: p.chord ?? '', args: p.args ?? [], loud: 5, steps: Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]).join('').replace(/^_+/, m => '.'.repeat(m.length)) })) };
+  return { source, name: '', bpm: groove.bpm, per: groove.per, swing: !!groove.swing, fx: [], parts: groove.parts.slice(0, MOST_PARTS).map(p => ({ label: p.label, voice: p.voice, shift: p.shift ?? 0, chord: p.chord ?? '', args: p.args ?? [], loud: 5, steps: Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]).join('').replace(/^_+/, m => '.'.repeat(m.length)) })) };
 }
 
-/* #beat=salsa&bpm=180&per=4&swing=1&name=Late%20night&parts=Kick,kick,0,,,5,x...x...~...  Everything in the beat is in its address. */
+/* #beat=salsa&bpm=180&per=4&swing=1&fx=tune_echo&name=Late%20night&parts=Kick,kick,0,,,5,x...x...~...  Everything in the beat is in its address. fx: the voice effects that suit it, if it was made to go with some. */
 const num = (v, lo, hi, or) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : or; };
 export function writeBeat(b) {
-  return `beat=${b.source}&bpm=${b.bpm}&per=${b.per}` + (b.swing ? '&swing=1' : '') + (b.name ? `&name=${encodeURIComponent(b.name)}` : '') + '&parts=' + b.parts.map(p => [encodeURIComponent(p.label), p.voice, p.shift, p.chord, p.args.join('_'), p.loud, p.steps].join(',')).join('~');
+  return `beat=${b.source}&bpm=${b.bpm}&per=${b.per}` + (b.swing ? '&swing=1' : '') + (b.fx?.length ? '&fx=' + b.fx.join('_') : '') + (b.name ? `&name=${encodeURIComponent(b.name)}` : '') + '&parts=' + b.parts.map(p => [encodeURIComponent(p.label), p.voice, p.shift, p.chord, p.args.join('_'), p.loud, p.steps].join(',')).join('~');
 }
 /** Reads a link someone sent. Anything that isn't a proper beat gives null. */
 export function readBeat(hash) {
@@ -35,7 +36,7 @@ export function readBeat(hash) {
     parts.push({ label: text(label) || voice, voice, shift: num(shift, -48, 48, 0), chord, args: args ? args.split('_').map(Number).filter(n => Number.isFinite(n) && n >= 0 && n < 5000).slice(0, 4) : [], loud: num(loud, 0, 9, 5), steps });
   }
   if (!per || !parts.length || parts.some(p => p.steps.length !== parts[0].steps.length) || parts[0].steps.length < 2) return null;
-  return { source: said[1], name: text(raw.name), bpm: num(raw.bpm, ...TEMPO, 100), per, swing: raw.swing === '1', parts };
+  return { source: said[1], name: text(raw.name), bpm: num(raw.bpm, ...TEMPO, 100), per, swing: raw.swing === '1', fx: [...new Set((raw.fx ?? '').split('_').filter(k => Object.hasOwn(EFFECTS, k)))].slice(0, 5), parts };
 }
 
 /** The colour of each part, the way the site picks them. */

@@ -8,6 +8,8 @@ export const hue = (node, c) => { node.style.setProperty('--c', c); return node;
 export const youtube = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
 
 /** A search box with a list under it. find(text) gives ids, tell(id) gives [name, small print], pick(id) is called with the choice. */
+/** Opens "Make one like this", for a song if one is named. app.js listens for it. */
+export const alike = (song = '', artist = '') => dispatchEvent(new CustomEvent('alike', { detail: [song, artist] }));
 export function combo(q, results, { find, tell, pick, none }) {
   let found = [], active = 0;
   const close = () => { results.hidden = true; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); };

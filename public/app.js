@@ -434,6 +434,8 @@ async function enterHome() {
   catch (err) { console.error(err); opening_ = null; if (atHome) location.hash = 'cloud-rap'; return; }
   const now = readHome(location.hash.slice(1)); if (atHome && now) home.show(now);
 }
+/** "Make one like this", over whatever page is showing. */
+let likes = null; addEventListener('alike', async e => { try { (await (likes ??= import('./alike.js').then(m => m.createAlike({ graph, go: link => { location.hash = link; } })))).open(...e.detail); } catch (err) { console.error(err); likes = null; } });
 /** The beat maker, on a page of its own. */
 let maker = null, atMaker = false;
 async function openMaker(groove) { const { copyOf, writeBeat } = await import('./beatbook.js'); location.hash = writeBeat(copyOf(groove)); }

@@ -33,6 +33,10 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 **The beat maker** (`public/maker.js`, `public/beatbook.js`) opens any genre's beat as a grid. The whole beat is in its address, and it can be saved as a WAV file.
 
+**Recording** (`public/booth.js`, `public/takes.js`) puts any number of takes over a beat. It checks for headphones first, by playing three beeps and listening for them in the mic, and uses the same check to line takes up with the beat. Without headphones it falls back to the browser's echo cancellation. Takes are stored dry in the browser's own database, so effects, volume and timing can change afterwards and nothing is uploaded.
+
+**Make one like this** (`public/alike.js`) turns a song into new beats. From a name, it goes by the artist's genres. From a sound file or 20 seconds of mic, `public/ear.js` also works out the speed, key and closest style, on the device. It never copies notes or sounds from the song. Voice effects come from a hand-written table in `public/styles.js`, not from the audio. `public/data/ear.json` holds what each style looks like to it; after changing `public/grooves.js`, remake that file with `tools/ear.html`.
+
 **Hand control** in the beat maker lets each finger hold a voice effect or a layer of the beat. A fist is the plain voice; every open finger adds what it holds. `public/handstage.js` finds the hand with [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0), served from `public/vendor/hands/` with its usage reporting switched off (`tools/vendor_hands.js`), and only loaded when someone turns hand control on. `public/voice.js` is the microphone and its effects, and `public/tune.js` is the autotune: it follows the note being sung and moves it to the nearest one in the beat's scale. Camera and microphone never leave the device.
 
 **The search** also takes a feeling, such as "rainy late night drive". `public/vibes.js` matches it against a hand-written word book and the genres' own descriptions, all in the browser.

@@ -1,6 +1,6 @@
 // The home page. Pick what you love and it grows into a strand of songs; save strands as playlists; every genre is listed underneath.
 import { getPhotos, getSky, getSongs, photo } from './atlas.js';
-import { $, calm, combo, el, hue, small, store } from './dom.js';
+import { alike, $, calm, combo, el, hue, small, store } from './dom.js';
 import { PARTS, bonds, grow, pickOf, songBook, tidy, writeHome } from './dna.js';
 import { hush, juke, onNow, playSong, readList } from './jukebox.js';
 import { createAura } from './aura.js';
@@ -160,7 +160,7 @@ export async function createHome({ graph, builder, saved }) {
     const lists = playlists(), made = saved(), beats = savedBeats(), row = (href, called, colors, more) => el('li', {}, el('a', { href }, glyph(colors), el('b', { textContent: called }), el('span', { textContent: more })));
     shelf.replaceChildren(el('h2', { textContent: 'Your playlists' }), el('ul', {}, ...lists.map(p => row('#' + writeHome(p), p.name || 'Playlist', p.songs.map(v => book.get(v)).filter(Boolean).map(s => color(s.star)), `${p.songs.length} songs`)), el('li', {}, b('Start an empty playlist', () => { location.hash = 'playlist='; }, 'new'))),
       ...(made.length ? [el('h2', { textContent: 'Your splices' }), el('ul', {}, ...made.map(s => row('#' + s.link, s.name, [...Array(8)].map((_, i) => s.colors[i % 2]), 'Splice')))] : []),
-      ...(beats.length ? [el('h2', { textContent: 'Your beats' }), el('ul', {}, ...beats.map(s => row('#' + s.link, s.name, s.colors, 'Beat')))] : []));
+      el('h2', { textContent: 'Your beats' }), el('ul', {}, ...beats.map(s => row('#' + s.link, s.name, s.colors, 'Beat')), el('li', {}, b('Make a beat like a song', () => alike(), 'new'))));
   }
   rows.append(el('h2', { textContent: 'Every kind of music' }), ...sky.regions.map(r => { const all = [...r.genres].sort((x, y) => sky.genres[y].members.size - sky.genres[x].members.size); let shown = 14; const list = el('p'), more = b('More', () => { shown += 60; fill(); });
     const fill = () => { list.replaceChildren(...all.slice(0, shown).map(n => el('a', { href: '#' + sky.genres[n].slug, textContent: genreName(sky.genres[n].slug) })), ...(shown < all.length ? [more] : [])); }; fill();

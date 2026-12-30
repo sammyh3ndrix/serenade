@@ -15,13 +15,13 @@ const getTracker = () => tracker ??= (async () => {
 })().catch(err => { tracker = null; throw err; });
 const saved = () => { try { const j = JSON.parse(store.get('hand')); return Array.isArray(j) && j.length === 5 && j.every(x => x === '' || x in EFFECTS || /^beat[0-4]$/.test(x)) ? j : null; } catch { return null; } };
 
-/** parts(), colors(), notes() and bpm() describe the beat. onready: a hand can be seen from now on. onchange: layers of the beat came or went. onstop: the camera is off. */
-export function createHand({ parts, colors, notes, bpm, onready, onchange, onstop }) {
+/** parts(), colors(), notes() and bpm() describe the beat. suits(): the voice effects made to go with it, if any. onready: a hand can be seen from now on. onchange: layers of the beat came or went. onstop: the camera is off. */
+export function createHand({ parts, colors, notes, bpm, suits, onready, onchange, onstop }) {
   const button = (textContent, onclick) => el('button', { type: 'button', textContent, onclick }), video = el('video', { muted: true, playsInline: true }), canvas = el('canvas'), ctx = canvas.getContext('2d'), status = el('p', { className: 'lead' }), list = el('ul'), fingers = createFingers(), view = el('div', { className: 'lens' }, video, canvas);
   const again = button('Try again', () => start()), mic = button('Turn on the mic', () => voice ? hush() : speak()), volume = el('input', { type: 'range', min: 0, max: 2, step: .05, value: 1 }), loud = el('label', { className: 'tempo', hidden: true }, 'Your voice', volume), title = el('h2'), tip = el('p', { className: 'haze', role: 'status' }), kinds = el('div', { className: 'shelves', role: 'group' }, button('Voice effects', () => all(VOICE)), button('Beat layers', () => all(beatJobs())));
   status.setAttribute('role', 'status'); canvas.setAttribute('aria-hidden', 'true'); kinds.setAttribute('aria-label', 'What your hand controls'); mic.className = 'mutate'; again.hidden = true;
   const box = el('section', { className: 'hand', hidden: true }, view, el('div', {}, title, status, kinds, list, el('div', { className: 'strain left' }, mic, loud), tip, el('div', { className: 'strain left' }, again, button('Turn off the camera', () => stop())), el('p', { className: 'haze', textContent: 'Your camera and mic stay on this device.' }))); box.setAttribute('aria-label', 'Hand control');
-  let jobs = saved() ?? VOICE, on = false, turn = 0, stream = null, layers = [], points = null, seen = 0, ever = false, beatAt = [], frame = 0, last = -1, spoken = '', failed = 0, voice = null, opening = false;
+  let jobs = saved() ?? VOICE, on = false, turn = 0, stream = null, layers = [], points = null, seen = 0, ever = false, beatAt = [], frame = 0, last = -1, spoken = '', failed = 0, voice = null, opening = false, lent = false;
   const say = text => { if (text !== spoken) status.textContent = spoken = text; }, beatJobs = () => FINGERS.map((_, f) => { const k = layersOf(parts()).findIndex(l => l.finger === f); return k < 0 ? '' : 'beat' + k; });
   /** What a finger holds: { name, color, layer }, or null when it holds nothing. */
   const held = f => { const j = jobs[f]; if (j in EFFECTS) return { name: EFFECTS[j][0], color: EFFECTS[j][1] }; const layer = j ? layers[+j[4]] : null; return layer ? { name: layer.name, color: colors()[layer.parts[0]], layer } : null; }, sings = () => jobs.some(j => j in EFFECTS), beats = () => FINGERS.some((_, f) => held(f)?.layer);
@@ -41,19 +41,21 @@ export function createHand({ parts, colors, notes, bpm, onready, onchange, onsto
 
   /* ---------- the mic ---------- */
   async function speak() {
-    if (opening) return; opening = true; mic.disabled = true; tip.textContent = 'Allow the mic when your browser asks.';
-    try { const got = await openVoice({ onhowl: () => { tip.textContent = 'Muted: your speakers were feeding back into the mic. Put headphones on, then move the volume to carry on.'; volume.value = 0; }, onend: () => { voice = null; quiet(); tip.textContent = 'The mic was unplugged or switched off.'; } }); if (box.hidden) got.close(); else { voice = got; volume.value = 1; mic.textContent = 'Turn off the mic'; loud.hidden = false; tip.textContent = 'You’ll hear yourself with a slight delay. Wired headphones have the least.'; tune(); apply(); } }
+    if (opening || lent) return; opening = true; mic.disabled = true; tip.textContent = 'Allow the mic when your browser asks.';
+    try { const got = await openVoice({ onhowl: () => { tip.textContent = 'Muted: your speakers were feeding back into the mic. Put headphones on, then move the volume to carry on.'; volume.value = 0; }, onend: () => { voice = null; quiet(); tip.textContent = 'The mic was unplugged or switched off.'; } }); if (box.hidden || lent) got.close(); else { voice = got; volume.value = 1; mic.textContent = 'Turn off the mic'; loud.hidden = false; tip.textContent = 'You’ll hear yourself with a slight delay. Wired headphones have the least.'; tune(); apply(); } }
     catch (err) { console.error(err); quiet(); tip.textContent = WHY.mic[err.name] ?? 'The mic didn’t start. Try again.'; } opening = false; mic.disabled = false;
   }
   function quiet() { mic.textContent = 'Turn on the mic'; loud.hidden = true; tip.textContent = 'Put headphones on first, or your speakers will feed back into the mic.'; }
-  function hush() { voice?.close(); voice = null; quiet(); }
+  function hush() { if (!lent) voice?.close(); voice = null; lent = false; quiet(); mic.hidden = false; }
+  /** The recording booth has a mic open, so the hand works on that one. null: the booth has closed it. */
+  function lend(v) { if (!v && !lent) return; hush(); if (!v || box.hidden) return; voice = v; lent = true; mic.hidden = true; loud.hidden = true; tip.textContent = 'Your hand changes the voice you’re recording. Its moves are kept with the take.'; tune(); if (ever) apply(); }
   /** Call when the notes or speed of the beat change. */
   const tune = () => voice?.fit(notes(), bpm());
   volume.oninput = () => { voice?.volume(+volume.value); if (+volume.value) tip.textContent = 'You’ll hear yourself with a slight delay. Wired headphones have the least.'; };
 
   /* ---------- the camera ---------- */
   async function start() {
-    const mine = ++turn; box.hidden = false; again.hidden = true; ever = false; points = null; rest(); lay(); if (!voice) quiet(); say('Allow the camera when your browser asks.'); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const mine = ++turn; box.hidden = false; again.hidden = true; ever = false; points = null; const fits = suits(); if (fits.length) jobs = FINGERS.map((_, f) => fits[f] ?? ''); rest(); lay(); if (!voice) quiet(); say('Allow the camera when your browser asks.'); box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('No camera support'), { name: 'NotFoundError' });
       const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false }); if (mine !== turn) return got.getTracks().forEach(t => t.stop());
@@ -90,7 +92,7 @@ export function createHand({ parts, colors, notes, bpm, onready, onchange, onsto
       ctx.font = `600 ${15 * u}px Instrument, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4 * u; ctx.strokeStyle = '#05060fcc'; const half = ctx.measureText(job.name).width / 2 + 6, lx = Math.max(half, Math.min(w - half, tx)), ly = Math.max(12 * u, ty - (f % 2 ? 0 : 14 * u)); ctx.strokeText(job.name, lx, ly); ctx.fillText(job.name, lx, ly);
     });
   }
-  return { box, start, stop, lay, tune, get on() { return on; },
+  return { box, start, stop, lay, tune, lend, get on() { return on; },
     /** Whether part i of the beat should be heard. Parts no finger holds always play. */
     plays(i) { if (!on) return true; const f = FINGERS.findIndex((_, f) => held(f)?.layer?.parts.includes(i)); return f < 0 || fingers.up[f]; },
     /** These parts just played a note. */ pulse(hits) { const t = performance.now(); FINGERS.forEach((_, f) => { if (held(f)?.layer?.parts.some(i => hits.includes(i))) beatAt[f] = t; }); } };

@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>Style fingerprints</title>
+<p>Plays every style's beat silently and works out what public/ear.js sees in it. Open this from a local server at the project's root, then save what it shows as public/data/ear.json.</p><button>Start</button><pre></pre>
+<script type="module">
+import { arrange } from '../public/arrange.js';
+import { copyOf, grooveOf } from '../public/beatbook.js';
+import { RATE, print } from '../public/ear.js';
+import { GROOVES } from '../public/grooves.js';
+import { mutate } from '../public/mutate.js';
+import { renderBeat } from '../public/studio.js';
+const mono = b => { const x = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) b.getChannelData(c).forEach((v, i) => { x[i] += v / b.numberOfChannels; }); return x; };
+/** The fullest parts of a song, about half a minute of them. */
+function busiest(full) { const bar = full.bar * 60 / full.bpm / full.per, song = [...full.song].sort((a, b) => Object.keys(b.play).length - Object.keys(a.play).length), keep = []; let s = 0; for (const p of song) { if (s > 16) break; keep.push(p); s += p.bars * bar; } return { ...full, song: keep }; }
+/** One style: its own beat and two mutations of it, averaged. */
+async function one(g, common) {
+  let sum = null; for (const seed of [0, 2, 3]) {
+    const b = copyOf(seed ? mutate(g, seed) : g); b.source = g.id; const p = print(mono(await renderBeat(busiest(arrange(grooveOf(b))), RATE)), b.bpm, g.per), rows = [p.tone, ...p.lines];
+    if (!sum) { sum = rows.map(r => Array.from(r)); continue; }
+    // Bars are laid down starting anywhere, so each is turned until it lines up with the first.
+    const n = rows[1].length; let best = [-1, 0]; for (let t = 0; t < n; t++) { let s = 0; for (let k = 1; k < 4; k++) for (let i = 0; i < n; i++) s += sum[k][i] * rows[k][(i + t) % n]; if (s > best[0]) best = [s, t]; }
+    sum = sum.map((r, k) => r.map((v, i) => v + rows[k][k ? (i + best[1]) % n : i]));
+  }
+  return [g.bpm, g.per, common, ...sum.map(r => r.map(v => Math.round(v / 3 * 100) / 100))];
+}
+window.make = async () => {
+  const { genres } = await (await fetch('../public/data/artists.json')).json(), many = id => { const g = genres[id] ?? {}; return new Set(Object.values(g).flat().filter(v => typeof v === 'number')).size; }, top = Math.log1p(Math.max(...[...GROOVES.keys()].map(many)));
+  const list = [...GROOVES.values()], out = {}, lane = async () => { for (let g; (g = list.shift());) { out[g.id] = await one(g, Math.round(Math.log1p(many(g.id)) / top * 100) / 100); document.querySelector('pre').textContent = `${Object.keys(out).length} of ${GROOVES.size}`; } };
+  await Promise.all(Array.from({ length: Math.min(8, navigator.hardwareConcurrency || 4) }, lane)); return Object.fromEntries([...GROOVES.keys()].map(k => [k, out[k]]));
+};
+document.querySelector('button').onclick = async () => { document.querySelector('pre').textContent = JSON.stringify(await make()); };
+</script>

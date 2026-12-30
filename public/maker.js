@@ -2,24 +2,26 @@
 import { arrange } from './arrange.js';
 import { HITS, KIT, BAND, LONGEST, MOST_PARTS, TEMPO, colorsOf, copyOf, grooveOf, loopOf, noteName, readBeat, scaleOf, setNote, keyOf, wav, writeBeat } from './beatbook.js';
 import { isPitched, lowest } from './band.js';
-import { el, hue, store } from './dom.js';
+import { alike, el, hue, store } from './dom.js';
 import { GROOVES } from './grooves.js';
 import { mutate } from './mutate.js';
 import { tidy } from './splice.js';
 import { playBeat, renderBeat, stopBeat, taste } from './studio.js';
+import { EFFECTS } from './voice.js';
+import { findSong, saveSong, bare } from './takes.js';
 
 const read = () => { try { const v = JSON.parse(store.get('beats') ?? '[]'); return Array.isArray(v) ? v.filter(b => typeof b === 'string' && readBeat(b)) : []; } catch { return []; } };
 /** Beats saved on this device, newest first: [{ link, name, colors }]. */
 export const savedBeats = () => read().map(link => { const b = readBeat(link); return { link, name: b.name || `${GROOVES.get(b.source).name} beat`, colors: colorsOf(b) }; });
 
 export function createMaker() {
-  let beat = null, colors = [], live = null, picked = 0, tool = 'x', long = 0, past = [], playing = false, rows = [], solo = null, kept = null, hand = null;
+  let beat = null, colors = [], live = null, picked = 0, tool = 'x', long = 0, past = [], playing = false, rows = [], solo = null, kept = null, hand = null, booth = null, song = null, looked = 0;
   const b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
   const name = el('input', { type: 'text', className: 'big', placeholder: 'Name your beat', maxLength: 40, autocomplete: 'off', spellcheck: false }), lead = el('p', { className: 'lead' }); name.setAttribute('aria-label', 'Name your beat');
-  const play = b('Play', () => playing ? stopBeat() : start(), 'mutate'), reach = b('Hand control', takeHand), undo = b('Undo', back), save = b('Save', keep), copy = b('Copy link', share), down = b('Download', download), change = b('Mutate', () => { const g = mutate(grooveOf(beat), 1 + Math.floor(Math.random() * 4e9)); edit(() => { const c = copyOf(g); if (c.parts[0].steps.length <= LONGEST) beat = { ...beat, bpm: c.bpm, parts: c.parts.map((p, i) => ({ ...p, loud: beat.parts[i]?.loud ?? 5 })) }; }, true); });
+  const play = b('Play', () => playing ? stopBeat() : start(), 'mutate'), record = b('Record', takeBooth), reach = b('Hand control', takeHand), undo = b('Undo', back), save = b('Save', keep), copy = b('Copy link', share), down = b('Download', download), like = b('Make one like a song', () => { if (playing) stopBeat(); alike(); }), change = b('Mutate', () => { const g = mutate(grooveOf(beat), 1 + Math.floor(Math.random() * 4e9)); edit(() => { const c = copyOf(g); if (c.parts[0].steps.length <= LONGEST) beat = { ...beat, bpm: c.bpm, parts: c.parts.map((p, i) => ({ ...p, loud: beat.parts[i]?.loud ?? 5 })) }; }, true); });
   const speed = el('input', { type: 'range', min: TEMPO[0], max: TEMPO[1], step: 1 }), bpm = el('output'), swing = el('input', { type: 'checkbox' }); speed.setAttribute('aria-label', 'Tempo');
   const grid = el('div', { className: 'grid' }), side = el('section', { className: 'bench' }), said = el('p', { className: 'hide', role: 'status' });
-  const page = el('section', { id: 'maker' }, name, lead, el('div', { className: 'under' }, el('div', { className: 'strain left' }, play, reach, change, undo, save, copy, down), el('label', { className: 'tempo' }, speed, bpm), el('label', { className: 'auto' }, swing, 'Swing')), grid, side, said); page.setAttribute('aria-label', 'Beat maker'); document.querySelector('main').before(page);
+  const page = el('section', { id: 'maker' }, name, lead, el('div', { className: 'under' }, el('div', { className: 'strain left' }, play, record, reach, change, undo, save, copy, down, like), el('label', { className: 'tempo' }, speed, bpm), el('label', { className: 'auto' }, swing, 'Swing')), grid, side, said); page.setAttribute('aria-label', 'Beat maker'); document.querySelector('main').before(page);
 
   /* ---------- changing it ---------- */
   /** Every change goes through here, so it can be undone, is in the address, and is heard straight away. whole: the parts or timing changed, not just what they play. */
@@ -28,11 +30,19 @@ export function createMaker() {
   }
   function refresh(whole) {
     history.replaceState(history.state, '', '#' + writeBeat(beat)); undo.disabled = !past.length; speed.value = beat.bpm; bpm.textContent = `${beat.bpm} BPM`; swing.checked = beat.swing; hand?.tune(); if (kept !== null && kept !== writeBeat(beat)) save.textContent = 'Save changes';
-    if (whole) { picked = Math.min(picked, beat.parts.length - 1); draw(); if (playing) start(); return; }
+    follow(whole); if (whole) { picked = Math.min(picked, beat.parts.length - 1); draw(); if (playing) start(); return; }
     paintRows(); if (live) { const next = loopOf(beat); next.tracks.forEach((t, i) => { live.tracks[i].clips = t.clips; }); }
   }
   function back() { const was = past.pop(); if (!was) return; const old = beat; beat = readBeat(was); beat.name = old.name; refresh(beat.parts.length !== old.parts.length || beat.bpm !== old.bpm || beat.swing !== old.swing || beat.parts[0].steps.length !== old.parts[0].steps.length || beat.parts.some((p, i) => p.voice !== old.parts[i].voice || p.loud !== old.parts[i].loud || p.shift !== old.parts[i].shift)); }
   function start() { live = loopOf(beat); playing = playBeat(live, { length: beat.parts[0].steps.length, onStep: light, onStop: () => { playing = false; live = null; light(-1); play.textContent = 'Play'; }, plays: i => solo === null ? !hand || hand.plays(i) : i === solo, snap: () => hand?.on && solo === null ? onBeat() : 0 }); play.textContent = playing ? 'Stop' : 'No sound here'; }
+  /* ---------- recording over it ---------- */
+  const count = n => { record.textContent = n && (!booth || booth.box.hidden) ? n === 1 ? '1 take' : `${n} takes` : 'Record'; };
+  /** Takes belong to the beat they were sung over, so when that beat changes they come along, and it is saved as it goes. */
+  let later = 0; function follow(whole) { const open = booth && !booth.box.hidden, mine = open ? booth.song : song; if (mine?.order.length) { mine.link = bare(writeBeat(beat)); clearTimeout(later); later = setTimeout(() => { saveSong(mine).catch(console.error); keep(); }, 400); } if (open) booth.changed(whole); }
+  async function takeBooth() {
+    if (booth && !booth.box.hidden) return booth.close(); record.disabled = true; if (playing) stopBeat(); const mine = looked;
+    try { const { createBooth } = await import('./booth.js'); if (mine !== looked) return; if (!booth) { booth = createBooth({ beat: () => beat, handOn: () => !!hand?.on, onvoice: v => { v?.fit(keyOf(beat), beat.bpm); hand?.lend(v); }, ontakes: n => { if (n) keep(); }, onstop: () => { song = booth.song?.order.length ? booth.song : null; record.setAttribute('aria-pressed', 'false'); count(song?.order.length); } }); grid.before(booth.box); } record.setAttribute('aria-pressed', 'true'); await booth.start(song, beat.fx); count(0); } catch (err) { console.error(err); record.textContent = 'Recording didn’t load'; setTimeout(() => count(song?.order.length), 2500); } finally { record.disabled = false; }
+  }
   let lit = -1; function light(n) { if (n === lit) return; for (const r of rows) { r.cells[lit]?.classList.remove('now'); r.cells[n]?.classList.add('now'); } lit = n; if (hand?.on && n >= 0) hand.pulse(beat.parts.flatMap((p, i) => p.steps[n] === '.' || p.steps[n] === '_' ? [] : [i])); }
   /** Layers come and go on the beat. When the beat is slow that would feel late, so then it is every half beat. */
   const onBeat = () => 60 / beat.bpm > .5 && beat.per % 2 === 0 ? beat.per / 2 : beat.per;
@@ -40,7 +50,7 @@ export function createMaker() {
   /** The camera and its tracker are only loaded once someone asks for them. */
   async function takeHand() {
     if (hand && !hand.box.hidden) return hand.stop(); reach.disabled = true;
-    try { const { createHand } = await import('./handstage.js'); if (!hand) { hand = createHand({ parts: () => beat.parts, colors: () => colors, notes: () => keyOf(beat), bpm: () => beat.bpm, onready: beats => { if (beats && !playing) start(); }, onchange: dim, onstop: () => { reach.setAttribute('aria-pressed', 'false'); } }); grid.before(hand.box); } reach.setAttribute('aria-pressed', 'true'); hand.start(); } catch (err) { console.error(err); reach.textContent = 'Hand control didn’t load'; setTimeout(() => { reach.textContent = 'Hand control'; }, 2500); } reach.disabled = false;
+    try { const { createHand } = await import('./handstage.js'); if (!hand) { hand = createHand({ parts: () => beat.parts, colors: () => colors, notes: () => keyOf(beat), bpm: () => beat.bpm, suits: () => beat.fx ?? [], onready: beats => { if (beats && !playing) start(); }, onchange: dim, onstop: () => { reach.setAttribute('aria-pressed', 'false'); } }); grid.before(hand.box); } reach.setAttribute('aria-pressed', 'true'); hand.start(); if (booth?.voice) hand.lend(booth.voice); } catch (err) { console.error(err); reach.textContent = 'Hand control didn’t load'; setTimeout(() => { reach.textContent = 'Hand control'; }, 2500); } reach.disabled = false;
   }
   const hear = (i, step) => { if (!playing) taste(loopOf(beat), i, step); };
 
@@ -109,7 +119,7 @@ export function createMaker() {
   name.oninput = () => { beat.name = tidy(name.value); history.replaceState(history.state, '', '#' + writeBeat(beat)); if (kept !== null) save.textContent = 'Save changes'; }; name.onkeydown = e => { if (e.key === 'Enter') name.blur(); };
   speed.oninput = () => { bpm.textContent = `${speed.value} BPM`; }; speed.onchange = () => edit(() => { beat.bpm = +speed.value; }, true); swing.onchange = () => edit(() => { beat.swing = swing.checked; }, true);
   return {
-    show(next) { beat = next; past = []; picked = 0; solo = null; long = 0; tool = 'x'; const link = writeBeat(beat); kept = read().includes(link) ? link : null; save.textContent = kept ? 'Saved' : 'Save'; name.value = beat.name; speed.value = beat.bpm; bpm.textContent = `${beat.bpm} BPM`; swing.checked = beat.swing; undo.disabled = true; const g = GROOVES.get(beat.source); lead.replaceChildren('Built on ', el('a', { href: '#' + beat.source, textContent: g.name }), '. Tap to add or take out hits, and play it while you work.'); draw(); page.scrollTo(0, 0); },
-    leave() { if (playing) stopBeat(); hand?.stop(); },
+    show(next) { beat = next; past = []; picked = 0; solo = null; long = 0; tool = 'x'; const link = writeBeat(beat); kept = read().includes(link) ? link : null; save.textContent = kept ? 'Saved' : 'Save'; name.value = beat.name; speed.value = beat.bpm; bpm.textContent = `${beat.bpm} BPM`; swing.checked = beat.swing; undo.disabled = true; const g = GROOVES.get(beat.source); lead.replaceChildren('Built on ', el('a', { href: '#' + beat.source, textContent: g.name }), '. Tap to add or take out hits, and play it while you work.', beat.fx.length ? ` Made to be recorded with ${new Intl.ListFormat('en').format(beat.fx.map(f => EFFECTS[f][0].toLowerCase()))}.` : ''); draw(); page.scrollTo(0, 0); booth?.close(); song = null; count(0); const mine = ++looked; findSong(link).then(s => { if (mine === looked) { song = s; count(s?.order.length); } }, err => console.warn('No saved takes can be read here:', err)); },
+    leave() { looked++; if (playing) stopBeat(); booth?.close(); hand?.stop(); },
   };
 }

@@ -56,7 +56,17 @@ export class Tuner {
   }
 }
 
-if (typeof registerProcessor === 'function') registerProcessor('tuner', class extends AudioWorkletProcessor {
-  constructor() { super(); this.tuner = new Tuner(sampleRate); this.quiet = new Float32Array(128); this.port.onmessage = e => this.tuner.setNotes(e.data); }
-  process([[mic]], [lead, both, deep]) { this.tuner.run(mic ?? this.quiet, { lead: lead[0], third: both[0], fifth: both[1], deep: deep[0] }); return true; }
-});
+if (typeof registerProcessor === 'function') {
+  registerProcessor('tuner', class extends AudioWorkletProcessor {
+    constructor({ processorOptions: o }) { super(); this.tuner = new Tuner(sampleRate); if (o?.notes) this.tuner.setNotes(o.notes); this.quiet = new Float32Array(128); this.on = true; this.port.onmessage = e => { if (e.data === 'end') this.on = false; else this.tuner.setNotes(e.data); }; }
+    process([[mic]], [lead, both, deep]) { this.tuner.run(mic ?? this.quiet, { lead: lead[0], third: both[0], fifth: both[1], deep: deep[0] }); return this.on; }
+  });
+  // Hands the voice to the page as it came in, with the exact moment it arrived.
+  registerProcessor('tape', class extends AudioWorkletProcessor {
+    constructor() { super(); this.on = false; this.n = 0; this.buffer = new Float32Array(1024); this.port.onmessage = e => { this.on = e.data; this.n = 0; }; }
+    process([[mic]]) {
+      if (this.on) { if (!this.n) this.frame = currentFrame; if (mic) this.buffer.set(mic, this.n); else this.buffer.fill(0, this.n, this.n + 128); this.n += 128; if (this.n === 1024) { this.port.postMessage({ frame: this.frame, data: this.buffer }, [this.buffer.buffer]); this.buffer = new Float32Array(1024); this.n = 0; } }
+      return true;
+    }
+  });
+}
