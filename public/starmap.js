@@ -4,7 +4,7 @@ import { arrange, shown as performed } from './arrange.js';
 import { getPeople, getSky, getSongs as loadSongs } from './atlas.js';
 import { CRACK, THUMP, hits, lengthOf } from './band.js';
 import { grooveFor } from './grooves.js';
-import { hush, juke, playSong, singing } from './jukebox.js';
+import { hush, inAd, juke, playSong, singing } from './jukebox.js';
 import { artistLink, bloodline, chart, descent, fromYear, findStars, formation, history, legacy, pathLink, route, shared, spread } from './sky.js';
 import { createGalaxy } from './galaxy.js';
 import { discography, getReleases } from './releases.js';
@@ -39,7 +39,7 @@ export async function createStarmap({ canvas, world, graph }) {
     const W = canvas.clientWidth, H = canvas.clientHeight, edge = W - (small.matches ? 0 : 350), used = [], fresh = count++ % 5 === 0;
     if (fresh) { const b = document.querySelector('.title').getBoundingClientRect(), n = $('name').getBoundingClientRect(); if (!small.matches) used.push({ x: b.x, y: b.y, w: Math.max(n.width, 200), h: b.height }); if (!dock.hidden) { const d = dock.getBoundingClientRect(), c = canvas.getBoundingClientRect(); used.push({ x: d.x, y: d.y - c.y, w: d.width, h: d.height }); } const j = $('juke'); if (j && !j.hidden) { const d = j.getBoundingClientRect(), c = canvas.getBoundingClientRect(); used.push({ x: d.x, y: d.y - c.y, w: d.width, h: d.height }); } listen(points, edge, H); }
     if (roam && count % 25 === 0) meet();
-    if (running) { year = Math.min(past.last, year + dt * (!hearing() ? year < 1950 ? 8 : 4 : year < 1950 ? 5 : .8)); if (year >= past.last) { running = false; closing = setTimeout(hush, 9000); } travel(); if (running && hearing() && performance.now() > nextSong) eraSong(); }
+    if (running && !inAd()) { year = Math.min(past.last, year + dt * (!hearing() ? year < 1950 ? 8 : 4 : year < 1950 ? 5 : .8)); if (year >= past.last) { running = false; closing = setTimeout(hush, 9000); } travel(); if (running && hearing() && performance.now() > nextSong) eraSong(); }
     points.forEach((p, i) => {
       const t = tags[i]; if (!t) return; const y = p.y - t.h / 2;
       if (fresh) { t.left = p.x + t.gap + t.w > edge - 4 || (t.left && p.x + t.gap + t.w > edge - 40); }
@@ -78,7 +78,7 @@ export async function createStarmap({ canvas, world, graph }) {
   /** Names one star for as long as its song plays. */
   function pin(i) { pinned = i; if (i !== null && !tags.some(t => t.key === i)) { const [t, n] = nameTag({ star: i, extra: true, pic: true }, true); tags.unshift(t); named.unshift(n); $('tags').append(t.a); measure(t); stage.name(named); } }
   async function eraSong(tries = 3) {
-    nextSong = performance.now() + 11e3; tune(null); await getSongs(); if (!current || dock.hidden) return;
+    nextSong = performance.now() + 3e5; tune(null); await getSongs(); if (!current || dock.hidden) return;
     const hit = fromYear(charted, year + (running ? 3 : 0), { region: place, skip: recent }, sky); if (!hit) return hush();
     recent.add(hit.star); if (recent.size > 40) recent.delete(recent.values().next().value);
     const s = stars[hit.star], turn = nextSong; if (year < hit.year && running) year = Math.min(hit.year, year + 3);
