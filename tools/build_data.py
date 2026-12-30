@@ -1,0 +1,225 @@
+"""Merge Wikidata, MusicBrainz and the curated lineage into public/data/genres.json."""
+import csv
+import json
+import re
+import unicodedata
+from collections import Counter, defaultdict, deque
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+RAW = ROOT / "data-raw"
+SUB, INFLUENCE, FUSION, CURATED = range(4)
+WD_TYPES = {"P279": SUB, "P737": INFLUENCE, "P144": INFLUENCE, "P941": INFLUENCE}
+# MusicBrainz label -> (type, True when the other genre is the parent)
+MB_TYPES = {
+    "subgenre of": (SUB, True), "subgenres": (SUB, False),
+    "influenced by": (INFLUENCE, True), "influenced genres": (INFLUENCE, False),
+    "fusion of": (FUSION, True), "has fusion genres": (FUSION, False),
+}
+# Genres that settle which colour family everything beneath them belongs to.
+ANCHORS = {
+    "r": ["blues", "jazz", "soul", "funk", "rhythm and blues", "hip-hop", "gospel music", "reggae", "disco"],
+    "e": ["rock music", "electronic music", "electronic dance music", "pop music", "punk rock", "heavy metal", "metal music", "ambient music", "house music", "techno"],
+    "w": ["traditional folk music", "folk music", "classical music", "opera", "religious music", "country music", "world music", "dance music", "Latin music"],
+}
+
+
+def rows(name):
+    path = RAW / f"{name}.csv"
+    if not path.exists():
+        print("missing", path.name)
+        return []
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def tail(uri):
+    return uri.rsplit("/", 1)[-1]
+
+
+def slugify(name):
+    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace("&", "n")
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def read_date(value, precision):
+    m = re.match(r"([+-]?\d+)-", value)
+    if not m or int(m[1]) <= 0:
+        return None
+    y = int(m[1])
+    if precision >= 9:
+        return y, str(y)
+    if precision == 8:
+        return y // 10 * 10, f"{y // 10 * 10}s"
+    if precision == 7:
+        c = (y - 1) // 100 + 1
+        return (c - 1) * 100 + 50, f"{ordinal(c)} century"
+    return None
+
+
+def main():
+    genres, edges = {}, {}
+
+    def link(child, parent, kind, source):
+        if child == parent or child not in genres or parent not in genres:
+            return
+        old = edges.get((child, parent))
+        if old is None or kind > old[0]:
+            edges[child, parent] = (kind, source)
+
+    for r in rows("wd_genres"):
+        q = tail(r["g"])
+        if re.fullmatch(r"Q\d+", r["label"]):
+            continue
+        genres.setdefault(q, {"name": r["label"], "desc": r["desc"], "links": int(r["links"] or 0),
+                              "mb": r["mb"], "year": None, "when": "", "place": "", "src": "wikidata"})
+    missing = RAW / "wd_missing.json"
+    extra = json.loads(missing.read_text("utf-8")) if missing.exists() else {}
+    extra = {q: e for q, e in extra.items() if e["label"] and q not in genres
+             and (e["mb"] or "Q188451" in e["is"] or "genre" in e["desc"].lower())}
+    for q, e in extra.items():
+        genres[q] = {"name": e["label"], "desc": e["desc"], "links": e["links"], "mb": e["mb"],
+                     "year": None, "when": "", "place": "", "src": "wikidata"}
+        for d in filter(None, (read_date(*x) for x in e["dates"])):
+            genres[q]["year"], genres[q]["when"] = d
+    for r in rows("wd_dates"):
+        g, d = genres.get(tail(r["g"])), read_date(r["date"], int(r["prec"]))
+        if g and d and (g["year"] is None or d[0] < g["year"]):
+            g["year"], g["when"] = d
+    for r in rows("wd_places"):
+        g = genres.get(tail(r["g"]))
+        if g and not g["place"]:
+            g["place"] = r["place"]
+
+    by_mb = {g["mb"]: q for q, g in genres.items() if g["mb"]}
+    by_name = {}
+    for q, g in sorted(genres.items(), key=lambda kv: kv[1]["links"]):
+        by_name[g["name"].lower()] = q
+    mb_list = RAW / "mb_genres.json"
+    for m in json.loads(mb_list.read_text("utf-8")) if mb_list.exists() else []:
+        if m["id"] in by_mb:
+            continue
+        q = by_name.get(m["name"].lower())
+        if q is None or genres[q]["mb"]:
+            q = "mb-" + m["id"]
+            genres[q] = {"name": m["name"], "desc": m["note"], "links": 0, "mb": m["id"],
+                         "year": None, "when": "", "place": "", "src": "musicbrainz"}
+        genres[q]["mb"] = m["id"]
+        by_mb[m["id"]] = q
+
+    for r in rows("wd_edges"):
+        link(tail(r["g"]), tail(r["o"]), WD_TYPES[tail(r["p"])], "wikidata")
+    for q, e in extra.items():
+        for prop, targets in e["parents"].items():
+            for t in targets:
+                link(q, t, WD_TYPES[prop], "wikidata")
+    unknown, crawled = Counter(), 0
+    rel_file = RAW / "mb_rels.jsonl"
+    for line in rel_file.read_text("utf-8").splitlines() if rel_file.exists() else []:
+        rec = json.loads(line)
+        crawled += 1
+        for label, other in rec["rels"]:
+            if label not in MB_TYPES:
+                unknown[label] += 1
+                continue
+            kind, other_is_parent = MB_TYPES[label]
+            a, b = by_mb.get(rec["id"]), by_mb.get(other)
+            if a and b:
+                link(*((a, b) if other_is_parent else (b, a)), kind, "musicbrainz")
+
+    curated, order = {}, []
+    for line in (ROOT / "tools" / "curated.txt").read_text("utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        key, match, name, when, year, fam, parents, desc = line.split("|")
+        q = by_name.get(match.lower()) if match else None
+        if q is None:
+            if match:
+                print("  curated genre has no source match:", match)
+            q = "cur-" + key
+            genres[q] = {"links": 1, "mb": "", "place": "", "src": "curated"}
+        genres[q].update(name=name, when=when, year=float(year), desc=desc, fam=fam, curated=True)
+        curated[key] = q
+        order.append((q, parents.split()))
+    for q, parents in order:
+        for p in parents:
+            link(q, curated[p], CURATED, "curated")
+
+    linked = {n for e in edges for n in e}
+    dropped = [q for q, g in genres.items() if q not in linked and not g["mb"]]
+    for q in dropped:
+        del genres[q]
+
+    parents, kids = defaultdict(list), defaultdict(list)
+    for c, p in edges:
+        parents[c].append(p)
+        kids[p].append(c)
+
+    queue, seen = deque(), set()
+    for q, g in genres.items():
+        if "fam" in g:
+            queue.append(q)
+            seen.add(q)
+    for fam, names in ANCHORS.items():
+        for n in names:
+            q = by_name.get(n.lower())
+            if q in genres and q not in seen:
+                genres[q]["fam"] = fam
+                queue.append(q)
+                seen.add(q)
+    while queue:
+        q = queue.popleft()
+        for k in kids[q]:
+            if k not in seen:
+                seen.add(k)
+                genres[k]["fam"] = genres[q]["fam"]
+                queue.append(k)
+
+    # Undated genres get an estimate, used for ordering only and never displayed.
+    est = {q: g["year"] for q, g in genres.items() if g["year"] is not None}
+    for _ in range(12):
+        new = {}
+        for q in genres:
+            if q in est:
+                continue
+            up = [est[p] for p in parents[q] if p in est]
+            down = [est[k] for k in kids[q] if k in est]
+            if up:
+                new[q] = max(up) + 4
+            elif down:
+                new[q] = min(down) - 4
+        if not new:
+            break
+        est.update(new)
+
+    slugs, used = {}, set()
+    for q, g in sorted(genres.items(), key=lambda kv: (not kv[1].get("curated"), -kv[1]["links"])):
+        s = slugify(g["name"]) or q.lower()
+        slugs[q] = s if s not in used else f"{s}-{q.lower()[:11]}"
+        used.add(slugs[q])
+    ids = sorted(genres, key=lambda q: slugs[q])
+    index = {q: i for i, q in enumerate(ids)}
+    out = {
+        "fields": ["slug", "name", "when", "order", "family", "desc", "place", "links", "wikidata", "musicbrainz"],
+        "genres": [[slugs[q], g["name"][:1].upper() + g["name"][1:], g["when"], round(est.get(q, 1950), 1),
+                    g.get("fam", "w"), g["desc"], g["place"], g["links"],
+                    q if q[0] == "Q" else "", g["mb"]] for q in ids for g in [genres[q]]],
+        "edgeFields": ["child", "parent", "type"],
+        "edgeTypes": ["subgenre of", "influenced by", "fusion of", "curated lineage"],
+        "edges": sorted([index[c], index[p], k] for (c, p), (k, _) in edges.items()),
+    }
+    dest = ROOT / "public" / "data" / "genres.json"
+    dest.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"{len(ids)} genres, {len(edges)} links, {len(dropped)} unlinked dropped, {crawled} MusicBrainz pages, "
+          f"{sum(g['year'] is not None for g in genres.values())} dated, {dest.stat().st_size // 1024} KB")
+    print("link types", Counter(k for k, _ in edges.values()), "families", Counter(g.get("fam", "w") for g in genres.values()))
+    if unknown:
+        print("unrecognised MusicBrainz labels", unknown)
+
+
+if __name__ == "__main__":
+    main()

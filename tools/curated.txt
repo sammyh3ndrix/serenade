@@ -1,0 +1,68 @@
+# key|source label to match|display name|when|year|family|parents|description
+# Hand-written lineage. Families: r = blues/funk/hip-hop, e = rock/electronic, w = folk/classical/world
+folk|ballad|Folk ballads|pre-1800s|1700|w||Traditional songs passed down by ear.
+spirit|spirituals|Spirituals and work songs|1700s-1800s|1800|r||Sung by enslaved African Americans; call and response at the core.
+blues|blues|Blues|late 1800s|1890|r|spirit|Raw, personal songs from the Deep South built on bent notes.
+impress|impressionist music|Impressionist classical|late 1800s|1891|w||Debussy and Satie putting mood and color ahead of drama.
+ragtime|ragtime|Ragtime|1890s|1895|r|spirit|Syncopated, bouncing piano music.
+jazz|jazz|Jazz|c. 1910s|1910|r|blues ragtime|Improvisation and swing, born in New Orleans.
+country|country music|Country|1920s|1923|w|folk blues|Southern string-band storytelling.
+gospel|gospel music|Gospel|1920s-30s|1925|r|spirit blues|Church music with blues feeling and huge vocals.
+mento|mento|Mento|early-mid 1900s|1935|w|folk|Jamaican acoustic folk dance music.
+rnb|rhythm and blues|R&B|1940s|1945|r|blues jazz gospel|Blues sped up for dancing, with a heavy backbeat.
+concrete|musique concrète|Musique concrète|1948|1948|e||Recorded everyday sounds, cut and looped into music.
+rock|rock and roll|Rock and roll|early 1950s|1951|e|rnb country|R&B meets country, loud and aimed at teenagers.
+soul|soul|Soul|1950s|1955|r|rnb gospel|Gospel singing turned toward love and everyday life.
+ska|ska|Ska|late 1950s|1958|r|rnb jazz mento|Jamaica remaking American R&B with an offbeat skank.
+dub|dub music|Dub and toasting|1950s-60s|1959|r|ska|Sound-system DJs talking over records, then echo-heavy remixes.
+minimal|minimal music|Minimalism|early 1960s|1962|w||Small repeating patterns that shift slowly.
+garage|garage rock|Garage rock|early-mid 1960s|1963|e|rock|Scrappy, fuzzy rock by amateur bands.
+psych|psychedelic rock|Psychedelic rock|mid-1960s|1965|e|rock folk blues|Rock bent by studio effects, drones and altered states.
+funk|funk|Funk|mid-1960s|1966|r|soul jazz|Everything serves the groove, led by bass and drums.
+reggae|reggae|Reggae|late 1960s|1968|r|ska|Slowed-down Jamaican offbeat with deep bass.
+kraut|krautrock|Krautrock|late 1960s|1969|e|psych minimal concrete|German bands mixing hypnotic beats with electronics.
+disco|disco|Disco|early 1970s|1971|r|soul funk|Lush, steady four-on-the-floor music for clubs.
+hiphop|hip-hop|Hip-hop|1973|1973|r|funk disco dub soul|Bronx DJs looping drum breaks while MCs rhyme on top.
+punk|punk rock|Punk|mid-1970s|1974|e|garage|Fast, stripped-down and anti-polish.
+amb|ambient music|Ambient|1970s|1975|e|impress minimal concrete kraut|Texture and atmosphere over beat; Brian Eno named it in 1978.
+synth|synth-pop|Synth-pop|late 1970s|1977|e|kraut disco|Pop songs built around synthesizers.
+post|post-punk|Post-punk|c. 1978|1978|e|punk dub kraut|Punk energy opened up to dub, art and gloom.
+hard|hardcore punk|Hardcore punk|late 1970s|1979|e|punk|Punk made faster, shorter and angrier.
+noise|noise rock|Noise rock|late 1970s-80s|1980|e|punk post|Feedback and dissonance used as instruments.
+electro|electro|Electro|early 1980s|1981|r|hiphop kraut funk|Drum machines and robotic funk, as on Planet Rock.
+west|West Coast hip-hop|West Coast hip-hop|early 1980s|1982|r|hiphop electro|California rap, from electro parties to gangsta rap.
+dream|dream pop|Dream pop|early-mid 1980s|1983|e|post psych amb|Hazy guitars and vocals that float like another instrument.
+south|Southern hip-hop|Southern hip-hop|early-mid 1980s|1983.5|r|hiphop electro|Bass-heavy rap from Houston, Miami, Memphis and Atlanta.
+crb|contemporary R&B|Contemporary R&B|1980s|1983.7|r|soul funk disco|Smooth soul vocals over modern, polished production.
+house|house music|House|early-mid 1980s|1984|e|disco synth|Chicago DJs rebuilding disco with drum machines.
+bay|Bay Area hip-hop|Bay Area rap|mid-1980s|1985|r|west|Independent, slang-rich rap around Oakland and Vallejo.
+emo|emo|Emo|mid-1980s|1985.5|e|hard|Hardcore punk turned confessional.
+techno|techno|Techno|mid-1980s|1986|e|electro house kraut|Detroit machine funk with a futurist streak.
+boom|boom bap|Boom bap|mid-late 1980s|1986.5|r|hiphop|Hard kicks, snappy snares and chopped samples.
+memphis|Memphis rap|Memphis rap|late 1980s|1987|r|south|Dark, lo-fi tapes with horror-film moods.
+shoe|shoegaze|Shoegaze|late 1980s|1988|e|dream psych noise|Walls of blurred guitar with buried vocals.
+jazzrap|jazz rap|Jazz rap|late 1980s|1988.5|r|hiphop jazz|Rap over jazz samples and live playing.
+ambh|ambient house|Ambient house|late 1980s|1989|e|amb house|House rhythms dissolved into chill-out rooms.
+chopped|chopped and screwed|Chopped and screwed|c. 1990-91|1990|r|south|DJ Screw slowing records to a syrupy crawl in Houston.
+trip|trip hop|Trip hop|c. 1990-91|1991|e|hiphop dub amb soul|Bristol slowing hip-hop beats into smoky, cinematic moods.
+gfunk|G-funk|G-funk|early 1990s|1991.5|r|west funk|Gangsta rap over slow P-Funk grooves and whining synths.
+jungle|jungle|Jungle|early 1990s|1991.8|e|hiphop dub techno|Frantic chopped breakbeats over dub basslines.
+postrock|post-rock|Post-rock|early 1990s|1992|e|kraut amb shoe|Rock instruments used for slow-building soundscapes.
+idm|intelligent dance music|IDM|early 1990s|1992.2|e|techno amb|Intricate electronic music made for listening.
+crunk|crunk|Crunk|early-mid 1990s|1993|r|memphis south|Shouted hooks and club-shaking Southern beats.
+ukg|UK garage|UK garage|mid-1990s|1995|e|house jungle|Shuffling, skippy house with chopped vocals.
+trap|trap music|Trap|1990s-early 2000s|1996|r|south memphis|Atlanta street rap with booming 808s and rapid hi-hats.
+hyphy|hyphy|Hyphy|late 1990s|1998|r|bay|Hyperactive Bay Area party rap.
+dubstep|dubstep|Dubstep|c. 2000|2000|e|ukg dub|Sparse South London rhythms and enormous sub-bass.
+lofi|lofi hip-hop|Lo-fi hip-hop|2000s-10s|2005|r|boom jazzrap|Dusty, mellow beats known from study streams.
+based||Based music|c. 2007-09|2007|r|hyphy|Lil B rapping freely, positively and off the cuff.
+chill|chillwave|Chillwave|c. 2009|2009|e|dream synth psych|Faded, nostalgic bedroom synth-pop.
+cloud|cloud rap|Cloud rap|c. 2009-10|2009.5|r|based trap memphis chopped trip shoe dream amb|Hazy, weightless beats with loose, drifting raps.
+vapor|vaporwave|Vaporwave|c. 2010-11|2010|e|chill amb|Slowed 80s and 90s muzak with an ironic internet look.
+drill|drill|Drill|early 2010s|2011|r|trap|Cold, menacing street rap that began in Chicago.
+phonk|phonk|Phonk|early 2010s|2011.5|r|memphis chopped|Memphis tape samples revived for the internet.
+sad||Sad rap / Drain Gang|c. 2012-13|2012|r|cloud|Yung Lean and Bladee making cloud rap icy and melancholic.
+plugg|plugg music|Plugg|c. 2013-15|2013|r|cloud trap|Bright, bouncy melodies over light trap drums.
+emorap|emo rap|Emo rap|mid-2010s|2015|r|cloud trap emo|Trap beats, emo guitars and confessional hooks.
+pluggnb|pluggnb|Pluggnb|late 2010s|2018|r|plugg crb|Plugg drums with lush R&B chords.
+rage|rage|Rage|c. 2020-21|2020|r|plugg trap|Distorted, buzzing synth leads built for mosh pits.
