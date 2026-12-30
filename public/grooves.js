@@ -1294,7 +1294,7 @@ function part(line) {
 const STRUCK = new Set('kick snare crack clap hands rim hat tick ride crash brush shaker scrape bell wood block triangle jingle castanet stomp gong cymbals tabla noise scratch skin'.split(' '));
 const isStruck = v => STRUCK.has(v);
 
-function paint(parts) {
+export function paint(parts) {
   const free = new Set(COLORS), late = [];
   for (const p of parts) { const k = KIND.findIndex(r => r.test(p.voice)), c = COLORS[k < 0 ? 4 : k]; if (free.delete(c)) p.color = c; else late.push(p); }
   for (const p of late) p.color = [...free][0] ?? '#dfe7ff', free.delete(p.color);

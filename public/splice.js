@@ -113,7 +113,7 @@ export function spliceBeat(beat, song) {
   parts = parts.map(p => ({ ...p, steps: Array.from({ length: total }, (_, i) => p.steps[i % p.steps.length]).join('').replace(/^_+/, m => '.'.repeat(m.length)) }));
   const tuned = parts.filter(p => isPitched(p.voice));
   if (tuned.length > 1) parts = settle(parts, parts.map(p => (p.shift ?? 0) + (lowest(p.voice) ?? 0)), parts.map(p => !!p.chord));
-  return { id: 'splice', name: 'Splice', bpm: Math.round(Math.sqrt(beat.bpm * song.bpm)), per, swing: hits.length ? beat.swing : song.swing, parts, kind, turned };
+  return { id: 'splice', name: 'Splice', bpm: Math.round(Math.sqrt(beat.bpm * song.bpm)), per, swing: hits.length ? beat.swing : song.swing, parts, kind, turned, from: [beat.id, song.id], drummer: hits.length ? beat.drummer ?? beat.id : song.id };
 }
 
 /** The spliced beat with who gave what, in the genres' own names. */

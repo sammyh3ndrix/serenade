@@ -1,7 +1,9 @@
 import { buildGraph, search, layout, walk } from './graph.js';
 import { SOUND, soundFor } from './sound.js';
 import { NOW, AS_OF } from './now.js';
-import { CRACK, THUMP, playGroove, stopGroove, hits, isPitched, lengthOf } from './band.js';
+import { arrange, shown } from './arrange.js';
+import { CRACK, THUMP, hits, isPitched, lengthOf } from './band.js';
+import { playBeat, stopBeat } from './studio.js';
 import { grooveFor } from './grooves.js';
 import { mutate } from './mutate.js';
 import { already, beatFor, born, bridging, nearest, plainName, readSplice, tidy, writeSplice } from './splice.js';
@@ -86,7 +88,7 @@ function song(play) {
   if (!video) return box.append(el('p', { className: 'haze' }, 'No song picked for this one yet. ', el('a', { href: youtube(n.name + ' music'), target: '_blank', rel: 'noopener', textContent: 'Search YouTube' }))), box;
   const [id, artist, title] = video, holder = el('div');
   const start = () => {
-    stopGroove();
+    stopBeat();
     const player = el('iframe', { title: `${title} by ${artist}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin'});
     player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
     holder.replaceChildren(el('div', { className: 'video' }, player), el('p', {}, el('b', { textContent: title }), ' by ' + artist));
@@ -133,13 +135,13 @@ function drum({ groove, own }, stopSong, first = groove, kept = null) {
   });
   art.prepend(star); art.append(hand);
   const button = el('button', { type: 'button' }), box = el('div', { className: 'drum' }, art, button);
-  const light = step => {
-    rings.forEach(({ dots }, n) => dots.forEach((d, i) => d.classList.toggle('now', i === step && plays(n))));
+  const light = (step, sounding = plays) => {
+    rings.forEach(({ dots }, n) => dots.forEach((d, i) => d.classList.toggle('now', i === step && sounding(n))));
     if (step < 0) return world.hear(null);
     hand.setAttribute('transform', `rotate(${step / total * 360})`);
     let kick = 0, snap = 0; const heard = { bass: 0, tone: 0, at: 0, hat: 0, snare: 0 }; let notes = 0;
     parts.forEach((p, n) => {
-      if (!plays(n)) return;
+      if (!sounding(n)) return;
       const raw = p.steps[step % p.steps.length], c = hits(p, step);
       if (LOW.test(p.voice) && raw !== '.') heard.bass = Math.max(heard.bass, raw === '_' ? .7 : 1);
       else if (range[n] && raw !== '.') { heard.tone = Math.max(heard.tone, raw === '_' ? .55 : 1); if (c) { const [lo, hi] = range[n]; heard.at += hi > lo ? (parseInt(c, 36) - lo) / (hi - lo) : .5; notes++; } }
@@ -158,23 +160,23 @@ function drum({ groove, own }, stopSong, first = groove, kept = null) {
     rings.forEach(({ ring }, n) => ring.classList.toggle('mute', !plays(n)));
     for (const [n, b] of buttons) b.setAttribute('aria-pressed', playing && (n === null ? !chosen.size : chosen.has(n)));
   };
-  const start = () => { stopSong(); playing = playGroove(groove, light, () => { playing = false; chosen.clear(); light(-1); draw(); }, plays); };
+  const start = () => { stopSong(); playing = playBeat(arrange(groove), { length: total, onStep: light, onStop: () => { playing = false; chosen.clear(); light(-1); draw(); }, plays }); };
   // Each click adds or drops a part. Dropping the last one, or having them all, is the full beat again, so it never goes silent.
   const choose = n => {
     if (n === null) chosen.clear(); else if (!chosen.delete(n)) chosen.add(n);
     if (chosen.size === parts.length) chosen.clear();
     if (!playing) start(); draw(); if (!playing) button.textContent = 'No sound here';
   };
-  button.onclick = () => playing ? stopGroove() : choose(null);
+  button.onclick = () => playing ? stopBeat() : choose(null);
   const pick = (n, label, c) => { const b = el('button', { type: 'button' }); if (c) b.append(hue(el('i'), c)); b.append(label); b.onclick = () => choose(n); buttons.set(n, b); return b; };
   const keys = el('div', { className: 'key' }, pick(null, 'Full beat'), ...parts.map((p, n) => pick(n, p.label, p.color)));
   keys.setAttribute('role', 'group'); keys.setAttribute('aria-label', 'Choose which instruments play');
   // Swaps this whole block for the same instruments playing another beat, keeping the parts that were picked.
   const become = (next, seed = 0, base = first) => {
     if (made) { made.beat = seed; keep(); }
-    const fresh = drum({ groove: next, own }, stopSong, base, base === first ? [...chosen] : []);
+    const fresh = drum({ groove: next, own }, stopSong, base, base === first && next.parts.length === parts.length ? [...chosen] : []);
     const swap = () => { out.slice(1).forEach(n => n.remove()); out[0].replaceWith(...fresh); }, land = () => { fresh.begin(); fresh[2].querySelector('.mutate').focus({ preventScroll: true }); };
-    stopGroove();
+    stopBeat();
     if (calm) { swap(); return land(); }
     // The old rings fold up, the new ones unfold, and the beat lands as the star springs open.
     let now = out, began = 0, landed = false; for (const n of [...out, ...fresh]) n.inert = true;
@@ -188,7 +190,7 @@ function drum({ groove, own }, stopSong, first = groove, kept = null) {
     requestAnimationFrame(frame);
   };
   const change = el('button', { type: 'button', className: 'mutate', textContent: 'Mutate', title: 'Turn this into a new beat in the same style' });
-  change.onclick = () => { const seed = 1 + Math.floor(Math.random() * (2 ** 32 - 2)); become(mutate(first, seed), seed); };
+  change.onclick = () => { const seed = 1 + Math.floor(Math.random() * (2 ** 32 - 2)); become(mutate(first.source ?? first, seed), seed); };
   const strain = el('div', { className: 'strain' }, change);
   if (groove !== first) { const back = el('button', { type: 'button', textContent: 'Back to the original' }); back.onclick = () => become(first); strain.append(back); }
   if (made && groove.canSwap) { const turn = el('button', { type: 'button', textContent: 'Swap drums and melody' }); turn.onclick = () => { made.swap = !made.swap; const next = beatFor(graph, made).groove; become(next, 0, next); }; strain.append(turn); }
@@ -262,7 +264,7 @@ function keep() {
 }
 
 function spliceNotes() {
-  stopGroove();
+  stopBeat();
   const { a, b } = made, n = graph.nodes[view.focus], name = i => graph.nodes[i].name, link = i => el('a', { href: '#' + graph.nodes[i].slug, textContent: name(i) });
   const list = ids => el('div', { className: 'kin' }, ...ids.map(i => hue(link(i), HUES[graph.nodes[i].family] ?? HUES.p)));
   const field = el('input', { id: 'title', type: 'text', value: made.name, placeholder: 'Name it', maxLength: 40, autocomplete: 'off', spellcheck: false });
@@ -358,8 +360,8 @@ function listSaved() {
 
 function notes(play) {
   if (made) return spliceNotes();
-  stopGroove();
-  const player = song(play), out = [player], hit = soundFor(graph, view.focus, walk), beat = drum(grooveFor(graph, view.focus), () => player.stop?.());
+  stopBeat();
+  const player = song(play), out = [player], hit = soundFor(graph, view.focus, walk), own = grooveFor(graph, view.focus), beat = drum({ ...own, groove: shown(own.groove) }, () => player.stop?.());
   if (hit?.from !== view.focus) out.push(el('h2', { textContent: 'How it sounds' }), ...beat);
   if (hit) {
     const { sound, from } = hit, near = graph.nodes[from];
@@ -402,7 +404,7 @@ const open = id => { location.hash = graph.nodes[id].slug; };
 function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); $('q').placeholder = 'Find a genre'; pressed(); }
 /** The galaxy's code and data are only fetched the first time it is opened, then kept. */
 async function enterSky(where) {
-  if (!inSky) stopGroove(); made = twin = null; inSky = true; document.body.classList.add('sky'); $('q').placeholder = 'Find an artist'; pressed(); setHover(null);
+  if (!inSky) stopBeat(); made = twin = null; inSky = true; document.body.classList.add('sky'); $('q').placeholder = 'Find an artist'; pressed(); setHover(null);
   if (!galaxy) {
     $('tags').replaceChildren(); $('name').textContent = 'Artist galaxy'; $('name').classList.remove('long'); $('when').textContent = 'Lighting the stars'; $('desc').textContent = ''; $('notes').replaceChildren();
     try { galaxy = await (opened ??= import('./starmap.js').then(m => m.createStarmap({ canvas, world, graph, people: artists }))); }

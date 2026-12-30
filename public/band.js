@@ -160,72 +160,16 @@ const CHORDS = { M: [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12], 7: [0, 4, 7, 10], m7
 // d and n pick major or minor for each chord, as they fall in a major (d) or minor (n) key.
 const chordAt = (kind, n) => kind === 'd' ? CHORDS[[2, 4, 9].includes(n % 12) ? 'm' : 'M'] : kind === 'n' ? CHORDS[[3, 8, 10].includes(n % 12) ? 'M' : 'm'] : CHORDS[kind] ?? [0];
 
+/** One synthesized hit or note, for instruments there is no recording of. */
+export const struck = (voice, c, t, out, ctx, args) => STRUCK[voice](c, t, out, ctx, args);
+export const played = (voice, midi, t, hold, out, ctx) => PLAYED[voice][1](midi, t, hold, out, ctx);
+export const chordOf = (kind, n) => chordAt(kind, n);
+
 export const hits = (part, step) => { const c = part.steps[step % part.steps.length]; return c === '.' || c === '_' ? null : c; };
 const heldFor = (steps, i) => { let n = 1; while (n < steps.length && steps[(i + n) % steps.length] === '_') n++; return n; };
-
-export function strike(ctx, out, part, step, t, stepLength) {
-  const c = hits(part, step);
-  if (!c) return;
-  if (!isPitched(part.voice)) {
-    const n = ROLL[c]; if (!n) return STRUCK[part.voice](c, t, out, ctx, part.args);
-    for (let i = 0; i < n; i++) STRUCK[part.voice](i ? '-' : 'x', t + i * stepLength / n, out, ctx, part.args);
-    return;
-  }
-  const [low, play] = PLAYED[part.voice], n = parseInt(c, 36), notes = chordAt(part.chord, n), hold = heldFor(part.steps, step % part.steps.length) * stepLength * .92;
-  if (notes.length > 1) { const g = ctx.createGain(); g.gain.value = notes.length > 3 ? .5 : .58; g.connect(out); out = g; }
-  // Strummed chords are spread very slightly, the way a hand crosses the strings.
-  notes.forEach((up, i) => play(low + (part.shift ?? 0) + n + up, t + i * (part.voice === 'guitar' || part.voice === 'nylon' ? .011 : 0), hold, out, ctx));
-}
-
-// Shared output: a little room sound, and a limiter so a full band never clips.
-export function mixer(ctx) {
-  const input = ctx.createGain(), wet = ctx.createGain(), room = ctx.createConvolver(), limit = ctx.createDynamicsCompressor(), soft = ctx.createWaveShaper(), n = Math.floor(ctx.sampleRate * 1.3), echo = ctx.createBuffer(2, n, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const d = echo.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
-  room.buffer = echo; input.gain.value = .62; wet.gain.value = .16; limit.threshold.value = -9; limit.ratio.value = 8; limit.attack.value = .002; limit.release.value = .12;
-  input.connect(limit); input.connect(wet).connect(room).connect(limit); // The limiter lets the very start of a drum through, so round those peaks off instead of clipping them.
-  soft.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = (i / 1024 - 1) * 1.6; return .9 * Math.tanh(x); }); const pre = ctx.createGain(); pre.gain.value = 1 / 1.6; limit.connect(pre).connect(soft).connect(ctx.destination);
-  return input;
-}
 
 export const lengthOf = groove => Math.max(...groove.parts.map(p => p.steps.length));
 export const stepTime = groove => 60 / groove.bpm / groove.per;
 
 // Which instruments land like a drum, and which crack like a snare. Scenes move to these.
 export const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|dirt808|sub|log)$/, CRACK = /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
-
-let audio, desk, session = null;
-export function stopGroove() {
-  if (!session) return;
-  const ended = session; session = null;
-  clearInterval(ended.timer); ended.bus.disconnect(); audio.suspend(); ended.onStop();
-}
-/** Glides the volume of whatever is playing. */
-export function fadeGroove(to, seconds) {
-  if (!session) return;
-  const g = session.bus.gain, t = audio.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + seconds);
-}
-// `plays(index)` is asked at every step, so parts can be muted while the groove keeps going.
-export function playGroove(groove, onStep, onStop, plays = () => true) {
-  stopGroove();
-  const Audio = window.AudioContext;
-  if (!Audio) return false;
-  if (!audio) { audio = new Audio(); desk = mixer(audio); }
-  audio.resume();
-  const length = stepTime(groove), total = lengthOf(groove), bus = audio.createGain(), me = { onStop, bus, timer: 0 }, queue = [];
-  bus.connect(desk);
-  let step = 0, next = audio.currentTime + .1;
-  // Schedule slightly ahead of time; timers alone are too jittery for rhythm.
-  const run = () => {
-    while (next < audio.currentTime + .2) {
-      const t = next + (groove.swing && step % 2 ? length * .3 : 0);
-      groove.parts.forEach((part, i) => { if (plays(i)) strike(audio, bus, part, step, t, length); });
-      queue.push([t, step]); next += length; step = (step + 1) % total;
-    }
-    let now = -1;
-    while (queue.length && queue[0][0] <= audio.currentTime) now = queue.shift()[1];
-    if (now >= 0) onStep(now);
-  };
-  me.timer = setInterval(run, 25); session = me; run();
-  return true;
-}
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) stopGroove(); });

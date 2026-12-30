@@ -1,10 +1,12 @@
 // The artist galaxy's screen: the panel, the names among the stars, and what a click does. Loaded the first time the galaxy is opened.
 import { $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
-import { CRACK, THUMP, fadeGroove, hits, playGroove, stopGroove } from './band.js';
+import { arrange, shown as performed } from './arrange.js';
+import { CRACK, THUMP, hits, lengthOf } from './band.js';
 import { grooveFor } from './grooves.js';
 import { hush, juke, playSong, singing } from './jukebox.js';
 import { artistLink, bloodline, buildSky, chart, descent, fromYear, findStars, formation, history, pathLink, route, shared, spread } from './sky.js';
 import { createGalaxy } from './galaxy.js';
+import { fadeBeat, playBeat, stopBeat } from './studio.js';
 
 const DOWN = '#ff7a52', UP = '#8fb4ff', FAINT = { down: '#7a2f1c', up: '#2c3f78' };
 // The genre whose beat speaks for each region.
@@ -100,26 +102,26 @@ export async function createStarmap({ canvas, world, graph, people }) {
   function begin() {
     playing = null; if (!wanted || !current || store.get('sky-sound') === 'off') return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // sound started before the first touch would stay silent for good
-    const { groove } = grooveFor(graph, wanted.node), { r } = wanted, mine = playing = wanted;
-    const step = n => {
+    const groove = performed(grooveFor(graph, wanted.node).groove), { r } = wanted, mine = playing = wanted;
+    const step = (n, sounding) => {
       let hit = 0; const deep = groove.parts.some(p => THUMP.test(p.voice));
-      for (const p of groove.parts) { const c = hits(p, n); if (c) hit = Math.max(hit, (THUMP.test(p.voice) ? 1 : CRACK.test(p.voice) ? .55 : !deep && n % groove.per === 0 ? .6 : 0) * (c === '-' ? .35 : 1)); }
+      for (const [i, p] of groove.parts.entries()) { const c = sounding(i) && hits(p, n); if (c) hit = Math.max(hit, (THUMP.test(p.voice) ? 1 : CRACK.test(p.voice) ? .55 : !deep && n % groove.per === 0 ? .6 : 0) * (c === '-' ? .35 : 1)); }
       if (hit) stage.beat(r, hit);
     };
-    if (!playGroove(groove, step, () => { if (playing === mine) playing = null; heard(); })) { playing = null; heard(); return; }
+    if (!playBeat(arrange(groove), { length: lengthOf(groove), onStep: step, onStop: () => { if (playing === mine) playing = null; heard(); } })) { playing = null; heard(); return; }
     heard();
-    fadeGroove(0, 0); fadeGroove(.75, 1.6);
+    fadeBeat(0, 0); fadeBeat(.75, 1.6);
   }
   /** Asks for the beat of a genre, felt by a region; null for silence. What was playing fades out first. */
   function tune(slug, r) {
     const next = slug ? { node: graph.bySlug.get(slug), r } : null;
     if (next && next.node === undefined) return tune(null);
     if (next?.node === wanted?.node && next?.r === wanted?.r) return;
-    wanted = next; clearTimeout(swap); if (playing) { fadeGroove(0, .5); swap = setTimeout(() => { stopGroove(); begin(); }, 520); } else begin();
+    wanted = next; clearTimeout(swap); if (playing) { fadeBeat(0, .5); swap = setTimeout(() => { stopBeat(); begin(); }, 520); } else begin();
   }
   loud.onclick = () => {
     const on = !sounding() && !hearing(); store.set('sky-sound', on ? 'on' : 'off');
-    if (!on) { clearTimeout(closing); clearTimeout(swap); hush(); pin(null); if (playing) { stopGroove(); playing = null; } } else if (trip) trip.sing?.(); else if (running) nextSong = 0; else begin();
+    if (!on) { clearTimeout(closing); clearTimeout(swap); hush(); pin(null); if (playing) { stopBeat(); playing = null; } } else if (trip) trip.sing?.(); else if (running) nextSong = 0; else begin();
     heard();
   };
   // Stop on the player ends a single song. Mid-ride or in time travel another would follow, so there it turns the sound off.
@@ -357,7 +359,7 @@ export async function createStarmap({ canvas, world, graph, people }) {
 
   return {
     nearest, stage, people: data, show, open: go, find: t => findStars(sky, t, 10), tell: i => [stars[i].name, genreOf(sky.genres[stars[i].genres[0]?.[0]]?.slug)?.name ?? ''],
-    leave: () => { endRide(false); clock(false); hush(true); current = null; clearTimeout(swap); wanted = null; if (playing) stopGroove(); hover = null; canvas.classList.remove('over'); $('tags').replaceChildren(); heard(); },
+    leave: () => { endRide(false); clock(false); hush(true); current = null; clearTimeout(swap); wanted = null; if (playing) stopBeat(); hover = null; canvas.classList.remove('over'); $('tags').replaceChildren(); heard(); },
     random: () => { const pool = stars.filter(s => s.down.length + s.up.length > 1); go(pool[Math.floor(Math.random() * pool.length)].i); },
   };
 }
