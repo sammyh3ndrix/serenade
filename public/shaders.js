@@ -163,20 +163,25 @@ export const ring = {
 
 export const clouds = {
   vertexShader: /* glsl */`
-  attribute vec4 aPuff; attribute vec2 aKind; uniform float uTime, uLoft; uniform vec3 uEnv; uniform vec4 uBeats; varying vec2 vU; varying float vHit; varying float vA, vGlow, vY, vD;
+  attribute vec4 aPuff; attribute vec2 aKind; uniform float uFlow, uLoft, uBass, uSnare; uniform vec2 uTone, uBolt; uniform vec3 uEnv; uniform vec4 uBeats; varying vec2 vU; varying float vHit, vA, vGlow, vY, vD, vNote, vBolt;
   void main(){
-    float a = uTime * .006 * aKind.x; vec3 c = aPuff.xyz; c.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * c.xz; c.y += .12 * sin(uTime * .2 + aKind.y * 20.);
+    float a = uFlow * .012 * aKind.x; vec3 c = aPuff.xyz; c.xz = mat2(cos(a), -sin(a), sin(a), cos(a)) * c.xz; c.y += .12 * sin(uFlow * .4 + aKind.y * 20.);
     // Each kick rolls outward through the clouds.
     vec4 away = vec4(length(c.xz)) - uBeats * 20.; vec4 e = exp(-away * away / 7.) * exp(-uBeats * 1.1); vHit = e.x + e.y + e.z + e.w; c.y += vHit * 1.1;
-    vec4 v = viewMatrix * vec4(c + uEnv, 1.); float r = aKind.y * 6.283 + uTime * .012 * aKind.x; vec2 q = mat2(cos(r), -sin(r), sin(r), cos(r)) * position.xy;
-    vU = (position.xy + .5) * .5 + vec2(step(.5, fract(aKind.y * 2.)), step(.5, aKind.y)) * .5; vY = q.y; v.xy += q * aPuff.w * vec2(1.25, uLoft);
+    // Every cloud has its own note: the tune lifts and lights the ones near its pitch.
+    float off = aKind.y - uTone.x; vNote = uTone.y * exp(-off * off * 22.); c.y += vNote * .75;
+    // A snare lights one patch of sky, somewhere new each time.
+    vec2 b = c.xz - uBolt; vBolt = uSnare * exp(-dot(b, b) * .045);
+    vec4 v = viewMatrix * vec4(c + uEnv, 1.); float r = aKind.y * 6.283 + uFlow * .02 * aKind.x; vec2 q = mat2(cos(r), -sin(r), sin(r), cos(r)) * position.xy;
+    // Low notes swell the whole bank for as long as they are held.
+    vU = (position.xy + .5) * .5 + vec2(step(.5, fract(aKind.y * 2.)), step(.5, aKind.y)) * .5; vY = q.y; v.xy += q * aPuff.w * vec2(1.25, uLoft) * (1. + uBass * .16);
     vD = -v.z; vA = smoothstep(5., 15., vD) * smoothstep(24., 9., length(c.xz)); vGlow = exp(-dot(c.xz, c.xz) * .022); gl_Position = projectionMatrix * v;
   }`,
   fragmentShader: /* glsl */`
-  uniform sampler2D uMap; uniform float uAmount, uKick, uSnare; uniform vec3 uMoonTint, uLit, uUnder; varying vec2 vU; varying float vA, vGlow, vY, vD, vHit;
+  uniform sampler2D uMap; uniform float uAmount, uKick, uBass, uHat; uniform vec3 uMoonTint, uLit, uUnder; varying vec2 vU; varying float vA, vGlow, vY, vD, vHit, vNote, vBolt;
   void main(){
-    float d = texture2D(uMap, vU).r; vec3 cold = uLit, c = mix(uUnder * .13 + vec3(.012,.01,.03), cold, smoothstep(-.32, .3, vY + (d - .4) * .35));
-    c += uMoonTint * (vGlow * (.22 + uKick * .35) + min(vHit, 1.2) * .34 * smoothstep(-.3, .3, vY)) + vec3(.6,.68,1.) * vGlow * uSnare * .5;
+    float d = texture2D(uMap, vU).r, top = smoothstep(-.3, .3, vY); vec3 cold = uLit, c = mix(uUnder * (.13 + uBass * .22) + vec3(.012,.01,.03), cold, smoothstep(-.32, .3, vY + (d - .4) * .35));
+    c += uMoonTint * (vGlow * (.22 + uKick * .35) + (min(vHit, 1.2) * .34 + vNote * .3 + uHat * .04) * top) + vec3(.6,.68,1.) * vBolt * .75;
     gl_FragColor = vec4(c, d * vA * uAmount);
   }`,
 };
@@ -184,7 +189,7 @@ export const clouds = {
 export const sky = {
   vertexShader: /* glsl */`varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }`,
   fragmentShader: NOISE + /* glsl */`
-  uniform float uTime, uKick, uAurora, uShafts, uSize, uBands, uRing, uMoons, uTilt, uSeed; uniform vec3 uMoon, uColor, uUnder, uTop, uLow, uHaze, uMoonTint; varying vec3 vD;
+  uniform float uTime, uFlow, uBass, uKick, uAurora, uShafts, uSize, uBands, uRing, uMoons, uTilt, uSeed; uniform vec3 uMoon, uColor, uUnder, uTop, uLow, uHaze, uMoonTint; uniform vec2 uTone; varying vec3 vD;
   void main(){
     vec3 d = normalize(vD); float h = d.y;
     vec3 c = mix(uLow, uTop, smoothstep(-.35, .3, h)) + uHaze * exp(-max(h, 0.) * 7.5) * smoothstep(-.30, 0., h);
@@ -193,9 +198,9 @@ export const sky = {
     vec3 g = floor(d * 190.); float s = hash(g); c += vec3(.8,.85,1.) * step(.9975, s) * smoothstep(.55, .1, length(fract(d * 190.) - .5)) * (.35 + .5 * sin(uTime + s * 900.)) * smoothstep(-.2, .2, h);
     if (uAurora > .01) {
       float az = atan(d.z, d.x), a = 0.;
-      for (int i = 0; i < 3; i++) { float k = float(i), fold = noise(vec3(cos(az) * 3. + k * 7., sin(az) * 3., uTime * .05 + k)) * .34 + .1 + k * .1, v = h - fold;
-        float ray = .35 + .65 * noise(vec3(cos(az) * 38., sin(az) * 38. + k * 9., uTime * .22)); a += smoothstep(-.012, .012, v) * exp(-max(v, 0.) * (7. + k * 3.)) * ray * (.55 + .45 * noise(vec3(cos(az) * 2., sin(az) * 2., uTime * .09 + k * 5.))); }
-      c += uAurora * a * mix(vec3(.02,.30,.21), vec3(.10,.10,.34), smoothstep(.12, .6, h)) * (.62 + uKick * .5);
+      for (int i = 0; i < 3; i++) { float k = float(i), fold = noise(vec3(cos(az) * 3. + k * 7., sin(az) * 3., uFlow * .12 + k)) * .34 + .1 + k * .1, v = h - fold;
+        float ray = .35 + .65 * noise(vec3(cos(az) * 38., sin(az) * 38. + k * 9., uFlow * .4)); a += smoothstep(-.012, .012, v) * exp(-max(v, 0.) * (7. + k * 3.)) * ray * (.55 + .45 * noise(vec3(cos(az) * 2., sin(az) * 2., uFlow * .18 + k * 5.))); }
+      c += uAurora * a * mix(vec3(.02,.30,.21), vec3(.10,.10,.34), smoothstep(.12, .6, h)) * (.55 + uKick * .3 + uBass * .3 + uTone.y * .35 * smoothstep(.35, 0., abs(h - .12 - uTone.x * .45)));
     }
     vec3 side = normalize(cross(uMoon, vec3(0,1,0))), top = cross(side, uMoon); vec2 q = vec2(dot(d, side), dot(d, top)) / uSize; float r = length(q), face = step(0., dot(d, uMoon));
     float ang = atan(q.y, q.x), lit = .28 + .72 * smoothstep(-.4, 1., dot(q / max(r, .001), normalize(vec2(-.5, .85))));

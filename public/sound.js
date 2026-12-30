@@ -261,6 +261,43 @@ add('rage', '140-170 BPM, felt in half-time', 'Buzzing, overdriven synth leads b
   ['Yeat', 'Warped voice and invented slang over bell-heavy beats.', 'Money So Big']], [154, 'x.....x...x.....', HALF, EIGHTHS]);
 
 // The breakdown for a genre, or the closest ancestor that has one.
+
+// Pioneers below were researched in December 2026, mainly from the Wikipedia article on each genre, plus:
+//   digicore blog.soundtrap.com/?p=1950 | krushclub edmprod.com/krushclub | Jersey club and drill tidal.com/magazine/article/jersey-club-won/1-90611, musicorigins.org/?p=1475
+// A starting song is only given where a source names it.
+add('hyperpop', '120-170 BPM', 'Pop turned up until it warps.', 'Hard, shiny claps and kicks.', 'Bouncy, rubbery and often distorted.', 'Bright, plastic synths and huge chords.', 'Pitched up, Auto-Tuned and glossy.', [
+  ['A. G. Cook', 'Founder of PC Music, the London label the sound grew out of.', ''],
+  ['SOPHIE', 'Built pop from elastic, metallic sounds made from scratch.', 'Bipp'],
+  ['100 gecs', 'Duo behind the louder, stranger second wave from 2019.', '']]);
+add('digicore', '130-170 BPM, felt in half-time', 'Trap drums under too many bright synths, made by teenagers online.', 'Trap kicks and snares with busy, rolling hats.', 'Noisy, distorted 808.', 'Layered bright synths and glitches.', 'Heavily Auto-Tuned, high and emotional, between singing and rapping.', [
+  ['quinn', 'One of the first in the scene to break through, raw and glitchy.', ''],
+  ['glaive', 'Emo-leaning melodies that moved toward polished pop.', 'Cloak n Dagger'],
+  ['ericdoa', 'Cleaner, hook-heavy digicore, often alongside glaive.', 'Fuck This Town'],
+  ['midwxst', 'Rap-leaning voice from the same Discord and Minecraft circles.', '']]);
+add('dariacore', '150-180 BPM', 'Pop hits chopped up and thrown at a club beat.', 'Jersey club kicks and frantic breaks.', 'Blown-out and distorted.', 'Sped-up samples, chopped into new tunes.', 'Borrowed from the songs it samples.', [
+  ['Leroy', 'Alias of Jane Remover, whose 2021 album "Dariacore" created and named the style.', '']]);
+add('jerk', 'Fast, often felt in half-time', 'Underground rap over skipping, off-center claps.', 'Busy claps and kicks, with a debt to Milwaukee lowend.', 'Deep 808.', 'Plugg-like bells and hazy synths.', 'Mumbled, casual and buried in the beat.', [
+  ['xaviersobased', 'New York rapper and producer credited with starting the 2020s style.', 'Patchmade'],
+  ['kashpaint', 'California producer of "Patchmade", who developed the sound further.', ''],
+  ['Nettspend', 'Virginia rapper who took it to a wider audience.', 'Impact']]);
+add('sigilkore', '130-160 BPM, felt in half-time', 'Occult-looking trap, smeared with effects after the fact.', 'Trap drums under heavy processing.', 'Bass-boosted 808.', 'Wide, reverb-soaked synths, often bitcrushed.', 'Whispered or layered, with sweeping stereo effects.', [
+  ['Luci4', 'Pioneer of the style, whose songs carried it to TikTok.', 'BodyPartz'],
+  ['Islurwhenitalk', 'Credited alongside Luci4 with the mixing style behind it.', '']]);
+add('krushclub', '130-160 BPM', 'Sigilkore pushed onto a Jersey club beat.', 'Jersey club kick pattern, deliberately rough.', 'Distorted and overdriven.', 'Crushed, electronic hooks.', 'Processed, breathy and repetitive.', [
+  ['Lumi Athena', 'Coined the name and made the song that set the style off.', 'Smoke It Off!'],
+  ['jnhygs', 'The voice on that breakthrough song.', 'Smoke It Off!'],
+  ['Odetari', 'Helped carry it from TikTok to a wide audience.', '']]);
+add('hexd', 'Sped up', 'Rap crushed until it sounds like a broken download.', 'Trap drums dissolved in digital noise.', 'Clipped 808.', 'Bright synths, bitcrushed to a blur.', 'Sped up and pitched up.', [
+  ['Stacy Minajj', 'Made the "Rare RCB hexD.mp3" mix that crystallized the scene, as tomoe_theundy1ng.', ''],
+  ['Dismiss Yourself', 'The YouTube channel and netlabel that spread it from 2019.', '']]);
+add('jersey-club', '130-140 BPM', 'A stuttering five-kick pattern made for dancing.', 'Triplet-feel kicks and sharp claps.', 'Carried by the kicks.', 'Chopped samples of R&B and rap hits.', 'Short vocal cuts used like drums.', [
+  ['DJ Tameil', 'Newark DJ who coined "Brick City club", its first name.', ''],
+  ['Tim Dolla', 'Early producer with the Brick Bandits crew.', ''],
+  ['Mike V', 'Part of the same founding crew.', '']]);
+add('jersey-drill', '140-150 BPM', 'Drill rapping over Jersey club kicks.', 'Jersey club kick pattern with drill snares.', 'Sliding 808.', 'Dark or sampled loops.', 'Fast, clipped drill flows.', [
+  ['Bandmanrill', 'Newark rapper whose club-beat freestyles broke it on TikTok.', 'Heartbroken'],
+  ['MCVertt', 'Producer behind much of Bandmanrill\'s sound.', '']]);
+
 export function soundFor(graph, id, walk) {
   const own = SOUND[graph.nodes[id].slug];
   if (own) return { sound: own, from: id };

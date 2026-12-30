@@ -5,6 +5,7 @@ import { buildGraph, walk } from '../public/graph.js';
 import { GROOVES, grooveFor } from '../public/grooves.js';
 import { VOICES, isPitched, lengthOf, lowest } from '../public/band.js';
 import { SOUND, soundFor } from '../public/sound.js';
+import { NOW, AS_OF } from '../public/now.js';
 import { VIDEOS } from '../public/videos.js';
 
 const read = p => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -14,7 +15,7 @@ test('every curated genre has a breakdown', () => {
   const names = read('../tools/curated.txt').split(/\r?\n/).filter(l => l && l[0] !== '#').map(l => l.split('|')[2]);
   const covered = new Set(Object.keys(SOUND).map(s => graph.nodes[graph.bySlug.get(s)]?.name));
   assert.deepEqual(names.filter(n => !covered.has(n)), []);
-  assert.equal(Object.keys(SOUND).length, names.length);
+  for (const slug of Object.keys(SOUND)) assert.ok(graph.bySlug.has(slug), slug);
 });
 
 test('breakdowns are complete', () => {
@@ -77,4 +78,25 @@ test('digicore and its relatives each have their own beat, with rolling hats', (
     assert.deepEqual([groove.id, own], [id, true]);
     assert.match(groove.parts.find(p => p.voice === 'tick').steps, /[rtq]/, id);
   }
+});
+
+test('current artists belong to real genres and are complete', () => {
+  assert.match(AS_OF, /^[A-Z][a-z]+ 20\d\d$/);
+  for (const [slug, list] of Object.entries(NOW)) {
+    assert.ok(graph.bySlug.has(slug), slug);
+    assert.ok(list.length && list.every(w => w.length === 3 && w[0] && w[1]), slug);
+    assert.equal(new Set(list.map(w => w[0])).size, list.length, slug);
+  }
+});
+
+test('the artist map has one record per artist and knows everyone named on the page', () => {
+  const { artists, genres } = JSON.parse(read('../public/data/artists.json'));
+  assert.equal(new Set(artists.map(a => a[0])).size, artists.length);
+  assert.ok(artists.every(a => /^(Q\d+|name:.+)$/.test(a[0]) && a[1]));
+  for (const [slug, roles] of Object.entries(genres)) {
+    assert.ok(graph.bySlug.has(slug), slug);
+    for (const list of Object.values(roles)) assert.ok(list.every(i => artists[i]), slug);
+  }
+  for (const [slug, s] of Object.entries(SOUND)) assert.equal(genres[slug].shaped.length, s.who.length, slug);
+  for (const [slug, l] of Object.entries(NOW)) assert.equal(genres[slug].now.length, l.length, slug);
 });

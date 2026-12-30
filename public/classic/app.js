@@ -1,5 +1,6 @@
 import { buildGraph, search, layout, walk, TYPES } from '../graph.js';
 import { soundFor } from '../sound.js';
+import { NOW, AS_OF } from '../now.js';
 import { playBeat, stopBeat } from './beat.js';
 import { VIDEOS } from '../videos.js';
 
@@ -205,13 +206,20 @@ function beatGrid([bpm, kick, snare, hat, swing]) {
   return el('div', {}, grid, el('p', { className: 'beatbar' }, button, el('span', { className: 'meta', textContent: `Typical pattern, ${bpm} BPM` })));
 }
 
+const whoList = list => el('ul', { className: 'who' }, ...list.map(([name, profile, track]) => {
+  const li = el('li', {}, el('strong', { textContent: name }), el('p', { textContent: profile }));
+  if (track) li.append(el('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${name} ${track}`), target: '_blank', rel: 'noopener', textContent: `Find “${track}” on YouTube` }));
+  return li;
+}));
+
 function fillSound() {
   stopBeat();
   const hit = soundFor(graph, view.focus, walk);
-  if (!hit) return $('sound').replaceChildren();
+  const today = NOW[graph.nodes[view.focus].slug], now = today ? [el('h2', { textContent: `Who runs it now (${AS_OF})` }), whoList(today)] : [];
+  if (!hit) return $('sound').replaceChildren(...now);
   const { sound, from } = hit, near = graph.nodes[from], borrowed = from !== view.focus, out = [el('h2', { textContent: 'What makes it sound like this' })];
   if (borrowed) {
-    out.push(el('p', { className: 'meta' }, 'No breakdown for this one yet. Its closest relative with one is ', el('a', { href: '#' + near.slug, textContent: near.name }), '.'));
+    out.push(el('p', { className: 'meta' }, 'No breakdown for this one yet. Its closest relative with one is ', el('a', { href: '#' + near.slug, textContent: near.name }), '.'), ...now);
     return $('sound').replaceChildren(...out);
   }
   out.push(el('p', { className: 'sign', textContent: sound.sign }));
@@ -219,14 +227,7 @@ function fillSound() {
   for (const [name, text] of [['Tempo', sound.tempo], ...Object.entries(sound.parts)]) parts.append(el('dt', { textContent: name }), el('dd', { textContent: text }));
   out.push(parts);
   if (sound.beat) out.push(beatGrid(sound.beat));
-  out.push(el('h2', { textContent: 'Pioneers' }));
-  const list = el('ul', { className: 'who' });
-  for (const [name, profile, track] of sound.who) {
-    const li = el('li', {}, el('strong', { textContent: name }), el('p', { textContent: profile }));
-    if (track) li.append(el('a', { href: 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${name} ${track}`), target: '_blank', rel: 'noopener', textContent: `Find “${track}” on YouTube` }));
-    list.append(li);
-  }
-  out.push(list);
+  out.push(el('h2', { textContent: 'Who shaped it' }), whoList(sound.who), ...now);
   $('sound').replaceChildren(...out);
 }
 

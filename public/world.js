@@ -62,6 +62,8 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   const U = { uTime: { value: 0 }, uKick: { value: 0 }, uSnare: { value: 0 }, uScale: { value: 800 }, uCurve: { value: curve }, uMeta: { value: meta },
     uFog: { value: new THREE.Vector2(20, 60) }, uFogColor: { value: new THREE.Color('#070919') }, uColor: { value: color.p.clone() }, uUnder: { value: color.r.clone() },
     uMoon: { value: new THREE.Vector3(0, .25, -1).normalize() }, uAmount: { value: 0 }, uShift: { value: new THREE.Vector3() }, uEnv: { value: new THREE.Vector3() }, uGround: { value: -16 }, uBeats: { value: new THREE.Vector4(9, 9, 9, 9) },
+    // What the clouds hear: uFlow is their own clock, uBass a held low note, uTone the tune (height, loudness), uHat the cymbals, uBolt where a snare lights up.
+    uFlow: { value: 0 }, uBass: { value: 0 }, uTone: { value: new THREE.Vector2(.5, 0) }, uHat: { value: 0 }, uBolt: { value: new THREE.Vector2(6, 0) },
     uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uMoonTint: { value: new THREE.Color() }, uAurora: { value: 0 }, uShafts: { value: 0 }, uSize: { value: .235 }, uBands: { value: 0 }, uRing: { value: 0 }, uMoons: { value: 0 }, uTilt: { value: 0 }, uSeed: { value: 0 }, uLoft: { value: .42 }, uLit: { value: new THREE.Color() }, uMap: { value: cloudTexture() } };
   const material = (src, extra = {}) => new THREE.ShaderMaterial({ ...src, uniforms: { ...U }, defines: { SAMPLES, STEPS: 16 }, ...extra });
   const add = { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true };
@@ -130,7 +132,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
 
   /* state */
   let nodes = new Map(), links = [], view = null, morph = 1, morphGoal = 1, age = 9, focusNode = null, hover = null;
-  let fly = null, span = { helix: [0, 0], tree: [0, 0] }, tempo = 0, nextPulse = 0, pad = { right: 0, left: 0, top: 0, bottom: 0 }, quality = 0, slow = 0, smooth = 0, retries = 4, trial = null, capped = false, paused = false;
+  let fly = null, span = { helix: [0, 0], tree: [0, 0] }, live = 0, music = { on: false, bass: 0, tone: 0, at: .5 }, pad = { right: 0, left: 0, top: 0, bottom: 0 }, quality = 0, slow = 0, smooth = 0, retries = 4, trial = null, capped = false, paused = false;
   const tmp = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(), eu = new THREE.Euler();
 
   const point = (id, helixAt, treeAt, role, size, sats) => {
@@ -264,8 +266,12 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     }
     const time = U.uTime.value += calm ? 0 : dt; grade.uniforms.uTime.value = time; grade.uniforms.uKick.value = U.uKick.value;
     age += dt;
-    if (tempo && now >= nextPulse) { pulse('kick', .5); nextPulse = Math.max(now, nextPulse) + 60000 / tempo; }
-    U.uKick.value *= Math.exp(-dt * 6); U.uSnare.value *= Math.exp(-dt * 7);
+    // With nothing playing the clouds all but stop; a beat gives them speed, and its loud moments a push.
+    const follow = (from, to, up, down) => from + (to - from) * (1 - Math.exp(-dt * (to > from ? up : down)));
+    live = follow(live, music.on ? 1 : 0, 3, 1.2); U.uBass.value = follow(U.uBass.value, music.bass, 14, 3.5);
+    const tone = U.uTone.value; tone.set(follow(tone.x, music.at, 9, 9), follow(tone.y, music.tone, 12, 2.6));
+    if (!calm) U.uFlow.value += dt * (.1 + live * .8 + U.uKick.value * live * 2.5 + U.uBass.value * 1.6);
+    U.uKick.value *= Math.exp(-dt * 6); U.uSnare.value *= Math.exp(-dt * 7); U.uHat.value *= Math.exp(-dt * 11);
     morph = calm ? morphGoal : morph + clamp(morphGoal - morph, -dt / 2.2, dt / 2.2);
     places.step(calm ? 9 : dt); const air = places.sky;
     U.uTop.value.copy(air.top); U.uLow.value.copy(air.low); U.uHaze.value.copy(air.haze); U.uMoonTint.value.copy(air.moon); U.uAurora.value = air.aurora; U.uShafts.value = air.shafts; U.uLit.value.copy(air.lit);
@@ -369,7 +375,14 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     show, intro, pulse,
     setView: (name, instant) => { morphGoal = name === 'tree' ? 0 : 1; if (instant) morph = morphGoal; else frameShot('morph'); },
     setWorlds: on => { worlds = on; if (here) travel(calm); },
-    setTempo: bpm => { tempo = calm ? 0 : bpm; nextPulse = performance.now(); },
+    /** One step of the beat that is playing, or null when it stops. bass and tone are 0 to 1, at is how high the tune is. */
+    hear: step => {
+      if (calm) return;
+      if (!step) { Object.assign(music, { on: false, bass: 0, tone: 0 }); return; }
+      music.on = true; music.bass = step.bass; music.tone = step.tone; if (step.tone) music.at = step.at;
+      U.uHat.value = Math.max(U.uHat.value, step.hat);
+      if (step.snare) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 7; U.uBolt.value.set(Math.cos(a) * r, Math.sin(a) * r); }
+    },
     setSpin: on => { controls.autoRotate = on; },
     setHover: id => { hover = id; },
     setPad: p => { pad = { ...pad, ...p }; resize(); },

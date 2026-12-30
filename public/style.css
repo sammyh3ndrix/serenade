@@ -80,6 +80,10 @@ h1.long { font-size: clamp(28px, 3.6vw, 54px); }
 .near { margin-top: 18px; }
 .key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
 
+.tabs { display: flex; gap: 22px; margin: 46px 0 18px; border-bottom: 1px solid #dfe7ff26; }
+.tabs button { padding: 8px 0 10px; margin-bottom: -1px; color: var(--haze); font: 400 14.5px/1.2 Unbounded, sans-serif; letter-spacing: -.02em; border-bottom: 2px solid transparent; white-space: nowrap; }
+.tabs button:hover { color: #fff; } .tabs button[aria-selected=true] { color: var(--moon); border-color: var(--ember); }
+.asof { margin-top: 18px; font-size: 13px; }
 .who li + li { margin-top: 18px; }
 .who strong { font-size: 16.5px; font-weight: 600; }
 .who a { color: var(--haze); font-size: 13.5px; text-underline-offset: 3px; }

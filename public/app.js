@@ -1,6 +1,7 @@
 import { buildGraph, search, layout, walk } from './graph.js';
-import { soundFor } from './sound.js';
-import { playGroove, stopGroove, hits, lengthOf } from './band.js';
+import { SOUND, soundFor } from './sound.js';
+import { NOW, AS_OF } from './now.js';
+import { playGroove, stopGroove, hits, isPitched, lengthOf } from './band.js';
 import { grooveFor } from './grooves.js';
 import { VIDEOS } from './videos.js';
 import { createWorld, HUES } from './world.js';
@@ -16,7 +17,7 @@ const hue = (node, c) => { node.style.setProperty('--c', c); return node; };
 const autoplay = () => store.get('autoplay') !== 'off';
 const youtube = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
 
-let graph, view, world, tags = new Map(), hover = null, picked = false, count = 0, weight = 300;
+let graph, view, world, tags = new Map(), hover = null, artists = null, era = 'shaped', picked = false, count = 0, weight = 300;
 
 /* ---------- names in the scene ---------- */
 function makeTags() {
@@ -79,19 +80,17 @@ function onFrame(points, { kick, moving, dt }) {
 function song(play) {
   const n = graph.nodes[view.focus], video = VIDEOS[n.slug], box = el('div');
   if (!video) return box.append(el('p', { className: 'haze' }, 'No song picked for this one yet. ', el('a', { href: youtube(n.name + ' music'), target: '_blank', rel: 'noopener', textContent: 'Search YouTube' }))), box;
-  const [id, artist, title] = video, holder = el('div'), groove = grooveFor(graph, view.focus);
+  const [id, artist, title] = video, holder = el('div');
   const start = () => {
     stopGroove();
     const player = el('iframe', { title: `${title} by ${artist}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin'});
     player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
     holder.replaceChildren(el('div', { className: 'video' }, player), el('p', {}, el('b', { textContent: title }), ' by ' + artist));
-    // YouTube does not share its audio, so the scene follows the genre's usual tempo instead.
-    world.setTempo(groove.own ? groove.groove.bpm / (groove.groove.bpm > 125 ? 2 : 1) : 0);
   };
   const reset = () => {
     const icon = svg('svg', { viewBox: '0 0 46 46', 'aria-hidden': 'true' }, svg('circle', { cx: 23, cy: 23, r: 22 }), svg('path', { d: 'M18.5 15.5v15l12-7.5z' }));
     const b = el('button', { type: 'button', className: 'play' }, icon, el('span', {}, el('b', { textContent: 'Play ' + title }), el('span', { textContent: artist })));
-    b.onclick = start; holder.replaceChildren(b); world.setTempo(0);
+    b.onclick = start; holder.replaceChildren(b);
   };
   reset(); box.stop = reset;
   const check = el('input', { type: 'checkbox', checked: autoplay() });
@@ -103,14 +102,17 @@ function song(play) {
 
 // How hard each instrument moves the scene: low drums hit it, sharp ones flash it, tunes nudge it.
 const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|dirt808|sub|log)$/, CRACK = /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
+const LOW = /^(808|dirt808|sub|bass|ebass|upright|slap|tuba|log|acid|wobble|timpani|drone)$/, HIGH = /^(hat|tick|ride|shaker|brush|jingle|scrape|triangle)$/;
 function drum({ groove, own }, stopSong) {
   const { parts, bpm, per } = groove, total = lengthOf(groove), low = parts.some(p => THUMP.test(p.voice)), gap = parts.length > 1 ? 60 / (parts.length - 1) : 0;
   const at = (i, r) => { const a = i / total * Math.PI * 2 - Math.PI / 2; return [r * Math.cos(a), r * Math.sin(a)]; };
   const art = svg('svg', { viewBox: '-125 -125 250 250', role: 'img', 'aria-label': `${groove.name} pattern in ${total} steps, played by ${parts.map(p => p.label.toLowerCase()).join(', ')}.` });
   const hand = svg('line', { class: 'hand', x1: 0, y1: -46, x2: 0, y2: -119 }), rings = [], buttons = new Map(), size = Math.min(5.5, gap ? gap * .36 : 5.5, 200 / total);
   // The parts picked to play on their own; none picked means the full beat.
-  const chosen = new Set(); let playing = false;
+  const chosen = new Set(); let playing = false, lastNote = .5;
   const plays = i => !chosen.size || chosen.has(i);
+  // How high each note sits in its own part, so every tune uses the whole sky.
+  const range = parts.map(p => { const v = isPitched(p.voice) ? [...p.steps].filter(c => /[0-9a-z]/.test(c)).map(c => parseInt(c, 36)) : []; return v.length ? [Math.min(...v), Math.max(...v)] : null; });
   parts.forEach((p, n) => {
     const r = 54 + n * gap, ring = svg('g', { class: 'ring' }, svg('circle', { class: 'orbit', r }), svg('circle', { class: 'grab', r, 'stroke-width': Math.max(11, gap) })), dots = [];
     for (let i = 0; i < total; i++) {
@@ -128,15 +130,22 @@ function drum({ groove, own }, stopSong) {
   const button = el('button', { type: 'button' }), box = el('div', { className: 'drum' }, art, button);
   const light = step => {
     rings.forEach(({ dots }, n) => dots.forEach((d, i) => d.classList.toggle('now', i === step && plays(n))));
-    if (step < 0) return;
+    if (step < 0) return world.hear(null);
     hand.setAttribute('transform', `rotate(${step / total * 360})`);
-    let kick = 0, snap = 0;
+    let kick = 0, snap = 0; const heard = { bass: 0, tone: 0, at: 0, hat: 0, snare: 0 }; let notes = 0;
     parts.forEach((p, n) => {
-      const c = plays(n) && hits(p, step); if (!c) return;
+      if (!plays(n)) return;
+      const raw = p.steps[step % p.steps.length], c = hits(p, step);
+      if (LOW.test(p.voice) && raw !== '.') heard.bass = Math.max(heard.bass, raw === '_' ? .7 : 1);
+      else if (range[n] && raw !== '.') { heard.tone = Math.max(heard.tone, raw === '_' ? .55 : 1); if (c) { const [lo, hi] = range[n]; heard.at += hi > lo ? (parseInt(c, 36) - lo) / (hi - lo) : .5; notes++; } }
+      if (!c) return;
+      if (HIGH.test(p.voice)) heard.hat = Math.max(heard.hat, c === '-' ? .3 : .8);
       const soft = c === '-' ? .35 : 1;
       if (THUMP.test(p.voice)) kick = Math.max(kick, soft); else if (CRACK.test(p.voice)) snap = Math.max(snap, .8 * soft);
       else if ((!low || chosen.size) && step % per === 0) kick = Math.max(kick, .5);
     });
+    heard.snare = snap; if (notes) heard.at = lastNote = heard.at / notes; else heard.at = lastNote;
+    world.hear(heard);
     if (kick) world.pulse('kick', kick); if (snap) world.pulse('snare', snap);
   };
   const draw = () => {
@@ -168,6 +177,39 @@ function kin(key) {
   return box;
 }
 
+/** The people in a genre: who shaped it, then who runs it now or, failing that, who Wikidata lists in it. */
+function people(n) {
+  const profiles = list => el('ul', { className: 'who' }, ...list.map(([name, profile, track]) => {
+    const li = el('li', {}, el('strong', { textContent: name }), el('p', { textContent: profile }));
+    if (track) li.append(el('a', { href: youtube(`${name} ${track}`), target: '_blank', rel: 'noopener', textContent: `Find “${track}” on YouTube` }));
+    return li;
+  }));
+  const names = list => {
+    const link = i => { const name = artists.artists[i][1]; return hue(el('a', { href: youtube(`${name} ${n.name}`), target: '_blank', rel: 'noopener', textContent: name }), HUES[n.family] ?? HUES.p); }, box = el('div', { className: 'kin' }, ...list.slice(0, 8).map(link));
+    if (list.length > 8) { const more = el('button', { type: 'button', textContent: `Show ${list.length - 8} more` }); more.onclick = () => more.replaceWith(...list.slice(8).map(link)); box.append(more); }
+    return [box, el('p', { className: 'haze asof', textContent: 'Each name searches YouTube.' })];
+  };
+  const box = el('section', { className: 'people' }), hear = artists?.genres[n.slug]?.hear, tabs = [];
+  if (SOUND[n.slug]) tabs.push(['shaped', 'Who shaped it', () => [profiles(SOUND[n.slug].who)]]);
+  if (NOW[n.slug]) tabs.push(['now', 'Who runs it now', () => [profiles(NOW[n.slug]), el('p', { className: 'haze asof', textContent: `As of ${AS_OF}.` })]]);
+  else if (hear) tabs.push(['now', 'Artists to hear', () => names(hear)]);
+  if (tabs.length < 2) { if (tabs.length) box.append(el('h2', { textContent: tabs[0][1] }), ...tabs[0][2]()); return box; }
+  const bar = el('div', { className: 'tabs' }), panel = el('div', { id: 'who', tabIndex: 0 }), buttons = tabs.map(([key, label]) => el('button', { type: 'button', id: 'tab-' + key, textContent: label }));
+  bar.setAttribute('role', 'tablist'); bar.setAttribute('aria-label', 'Artists'); panel.setAttribute('role', 'tabpanel');
+  // The choice carries over to the next genre, so you can walk the tree looking at one side.
+  const pick = (i, focus) => {
+    era = tabs[i][0]; panel.replaceChildren(...tabs[i][2]()); panel.setAttribute('aria-labelledby', buttons[i].id);
+    buttons.forEach((b, j) => { b.setAttribute('aria-selected', i === j); b.tabIndex = i === j ? 0 : -1; });
+    if (focus) buttons[i].focus();
+  };
+  buttons.forEach((b, i) => {
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'who'); b.onclick = () => pick(i);
+    b.onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); pick(1 - i, true); } };
+  });
+  bar.append(...buttons); box.append(bar, panel); pick(era === 'now' ? 1 : 0);
+  return box;
+}
+
 function notes(play) {
   stopGroove();
   const player = song(play), out = [player], hit = soundFor(graph, view.focus, walk), beat = drum(grooveFor(graph, view.focus), () => player.stop?.());
@@ -180,16 +222,12 @@ function notes(play) {
       const parts = el('dl', { className: 'parts' });
       for (const [k, v] of [['Tempo', sound.tempo], ...Object.entries(sound.parts)]) parts.append(el('dt', { textContent: k }), el('dd', { textContent: v }));
       out.push(el('p', { className: 'sign', textContent: sound.sign }), parts);
-      out.push(...beat, el('h2', { textContent: 'Who shaped it' }), el('ul', { className: 'who' }, ...sound.who.map(([name, profile, track]) => {
-        const li = el('li', {}, el('strong', { textContent: name }), el('p', { textContent: profile }));
-        if (track) li.append(el('a', { href: youtube(`${name} ${track}`), target: '_blank', rel: 'noopener', textContent: `Find “${track}” on YouTube` }));
-        return li;
-      })));
+      out.push(...beat);
     }
   }
-  out.push(el('h2', { textContent: 'Came from' }), kin('parents'), el('h2', { textContent: 'Led to' }), kin('kids'));
+  out.push(people(graph.nodes[view.focus]), el('h2', { textContent: 'Came from' }), kin('parents'), el('h2', { textContent: 'Led to' }), kin('kids'));
   const link = (href, text) => el('a', { href, textContent: text });
-  out.push(el('p', { className: 'haze credits' }, 'Genres and links come from ', link('https://www.wikidata.org', 'Wikidata'), ' and ', link('https://musicbrainz.org', 'MusicBrainz'), '. Beats, breakdowns and pioneers are written by hand. ', link('classic/' + (location.hash || ''), 'Simple version')));
+  out.push(el('p', { className: 'haze credits' }, 'Genres, links and “Artists to hear” come from ', link('https://www.wikidata.org', 'Wikidata'), ' and ', link('https://musicbrainz.org', 'MusicBrainz'), '. Beats, breakdowns and the other artists are written by hand. ', link('classic/' + (location.hash || ''), 'Simple version')));
   $('notes').replaceChildren(...out); $('notes').scrollTop = 0;
 }
 
@@ -273,6 +311,8 @@ async function start() {
   try { world = createWorld(canvas, { calm, onFrame }); } catch (err) { console.error(err); return simple(); }
   listen(); setView(store.get('view') === 'tree' ? 'tree' : 'helix', true); setWorlds(store.get('worlds') === 'on'); route(); ready();
   const begin = () => document.body.classList.remove('opening');
+  // Not needed to draw anything, so it arrives after the map and fills in the panel that is open.
+  fetch('data/artists.json').then(r => r.ok ? r.json() : null).then(data => { artists = data; if (data) document.querySelector('.people')?.replaceWith(people(graph.nodes[view.focus])); }).catch(err => console.error(err));
   if (calm) begin();
   else { world.intro(); opening(begin); }
 }

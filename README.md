@@ -37,6 +37,8 @@ The 3D scene is Three.js with custom shaders (`public/world.js`, `shaders.js`). 
 
 `public/sound.js` holds the sound breakdowns, typical drum patterns and pioneers for the same genres. They are hand-written, not sourced from the databases above. Other genres point to their closest ancestor that has one. `public/grooves.js` holds the beats: about 250 hand-written patterns, and for every other genre the pattern of its closest style, labelled as borrowed. `public/band.js` synthesizes the instruments in the browser.
 
+`public/now.js` lists who runs each genre now, with sources, as of the date at the top of the file. `public/data/artists.json` is the artist map: one record per artist, keyed by Wikidata id, and for each genre who shaped it, who runs it now and who else Wikidata lists in it (shown as "Artists to hear").
+
 `public/videos.js` maps genres to one YouTube video each, played through YouTube's embedded player. Nothing is loaded from YouTube until a song is played. `python tools/check_videos.py` confirms every video still exists and allows embedding.
 
 `tools/fixes.txt` holds corrections to the source data (merged duplicates, missing genres and links), applied on every build.
@@ -48,4 +50,8 @@ python tools/fetch_wikidata.py
 python tools/fetch_missing.py
 python tools/crawl_musicbrainz.py    # about 100 minutes at the site's requested pace; resumable
 python tools/build_data.py           # writes public/data/genres.json
+python tools/fetch_artists.py        # about 15 minutes; resumable
+python tools/fetch_jobs.py
+python tools/match_people.py         # ids for the artists named by hand; check new ones in tools/people.json
+python tools/build_artists.py        # writes public/data/artists.json
 ```
