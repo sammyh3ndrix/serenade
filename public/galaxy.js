@@ -210,7 +210,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
       return best;
     },
     frame(dt) {
-      U.uTime.value += calm ? 0 : dt; age += dt; U.uAge.value = age; U.uDim.value = lerp(U.uDim.value, dim * .86, 1 - Math.exp(-dt * 4)); if (calm) U.uDim.value = dim * .86; space.frame();
+      U.uTime.value += calm ? 0 : dt; age += dt; U.uAge.value = age; U.uDim.value = lerp(U.uDim.value, dim * .86, 1 - Math.exp(-dt * 4)); if (calm) U.uDim.value = dim * .86; space.frame(); spine.tick(dt);
       U.uNear.value.forEach((v, r, all) => { all[r] = lerp(v, lead !== null ? (lead === r ? 1.8 : .3) : inside !== null && inside !== r ? .22 : 1, calm ? 1 : 1 - Math.exp(-dt * 5)); });
       U.uBeat.value.forEach((v, r, all) => { if (v) all[r] = v < .01 ? 0 : v * Math.exp(-dt * 6.5); });
       for (const [i, [goal, when]] of goals) if (age > when || calm) { lit[i] = calm ? goal : lerp(lit[i], goal, 1 - Math.exp(-dt * 7)); if (Math.abs(lit[i] - goal) < .01) { lit[i] = goal; goals.delete(i); } lights.needsUpdate = true; }
@@ -244,6 +244,8 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
     point_out: r => { lead = r; },
     /** Stands inside one region: what lies behind it steps back. */
     enter: r => { inside = r; },
+    /** One hit of the song that is playing, felt by the bloodline and the cloud its artist is in. */
+    hit(r, h) { spine.hit(h); if (h.kick && !calm) U.uBeat.value[r] = Math.max(U.uBeat.value[r], h.kick * .7); },
     /** One hit of the beat that is playing, felt by one region. */
     beat(r, power) { if (!calm) U.uBeat.value[r] = Math.max(U.uBeat.value[r], power); },
     /** One leg of a ride: over to this star, swinging a little to one side, while it burns brighter than the rest. */

@@ -28,7 +28,8 @@ export function discography(rows, { owner, songs = [], play, more, known }) {
     list.replaceChildren(...some.map(([title, year, , others, guest, id]) => {
       const song = here.get(plain(title)), name = id ? el('a', { href: albumLink(owner, id), textContent: title }) : song ? el('button', { type: 'button', className: 'plays', textContent: title, onclick: () => play(song) }) : el('a', { href: more(title, guest ? others[0]?.[0] : null), target: '_blank', rel: 'noopener', textContent: title }); if (!song && !id) name.title = 'Find it on YouTube';
       const people = others.flatMap(([n, id], k) => [k ? ', ' : guest ? 'by ' : 'with ', id && known(id) ? el('a', { href: artistLink(id), textContent: n }) : n]);
-      return el('li', {}, el('time', { textContent: year }), el('div', {}, name, ...(people.length ? [el('small', {}, ...people)] : [])));
+      const go = song && id ? el('button', { type: 'button', className: 'plays now', textContent: 'Play', onclick: () => play(song) }) : ''; if (go) go.setAttribute('aria-label', `Play ${title}`);
+      return el('li', {}, el('time', { textContent: year }), el('div', {}, name, go, ...(people.length ? [el('small', {}, ...people)] : [])));
     })); rest.hidden = all || at.list.length <= 10; rest.textContent = `Show all ${at.list.length}`;
   };
   tabs.append(...shelves.map(s => el('button', { type: 'button', name: s.name, onclick: () => { at = s; all = false; fill(); } }, s.name, el('span', { textContent: ` ${s.list.length}` })))); rest.onclick = () => { all = true; fill(); };

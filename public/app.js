@@ -17,6 +17,8 @@ import { forge } from './forge.js';
 import { placeOf, spaceOf } from './places.js';
 import { $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
 import { artistLink, readSky } from './sky.js';
+import { follow, grooveOfStar } from './follow.js';
+import { hush, playFrom, playing as onAir, singing } from './jukebox.js';
 
 const canvas = $('map');
 const autoplay = () => store.get('autoplay') !== 'off';
@@ -91,7 +93,7 @@ function song(play) {
   if (!video) return box.append(el('p', { className: 'haze' }, 'No song picked for this one yet. ', el('a', { href: youtube(n.name + ' music'), target: '_blank', rel: 'noopener', textContent: 'Search YouTube' }))), box;
   const [id, artist, title] = video, holder = el('div');
   const start = () => {
-    stopBeat();
+    stopBeat(); hush(true);
     const player = el('iframe', { title: `${title} by ${artist}`, allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', referrerPolicy: 'strict-origin-when-cross-origin'});
     player.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`;
     holder.replaceChildren(el('div', { className: 'video' }, player), el('p', {}, el('b', { textContent: title }), ' by ' + artist));
@@ -101,11 +103,11 @@ function song(play) {
     const b = el('button', { type: 'button', className: 'play' }, icon, el('span', {}, el('b', { textContent: 'Play ' + title }), el('span', { textContent: artist })));
     b.onclick = start; holder.replaceChildren(b);
   };
-  reset(); box.stop = reset;
+  reset(); box.stop = reset; addEventListener('song', function off(e) { if (!box.isConnected) removeEventListener('song', off); else if (e.detail) reset(); });
   const check = el('input', { type: 'checkbox', checked: autoplay() });
   check.onchange = () => store.set('autoplay', check.checked ? 'on' : 'off');
   box.append(holder, el('label', { className: 'auto' }, check, 'Play when I pick a genre'));
-  if (play && autoplay() && !small.matches) start();
+  if (play && autoplay() && !small.matches && !singing()) start(); // a song that came along with you goes on
   return box;
 }
 
@@ -163,7 +165,7 @@ function drum({ groove, own }, stopSong, first = groove, kept = null) {
     rings.forEach(({ ring }, n) => ring.classList.toggle('mute', !plays(n)));
     for (const [n, b] of buttons) b.setAttribute('aria-pressed', playing && (n === null ? !chosen.size : chosen.has(n)));
   };
-  const start = () => { stopSong(); playing = playBeat(arrange(groove), { length: total, onStep: light, onStop: () => { playing = false; chosen.clear(); light(-1); draw(); }, plays }); };
+  const start = () => { stopSong(); hush(true); playing = playBeat(arrange(groove), { length: total, onStep: light, onStop: () => { playing = false; chosen.clear(); light(-1); draw(); }, plays }); };
   // Each click adds or drops a part. Dropping the last one, or having them all, is the full beat again, so it never goes silent.
   const choose = n => {
     if (n === null) chosen.clear(); else if (!chosen.delete(n)) chosen.add(n);
@@ -406,7 +408,7 @@ function show(id) {
   accent(n);
   // A new splice grows out of the genre it was dropped on.
   world.show(graph, view, before ? made?.b ?? id : null);
-  makeTags(); block(); notes(picked); picked = true;
+  makeTags(); block(); notes(picked); picked = true; sway();
   if (small.matches && before) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 }
 const open = id => { location.hash = graph.nodes[id].slug; };
@@ -468,16 +470,33 @@ const byGenre = { find: text => search(graph, text), tell: id => [graph.nodes[id
 /** How well a name fits what was typed: 0 is exactly, 1 starts with it, 2 has a word that does, 3 has it somewhere. */
 const fits = (names, q) => Math.min(9, ...names.map(k => { const at = k.indexOf(q); return at < 0 ? 9 : k === q ? 0 : at === 0 ? 1 : k[at - 1] === ' ' ? 2 : 3; }));
 /** The main search finds genres and artists wherever you are, and genres that fit a feeling. The artists are only fetched once someone reaches for it. */
-let crowd = null, asked = null; const meet = () => asked ??= import('./atlas.js').then(async m => { const [{ findStars, artistLink }, sky] = await Promise.all([import('./sky.js'), m.getSky(graph)]); crowd = { sky, findStars, artistLink }; if (document.activeElement === $('q') && $('q').value.trim()) $('q').oninput(); }).catch(err => { console.error(err); asked = null; });
+let crowd = null, asked = null; const meet = () => asked ??= import('./atlas.js').then(async m => { const [{ findStars, artistLink }, sky] = await Promise.all([import('./sky.js'), m.getSky(graph)]); crowd = { sky, findStars, artistLink }; again(); sway(); }).catch(err => { console.error(err); asked = null; });
+const again = () => { if (document.activeElement === $('q') && $('q').value.trim()) $('q').oninput(); };
+/** Every song there is a video for, by name. A bigger file, so it only comes once someone reaches for the search. */
+let titles = null, wantsSongs = null; const meetSongs = () => wantsSongs ??= Promise.all([meet(), fetch('data/titles.json').then(r => { if (!r.ok) throw new Error('The song list did not load'); return r.json(); })]).then(([, all]) => { if (!crowd) throw new Error('The artists did not load'); titles = Object.entries(all).flatMap(([id, l]) => { const star = crowd.sky.byId.get(id), out = []; if (star !== undefined) for (let i = 0; i < l.length; i += 2) out.push({ id, star, video: l[i], title: l[i + 1], key: fold(l[i + 1]), by: fold(crowd.sky.stars[star].name), rank: i / 2 }); return out; }); again(); }).catch(err => { console.error(err); wantsSongs = null; });
+/** Songs that fit: by title, or by title and artist together. The best known first. */
+function findSongs(q, most) {
+  if (!titles || q.length < 2) return []; const words = q.split(' '), size = t => crowd.sky.stars[t.star].size, out = [];
+  for (const t of titles) { let fit = fits([t.key], q); if (fit === 9 && words.length > 1 && words.some(w => t.key.includes(w)) && words.every(w => t.key.includes(w) || t.by.includes(w))) fit = 1.5; if (fit < (q.length < 4 ? 2 : 3)) out.push({ song: t, fit: fit + .1 }); }
+  return out.sort((a, b) => a.fit - b.fit || a.song.rank - b.song.rank || size(b.song) - size(a.song)).slice(0, most);
+}
 function findAll(text) {
-  const q = fold(text), stars = crowd?.sky.stars, genres = search(graph, text, 10).map(genre => ({ genre, fit: fits(graph.nodes[genre].keys, q) })), people = (crowd?.findStars(crowd.sky, text, 10) ?? []).map(star => ({ star, fit: fits([fold(stars[star].name)], q) }));
+  meetSongs(); const q = fold(text), stars = crowd?.sky.stars, genres = search(graph, text, 10).map(genre => ({ genre, fit: fits(graph.nodes[genre].keys, q) })), people = (crowd?.findStars(crowd.sky, text, 10) ?? []).map(star => ({ star, fit: fits([fold(stars[star].name)], q) }));
   // Where both fit as well, the kind this page is about comes first.
-  const named = (inSky ? [...people, ...genres] : [...genres, ...people]).sort((a, b) => a.fit - b.fit), kinds = new Set(genres.map(x => x.genre)), felt = byVibe(graph, text, 8).filter(i => !kinds.has(i)).map(genre => ({ genre, felt: true })), room = 10 - Math.min(3, felt.length); return [...named.slice(0, room), ...felt].slice(0, 10);
+  const songs = findSongs(q, genres.length + people.length > 3 ? 5 : 8), named = (inSky ? [...people, ...genres, ...songs] : [...genres, ...people, ...songs]).sort((a, b) => a.fit - b.fit), kinds = new Set(genres.map(x => x.genre)), felt = byVibe(graph, text, 8).filter(i => !kinds.has(i)).map(genre => ({ genre, felt: true })), room = 10 - Math.min(3, felt.length); return [...named.slice(0, room), ...felt].slice(0, 10);
 }
 /** Whether the galaxy has a spot for a genre, or for a relative above it to stand in. */
 const inGalaxy = i => { for (let n = i, k = 0; n !== undefined && k < 12; k++, n = graph.nodes[n].parents[0]?.to) if (crowd.sky.bySlug.has(graph.nodes[n].slug)) return true; return false; };
 /** An artist opens on their page in the galaxy. A genre stays in the view you're in. */
-function goTo({ star, genre }) { if (star !== undefined) location.hash = crowd.artistLink(crowd.sky.stars[star].id); else if (inSky && crowd && inGalaxy(genre)) location.hash = 'galaxy=' + graph.nodes[genre].slug; else open(genre); }
+/** A song starts, then takes you to whoever it's by: their page in the galaxy, or their genre in the helix and tree. In the beat maker you stay where you are. */
+function playIt({ id, star, video }) {
+  const s = crowd.sky.stars[star], list = titles.filter(t => t.id === id).map(t => ({ song: [t.video, t.title], artist: s.name, id })); stopBeat(); playFrom(list, list.findIndex(x => x.song[0] === video));
+  if (atMaker) return; const own = s.genres.map(([n]) => crowd.sky.genres[n].slug).find(slug => graph.bySlug.has(slug)); if (inSky || atHome || !own) location.hash = artistLink(id); else location.hash = own;
+}
+/** The strand moves with a song in the helix and the tree too. */
+function sway() { const on = onAir(); if (!on || inSky || atHome || atMaker) return; if (!crowd) { meet(); return; } const i = crowd.sky.byId.get(on.id); if (i !== undefined) follow(grooveOfStar(graph, crowd.sky, crowd.sky.stars[i]), h => { if (h.kick) world.pulse('kick', h.kick); if (h.snare) world.pulse('snare', h.snare); }); }
+addEventListener('song', sway);
+function goTo({ star, genre, song }) { if (song) playIt(song); else if (star !== undefined) location.hash = crowd.artistLink(crowd.sky.stars[star].id); else if (inSky && crowd && inGalaxy(genre)) location.hash = 'galaxy=' + graph.nodes[genre].slug; else open(genre); }
 /** One side of the Genome Builder. Typing again after a choice clears it. */
 function slot(i, input, results) {
   const set = id => { slots[i] = id; input.value = id === null ? '' : graph.nodes[id].name; input.style.setProperty('--c', id === null ? '' : HUES[graph.nodes[id].family] ?? HUES.p); input.classList.toggle('set', id !== null); };
@@ -500,7 +519,7 @@ function listen() {
   $('cosmos').onclick = toGalaxy;
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
-  combo($('q'), $('results'), { find: findAll, tell: x => x.star !== undefined ? [crowd.sky.stars[x.star].name, 'Artist'] : [graph.nodes[x.genre].name, x.felt ? 'Fits the vibe' : 'Genre'], none: 'Nothing by that name', pick: x => { $('q').value = ''; $('q').blur(); goTo(x); } }); $('q').addEventListener('focus', meet);
+  combo($('q'), $('results'), { find: findAll, tell: x => x.song ? [x.song.title, crowd.sky.stars[x.song.star].name] : x.star !== undefined ? [crowd.sky.stars[x.star].name, 'Artist'] : [graph.nodes[x.genre].name, x.felt ? 'Fits the vibe' : 'Genre'], none: 'Nothing by that name', pick: x => { $('q').value = ''; $('q').blur(); goTo(x); } }); $('q').addEventListener('focus', () => { meet(); meetSongs(); });
   combos = BOXES.map((id, i) => slot(i, $(id), $(id + 's'))); $('wider').onclick = () => { const first = wideness; widen(first + 1); $(BOXES[first]).focus(); };
   $('mix').onclick = () => builder(view.focus); $('genome').onclick = () => builder(null); $('shut').onclick = () => $('builder').close();
   $('builder').onclick = e => { if (e.target === $('builder')) $('builder').close(); };

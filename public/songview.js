@@ -1,0 +1,22 @@
+// The whole song as blocks: which pattern plays when, how many times, and who sits out.
+import { LETTERS, MOST_BLOCKS } from './beatbook.js';
+import { el, hue } from './dom.js';
+
+const button = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+/** change(song) replaces the blocks, or an empty list to have them arranged again. from(n) plays from a block. */
+export function createSongView({ change, from }) {
+  const box = el('div', { className: 'songview' }); let picked = 0, heads = [], marks = [];
+  /** blocks: what is shown. auto: nobody has touched them yet. */
+  function draw({ blocks, auto, parts, colors, patterns, seconds }) {
+    picked = Math.max(0, Math.min(picked, blocks.length - 1)); const mine = blocks[picked], put = (next, at = picked) => { picked = at; change(next); }, swap = f => put(blocks.map((b, i) => i === picked ? f(b) : b)), total = blocks.reduce((n, b) => n + b.n, 0), time = n => { const s = Math.round(n * seconds); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    let gone = 0; const starts = blocks.map(b => { const t = gone; gone += b.n; return t; }), cols = `var(--named) ${blocks.map(b => `minmax(66px, ${b.n}fr)`).join(' ')}`; marks = [];
+    heads = blocks.map((b, i) => { const mark = el('i'), h = button('', () => { picked = i; draw({ blocks, auto, parts, colors, patterns, seconds }); }, 'head'); marks.push(mark); h.append(el('b', { textContent: LETTERS[b.p] }), el('span', { textContent: `${b.n} time${b.n > 1 ? 's' : ''}` }), el('small', { textContent: time(starts[i]) }), mark); h.setAttribute('aria-pressed', i === picked); h.setAttribute('aria-label', `Block ${i + 1}, pattern ${LETTERS[b.p]}, ${b.n} times`); return h; });
+    const rows = parts.map((p, k) => hue(el('div', { className: 'songrow' }, el('span', { textContent: p.label }), ...blocks.map((b, i) => { const on = !b.off.includes(k), c = button('', () => put(blocks.map((x, j) => j === i ? { ...x, off: on ? [...x.off, k].sort((a, z) => a - z) : x.off.filter(q => q !== k) } : x), i), 'clip'); c.setAttribute('aria-pressed', on); c.setAttribute('aria-label', `${p.label} in block ${i + 1}`); return c; })), colors[k]));
+    const which = el('select', {}, ...Array.from({ length: patterns }, (_, k) => el('option', { value: k, textContent: `Pattern ${LETTERS[k]}`, selected: mine?.p === k }))); which.setAttribute('aria-label', 'Pattern in this block'); which.onchange = () => swap(b => ({ ...b, p: +which.value })); const room = blocks.length < MOST_BLOCKS;
+    const tools = el('div', { className: 'strain left' }, el('b', { textContent: `Block ${picked + 1}` }), which, button('Shorter', () => swap(b => ({ ...b, n: Math.max(1, b.n - 1) }))), button('Longer', () => swap(b => ({ ...b, n: Math.min(99, b.n + 1) }))), ...(room ? [button('Duplicate', () => put([...blocks.slice(0, picked + 1), { ...mine, off: [...mine.off] }, ...blocks.slice(picked + 1)], picked + 1))] : []), ...(picked ? [button('Move left', () => { const b = [...blocks]; b.splice(picked - 1, 0, ...b.splice(picked, 1)); put(b, picked - 1); })] : []), ...(picked < blocks.length - 1 ? [button('Move right', () => { const b = [...blocks]; b.splice(picked + 1, 0, ...b.splice(picked, 1)); put(b, picked + 1); })] : []), ...(blocks.length > 1 ? [button('Remove', () => put(blocks.filter((_, i) => i !== picked)))] : []), button('Play from here', () => from(picked)));
+    const add = room ? el('div', { className: 'strain left' }, ...Array.from({ length: patterns }, (_, k) => button(`Add ${LETTERS[k]} at the end`, () => put([...blocks, { p: k, n: 2, off: [] }], blocks.length)))) : '';
+    const grid = el('div', { className: 'songgrid' }, el('div', { className: 'songrow heads' }, el('span', { textContent: time(total) }), ...heads), ...rows); grid.style.setProperty('--cols', cols);
+    box.replaceChildren(el('p', { className: 'haze', textContent: auto ? 'Serenade arranged this from your pattern. Change any block and the arrangement becomes yours.' : 'Your arrangement. Click a square to bring an instrument in or leave it out.' }), el('div', { className: 'songscroll' }, grid), tools, add, auto ? '' : el('div', { className: 'strain left' }, button('Let Serenade arrange it again', () => { picked = 0; change([]); })));
+  }
+  return { box, draw, /** n: the block sounding, done: how far through it, 0 to 1. */ light(n, done) { marks.forEach((m, i) => { m.style.scale = `${i === n ? done.toFixed(3) : 0} 1`; }); heads.forEach((h, i) => h.classList.toggle('now', i === n)); } };
+}

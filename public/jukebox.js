@@ -15,6 +15,13 @@ const fade = (to, ms, then) => {
 export const juke = { onchange: () => {}, stop: () => hush(), onend: null, next: null, prev: null, onbox: null, ontick: null };
 const show = on => { if (!box || box.hidden !== on) return; box.hidden = !on; juke.onbox?.(); };
 const settle = ok => { const f = told; told = null; f?.(ok); };
+/** Tells every page that a song started or stopped, so whichever one is showing can move with it. */
+const tellAll = () => dispatchEvent(new CustomEvent('song', { detail: playing() }));
+/** What can be heard: { video, title, artist, id }, where id is the artist's, or null. */
+export const playing = () => now?.heard ? now : null;
+/** Lines up a list, [{ song: [video, title, year], artist, id }], around the one that is on. It belongs to the player, so it goes on whatever page is showing. */
+export function queue(items, n) { const to = k => items[k] ? () => playFrom(items, k) : null; juke.next = to(n + 1); juke.prev = to(n - 1); juke.onend = juke.next; if (ui) { ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; } }
+export async function playFrom(items, n, start = 0) { const { song, artist, id } = items[n]; queue(items, n); const ok = await playSong(song, artist, start, id); if (!ok && now === null && items[n + 1] && juke.next) return playFrom(items, n + 1); return ok; }
 const time = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const ICONS = { play: 'M7 4l13 8-13 8z', pause: 'M6 4h4v16H6zM14 4h4v16h-4z', next: 'M5 4l11 8-11 8zM17 4h3v16h-3z', prev: 'M19 4L8 12l11 8zM4 4h3v16H4z' };
@@ -35,10 +42,10 @@ function furnish() {
 async function ready() {
   if (!box) furnish(); await load();
   return player ??= await (making ??= new Promise(r => { const p = new YT.Player('tube', { width: 240, height: 200, host: 'https://www.youtube-nocookie.com', playerVars: { playsinline: 1, rel: 0, controls: 1 }, events: {
-    onReady: () => r(p), onError: () => { if (cued) return cued([], -1); const starting = told; settle(false); hush(true); if (!starting) juke.onend?.(); },
+    onReady: () => r(p), onError: () => { if (cued) return cued([], -1); const starting = told, then = juke.onend; settle(false); hush(true); if (!starting) then?.(); },
     onStateChange: e => {
       if (e.data === 5) return cued?.(p.getPlaylist?.() ?? []); if (!now) return;
-      if (e.data === 1) { ui.pause.turn('pause', 'Pause'); if (told) { fade(80, calm ? 1 : 900); settle(true); } } if (e.data === 2) ui.pause.turn('play', 'Play'); if (e.data === 0) { hush(true); juke.onend?.(); } } } }); }));
+      if (e.data === 1) { ui.pause.turn('pause', 'Pause'); if (told) { fade(80, calm ? 1 : 900); settle(true); } } if (e.data === 2) ui.pause.turn('play', 'Play'); if (e.data === 0) { const then = juke.onend; hush(true); then?.(); } } } }); }));
 }
 /** The videos in a YouTube playlist, in order, or [] when it can't be read. */
 export async function readList(list) {
@@ -49,18 +56,22 @@ export async function readList(list) {
 export const onNow = () => { try { return player.getVideoData().title ?? ''; } catch { return ''; } };
 
 /** Plays [video, title, year] by someone. Resolves to true once it can be heard, after any ad, or false if it can't be played here. */
-export async function playSong([video, title, year], artist, start = START) {
-  const mine = now = { video, title, artist }; settle(false); juke.onchange();
-  try { await ready(); } catch { if (now === mine) hush(true); return false; } if (now !== mine) return false;
-  words.replaceChildren(el('b', { textContent: title }), ` ${artist}${year ? `, ${year}` : ''}`); show(true); ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; ui.pause.turn('pause', 'Pause'); clearInterval(ticking); ticking = setInterval(ui.tick, 500);
+export async function playSong([video, title, year], artist, start = START, id = null) {
+  const mine = now = { video, title, artist, id }; settle(false); juke.onchange();
+  // A player that never answers counts as one that can't play, so nobody is left waiting. The next try can still find it ready.
+  try { await Promise.race([ready(), new Promise((_, no) => setTimeout(no, 15e3, new Error('YouTube did not answer')))]); } catch { if (now === mine) hush(true); return false; } if (now !== mine) return false;
+  words.replaceChildren(el('b', { textContent: title }), ' ', id ? el('a', { href: '#artist=' + encodeURIComponent(id), textContent: artist }) : artist, year ? `, ${year}` : ''); show(true); ui.next.hidden = !juke.next; ui.prev.hidden = !juke.prev; ui.pause.turn('pause', 'Pause'); clearInterval(ticking); ticking = setInterval(ui.tick, 500);
   const heard = new Promise(r => { told = r; }), late = setTimeout(() => { if (now === mine && !ad) settle(false); }, 7000);
-  clearInterval(fading); ad = null; player.setVolume(0); player.loadVideoById({ videoId: video, startSeconds: start }); const ok = await heard; clearTimeout(late); return ok && now === mine;
+  clearInterval(fading); ad = null; player.setVolume(0); player.loadVideoById({ videoId: video, startSeconds: start }); const ok = await heard; clearTimeout(late); if (ok && now === mine) { mine.heard = true; tellAll(); } return ok && now === mine;
 }
 /** Fades out and puts the player away. */
 export function hush(quick = false) {
-  if (!now) { if (box && !fading) show(false); return; } now = null; settle(false); juke.onchange(); clearInterval(ticking); const end = () => { if (now) return; try { player?.stopVideo(); } catch { /* not ready */ } show(false); };
+  if (!now) { if (box && !fading) show(false); return; } now = null; settle(false); juke.next = juke.prev = juke.onend = null; juke.onchange(); tellAll(); clearInterval(ticking); const end = () => { if (now) return; try { player?.stopVideo(); } catch { /* not ready */ } show(false); };
   if (quick || !player) { clearInterval(fading); end(); } else fade(0, 500, end);
 }
 export const singing = () => now !== null;
+/** How far into the song we are in seconds, or null while it isn't sounding. YouTube only says a few times a second, so the time between is counted here. */
+let said = -1, saidAt = 0;
+export function songClock() { try { if (!now || ad || told || player.getPlayerState() !== 1) return null; const t = player.getCurrentTime(), ms = performance.now(); if (t !== said) { const guess = said + (ms - saidAt) / 1000; if (Math.abs(t - guess) > .12 || said < 0) { said = t; saidAt = ms; } else { said = t; saidAt = ms - (guess - t) * 900; } } return said + Math.min(1.5, (ms - saidAt) / 1000); } catch { return null; } }
 /** YouTube is playing an ad before or during the song. */
 export const inAd = () => now !== null && !!ad;

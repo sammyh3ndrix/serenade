@@ -7,12 +7,14 @@ const TURN = .82, STEEL = [214, 224, 255], DARK = [16, 20, 48];
 /** box holds it. songs: [{ title, by, color, photo, mark, dim }], where mark is a word for the node when there is no photo dim is for a song that can't be played, and long is how much of the strand it takes (1 is usual), ties: [[from, to]]. onpick(n) when a song is clicked. */
 export function createStrand(box, { onpick, onmove = () => {} }) {
   const canvas = el('canvas'), labels = el('ol', { className: 'rungs' }), ctx = canvas.getContext('2d'); canvas.setAttribute('aria-hidden', 'true'); box.append(canvas, labels);
-  let songs = [], ties = [], W = 0, H = 0, dpr = 1, tall = false, gap = 120, R = 100, at = 0, want = 0, now = -1, born = 0, beat = 0, raf = 0, last = 0, faces = new Map(), items = [], over = -1, live = true, xs = [0], head = null, lit = 0;
+  let songs = [], ties = [], W = 0, H = 0, dpr = 1, tall = false, gap = 120, R = 100, at = 0, want = 0, now = -1, born = 0, beat = 0, raf = 0, last = 0, faces = new Map(), items = [], over = -1, live = true, xs = [0], head = null, lit = 0, waves = [], snap = 0, led = false;
   /* Songs can take up more or less of the strand, so there are two scales: u counts songs, x is how far along that is. */
   const X = u => { const n = songs.length; if (u <= 0) return u; if (u >= n) return xs[n] + u - n; const i = Math.floor(u); return xs[i] + (u - i) * (xs[i + 1] - xs[i]); }, Uat = x => { const n = songs.length; if (x <= 0) return x; if (x >= xs[n]) return n + x - xs[n]; let i = 0; while (xs[i + 1] <= x) i++; return i + (x - xs[i]) / (xs[i + 1] - xs[i]); };
   const colour = u => { const n = songs.length; if (!n) return STEEL; const k = Math.max(0, Math.min(n - 1, u)), i = Math.floor(k), j = Math.min(n - 1, i + 1), f = k - i; return mix(songs[i].rgb, songs[j].rgb, f * f * (3 - 2 * f)); };
+  /** The swell that every kick sends out both ways from where the song has got to. */
+  const swell = x => { if (!waves.length) return 0; const from = head === null ? X(Math.max(0, now)) : lit; let w = 0; for (const [age, power] of waves) { const d = Math.abs(x - from) - age * 3.6; w += power * Math.exp(-d * d * 4 - age * .95); } return Math.min(1.3, w); };
   /** Where position u along the strand is on screen, on backbone s (0 or 1). */
-  const spot = (u, s) => { const x = X(u), a = x * TURN + at * .35 + s * Math.PI + 1.1, y = Math.sin(a) * R, z = Math.cos(a), d = 1 + z * .16, along = tall ? x * gap + gap * .8 : (x - at) * gap + W * .5; return tall ? [W * .5 + y * d, along, z, d] : [along, H * .5 + y * d, z, d]; };
+  const spot = (u, s) => { const x = X(u), a = x * TURN + at * .35 + s * Math.PI + 1.1, y = Math.sin(a) * R * (1 + swell(x) * .26), z = Math.cos(a), d = 1 + z * .16, along = tall ? x * gap + gap * .8 : (x - at) * gap + W * .5; return tall ? [W * .5 + y * d, along, z, d] : [along, H * .5 + y * d, z, d]; };
   function face(song) {
     if (!song.photo) return null; let f = faces.get(song.photo); if (f) return f.ready ? f.art : null;
     f = { ready: false, art: null }; faces.set(song.photo, f); const img = new Image(); img.referrerPolicy = 'no-referrer';
@@ -31,8 +33,8 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
     for (const s of [0, 1]) {
       let run = []; const flush = () => {
         if (run.length > 2) {
-          const size = p => (5.5 + 6.5 * p[5]) * (tall ? .85 : 1) * (1 + beat * .22 * Math.max(0, 1 - Math.abs(p[4] - now))), end = p => Math.max(0, Math.min(1, (p[6] + .75) / .6, (hi - p[6]) / .4)) * (head === null ? 1 : p[6] < lit ? 1 : 1 - .56 * Math.min(1, (p[6] - lit) * 5));
-          ribbon(run, size, p => rgb(mix(DARK, colour(p[4]), .2 + .34 * p[5]), end(p))); ribbon(run, p => size(p) * .62, p => rgb(mix(DARK, colour(p[4]), .4 + .6 * p[5]), end(p)), .12); ribbon(run, p => size(p) * .17, p => rgb(mix(colour(p[4]), STEEL, .8), end(p) * (.12 + .8 * p[5])), 1.5);
+          const size = p => (5.5 + 6.5 * p[5]) * (tall ? .85 : 1) * (1 + beat * .22 * Math.max(0, 1 - Math.abs(p[4] - now)) + swell(p[6]) * 1.05), end = p => Math.max(0, Math.min(1, (p[6] + .75) / .6, (hi - p[6]) / .4)) * (head === null ? 1 : p[6] < lit ? 1 : 1 - .56 * Math.min(1, (p[6] - lit) * 5));
+          ribbon(run, size, p => rgb(mix(DARK, colour(p[4]), .2 + .34 * p[5]), end(p))); ribbon(run, p => size(p) * .62, p => rgb(mix(mix(DARK, colour(p[4]), .4 + .6 * p[5]), STEEL, swell(p[6]) * .42), end(p)), .12); ribbon(run, p => size(p) * .17, p => rgb(mix(colour(p[4]), STEEL, .8), end(p) * (.12 + .8 * p[5])), 1.5);
         }
         run = [];
       };
@@ -48,7 +50,7 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
     backbone(false);
     for (const { s, n, a, b } of seen) {
       const on = n === now, hot = on || n === over, g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, rgb(mix(DARK, s.rgb, .55 + .45 * (a[2] + 1) / 2), .95)); g.addColorStop(1, rgb(mix(DARK, s.rgb, .55 + .45 * (b[2] + 1) / 2), .95));
-      ctx.lineCap = 'round'; ctx.strokeStyle = g; ctx.lineWidth = on ? 7 + beat * 2 : hot ? 7 : 4.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.strokeStyle = rgb(STEEL, hot ? .9 : .32); ctx.lineWidth = 1; ctx.stroke();
+      ctx.lineCap = 'round'; ctx.strokeStyle = g; ctx.lineWidth = (on ? 7 + beat * 2 : hot ? 7 : 4.5) + snap * 4 * Math.exp(-Math.abs(n - Math.max(0, now)) * .45); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.strokeStyle = rgb(STEEL, hot ? .9 : .32); ctx.lineWidth = 1; ctx.stroke();
     }
     backbone(true);
     for (const { s, n, a, b } of seen) {
@@ -68,7 +70,8 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
     raf = 0; if (!live) return; const dt = Math.min(.05, (ms - last) / 1000 || .016); last = ms; let busy = false;
     if (born < 1) { born = calm ? 1 : Math.min(1, born + dt / 1.5); busy = true; } const d = want - at; if (Math.abs(d) > .001) { at += d * (calm ? 1 : 1 - Math.exp(-dt * 5)); busy = true; } else at = want;
     if (head !== null && Math.abs(head - lit) > .001) { lit += (head - lit) * (calm ? 1 : 1 - Math.exp(-dt * 2.4)); busy = true; }
-    if (now >= 0 && !calm) { beat = .5 + .5 * Math.sin(ms / 260); busy = true; } else beat = 0;
+    if (waves.length || snap > .01) { waves = waves.map(([age, p]) => [age + dt, p]).filter(([age]) => age < 2.6); snap *= Math.exp(-dt * 8); busy = true; }
+    if (now >= 0 && !calm) { beat = led ? beat * Math.exp(-dt * 7) : .5 + .5 * Math.sin(ms / 260); busy = true; } else { beat = 0; led = false; waves = []; }
     side(); draw(); onmove(at); if (busy) wake();
   }
   const wake = () => { if (!raf && live) raf = requestAnimationFrame(frame); }, low = () => W / gap / 2 - .75, high = () => Math.max(low(), xs[songs.length] - W / gap / 2 + .35), clamp = v => tall ? 0 : Math.max(low(), Math.min(high(), v));
@@ -83,6 +86,8 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
   box.addEventListener('wheel', e => { const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0; if (d) { e.preventDefault(); want = clamp(want + d / gap); wake(); } }, { passive: false });
 
   return {
+    /** A hit of the song that is playing. */
+    hit({ kick = 0, snare = 0, hat = 0 }) { if (calm || now < 0) return; led = true; const p = Math.max(kick, hat * .2); if (p) waves = [[0, p], ...waves].slice(0, 5); beat = Math.max(beat, kick); snap = Math.max(snap, snare); wake(); },
     show(list, bonds, { grow = true, keep = false } = {}) {
       songs = list.map(s => ({ ...s, rgb: hex(s.color) })); ties = bonds; xs = [0]; for (const s of songs) xs.push(xs.at(-1) + (s.long ?? 1)); head = null; if (grow) born = 0; if (!keep) at = want = 0; else want = clamp(want); over = -1;
       items = songs.map((s, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: s.title }), el('span', { textContent: s.by })); b.onclick = () => onpick(n); b.onfocus = () => { if (b.matches(':focus-visible')) { want = clamp(X(n)); wake(); } }; b.onpointerenter = () => { over = n; wake(); }; b.onpointerleave = () => { over = -1; wake(); }; return { li: hue(el('li', { className: s.dim ? 'dim' : '' }, b), s.color), x: 0, y: 0, r: 0 }; });

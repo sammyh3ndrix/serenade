@@ -4,9 +4,11 @@ import { arrange, shown as performed } from './arrange.js';
 import { getPeople, getSky, getSongs as loadSongs } from './atlas.js';
 import { CRACK, THUMP, hits, lengthOf } from './band.js';
 import { grooveFor } from './grooves.js';
-import { hush, inAd, juke, playSong, singing } from './jukebox.js';
+import { hush, inAd, juke, playFrom, playSong, playing as onAir, singing } from './jukebox.js';
 import { artistLink, bloodline, chart, descent, fromYear, findStars, formation, history, legacy, pathLink, route, shared, spread } from './sky.js';
 import { createGalaxy } from './galaxy.js';
+import { getVideos } from './album.js';
+import { follow, grooveOfStar } from './follow.js';
 import { discography, getReleases } from './releases.js';
 import { fadeBeat, playBeat, stopBeat } from './studio.js';
 
@@ -79,11 +81,12 @@ export async function createStarmap({ canvas, world, graph }) {
   /** Names one star for as long as its song plays. */
   function pin(i) { pinned = i; if (i !== null && !tags.some(t => t.key === i)) { const [t, n] = nameTag({ star: i, extra: true, pic: true }, true); tags.unshift(t); named.unshift(n); $('tags').append(t.a); measure(t); stage.name(named); } }
   async function eraSong(tries = 3) {
+    juke.next = juke.prev = juke.onend = null;
     nextSong = performance.now() + 3e5; tune(null); await getSongs(); if (!current || dock.hidden) return;
     const hit = fromYear(charted, year + (running ? 3 : 0), { region: place, skip: recent }, sky); if (!hit) return hush();
     recent.add(hit.star); if (recent.size > 40) recent.delete(recent.values().next().value);
     const s = stars[hit.star], turn = nextSong; if (year < hit.year && running) year = Math.min(hit.year, year + 3);
-    const ok = await playSong(hit.song, s.name); if (turn !== nextSong || !hearing()) return;
+    const ok = await playSong(hit.song, s.name, undefined, s.id); if (turn !== nextSong || !hearing()) return;
     if (ok) { nextSong = performance.now() + 9500; if (current && !dock.hidden) { pin(hit.star); stage.beat(s.region, 1); } } else if (tries && (running || !dock.hidden) && current) return eraSong(tries - 1);
   }
   const settleSound = () => { clearTimeout(closing); hush(); pin(null); if (current?.region) tune(anthem(place), place); };
@@ -91,7 +94,7 @@ export async function createStarmap({ canvas, world, graph }) {
   slide.oninput = () => { when_(+slide.value); };
   slide.onchange = () => { if (year >= past.last) settleSound(); else if (hearing()) { clearTimeout(closing); eraSong(); } };
   /** Puts the slider away, or brings it out for the whole galaxy (null) or one region. Leaving it returns to today. */
-  function clock(on, r = null) { if (!on || r !== place) { clearTimeout(closing); if (running) running = false; hush(); pinned = null; } place = r; dock.hidden = !on; when_(on ? year : past.last); }
+  function clock(on, r = null) { if (!on || r !== place) { clearTimeout(closing); if (running) { running = false; hush(); } pinned = null; } place = r; dock.hidden = !on; when_(on ? year : past.last); }
 
   /* ---------- sound ---------- */
   let wanted = null, playing = null, swap = 0; const loud = el('button', { id: 'sound', type: 'button', className: 'switch', }, el('i'), el('span'));
@@ -103,7 +106,7 @@ export async function createStarmap({ canvas, world, graph }) {
     if (on) loud.removeAttribute('aria-pressed'); else loud.setAttribute('aria-pressed', hearing()); loud.title = on ? 'Stop the music' : 'Hear the cloud you are in';
   };
   function begin() {
-    playing = null; if (!wanted || !current || store.get('sky-sound') === 'off') return;
+    playing = null; if (!wanted || !current || singing() || store.get('sky-sound') === 'off') return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // sound started before the first touch would stay silent for good
     const groove = performed(grooveFor(graph, wanted.node).groove), { r } = wanted, mine = playing = wanted;
     const step = (n, sounding) => {
@@ -128,7 +131,12 @@ export async function createStarmap({ canvas, world, graph }) {
     heard();
   };
   // Stop on the player ends a single song. Mid-ride or in time travel another would follow, so there it turns the sound off.
-  juke.onchange = () => { heard(); if (!singing()) stage.playing(null); }; juke.stop = () => trip || running ? loud.click() : hush(); heard();
+  juke.onchange = () => { heard(); if (!singing()) mark(); }; juke.stop = () => trip || running ? loud.click() : hush(); heard();
+  /** Shows which of the songs on this page is on. */
+  function mark() { const on = onAir(), n = on && orbiting ? orbiting.list.findIndex(x => x[0] === on.video) : -1; stage.playing(n < 0 || n > 11 ? null : n); document.querySelectorAll('.songs button').forEach(b => b.toggleAttribute('data-on', !!on && b.value === on.video)); }
+  /** Whoever is singing, their cloud feels it, and so does their bloodline when it is the one showing. */
+  function react() { mark(); const on = onAir(), i = on && current ? sky.byId.get(on.id) : undefined; if (i === undefined) return; const s = stars[i]; follow(grooveOfStar(graph, sky, s), h => { if (current?.artist === s.id || trip) stage.hit(s.region, h); else if (h.kick) stage.beat(s.region, h.kick * .7); }); }
+  addEventListener('song', () => { if (current) react(); });
   // Browsers keep a page silent until someone touches it, and the beat stops when the tab is hidden.
   const wake = () => { if (wanted && !playing && current) begin(); };
   addEventListener('pointerup', () => setTimeout(wake, 60)); addEventListener('keyup', () => setTimeout(wake, 60)); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
@@ -145,12 +153,12 @@ export async function createStarmap({ canvas, world, graph }) {
   const stopRide = document.createElement('button'); Object.assign(stopRide, { type: 'button', id: 'stopride', className: 'mutate', textContent: 'Stop the ride', hidden: true }); document.querySelector('.views').before(stopRide);
   const skip = el('button', { type: 'button', id: 'skipride', hidden: true, textContent: 'Next artist' }); skip.onclick = () => trip?.next(); stopRide.after(skip);
   function endRide(back = true) {
-    if (!trip) return; const t = trip; trip = null; clearTimeout(t.timer); hush(); stopRide.hidden = skip.hidden = true; if (document.activeElement === document.body) t.button.focus({ preventScroll: true }); t.button.textContent = 'Ride the bloodline'; for (const li of t.rows) li.removeAttribute('aria-current');
+    if (!trip) return; const t = trip; trip = null; clearTimeout(t.timer); if (back) hush(); stopRide.hidden = skip.hidden = true; if (document.activeElement === document.body) t.button.focus({ preventScroll: true }); t.button.textContent = 'Ride the bloodline'; for (const li of t.rows) li.removeAttribute('aria-current');
     if (back) { stage.calmDown(t.last); t.finish(); tune(null); }
   }
   /** Down the strand one person at a time, each with one of their own songs, then back out to the whole line. */
   function ride(i, line, rows, button, finish) {
-    trip = { i, rows, button, finish, last: null, timer: 0, heard: new Set() }; button.textContent = 'Stop the ride'; stopRide.hidden = skip.hidden = false; tune(null); getSongs(); if (small.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    juke.next = juke.prev = juke.onend = null; trip = { i, rows, button, finish, last: null, timer: 0, heard: new Set() }; button.textContent = 'Stop the ride'; stopRide.hidden = skip.hidden = false; tune(null); getSongs(); if (small.matches) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
     const stops = [{ to: i }, ...line]; let k = 0;
     const next = () => {
       if (!trip) return; clearTimeout(trip.timer); if (k === stops.length) return endRide();
@@ -161,7 +169,7 @@ export async function createStarmap({ canvas, world, graph }) {
       // Long enough to hear them. Someone without a song is passed a little quicker, while the last song plays on.
       const sing = async () => {
         await getSongs(); if (!here()) return; if (!hearing()) return wait(3500);
-        for (const song of (songs[s.id] ?? []).filter(x => !trip.heard.has(x[0]))) { trip.heard.add(song[0]); if (await playSong(song, s.name)) { if (here()) { stage.beat(s.region, 1); wait(12e3); } return; } if (!here()) return; if (!hearing()) return wait(3500); }
+        for (const song of (songs[s.id] ?? []).filter(x => !trip.heard.has(x[0]))) { trip.heard.add(song[0]); if (await playSong(song, s.name, undefined, s.id)) { if (here()) { stage.beat(s.region, 1); wait(12e3); } return; } if (!here()) return; if (!hearing()) return wait(3500); }
         if (here()) { hush(); wait(3500); }
       };
       trip.next = next; trip.sing = sing; wait(26e3); sing();
@@ -291,10 +299,14 @@ export async function createStarmap({ canvas, world, graph }) {
     if (s.up.length && s.down.length) out.push(el('nav', { className: 'modes' }, ...[[false, 'Where they come from'], [true, 'Who they shaped']].map(([on, text]) => { const a = link(artistLink(s.id) + (on ? '+shaped' : ''), text); if (on === !!shaped) a.setAttribute('aria-current', 'page'); return a; })));
     if (pic) out.push(hue(el('div', { className: 'portrait' }, pic), color(s)), el('p', { className: 'credit' }, 'Photo: ', el('a', { href: page, target: '_blank', rel: 'noopener', textContent: by }), `, ${licence}, shown in black and white`));
     if (sky.legends.includes(i)) out.push(crown(i));
-    const mine = el('div', { className: 'songs' }), records = el('div'); out.push(mine, records); const gone = () => current?.artist !== s.id, start = (song, n = -1) => { endRide(); stage.playing(n < 0 ? null : n); playSong(song, s.name, 0).then(ok => { if (!ok && !gone()) stage.playing(null); }); };
-    getSongs().then(() => {
-      const list = songs[s.id] ?? []; if (gone() || !mine.isConnected) return; orbiting = { list, start }; stage.orbit(i, list.length);
-      if (list.length) mine.append(h2('Songs'), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.onclick = () => start(song, n); b.onpointerenter = () => stage.overSong(n); b.onpointerleave = () => stage.overSong(null); return b; })); mine.after(el('button', { type: 'button', className: 'likeit', textContent: 'Make a beat like theirs', onclick: () => alike('', s.name) }));
+    const mine = el('div', { className: 'songs' }), records = el('div'); out.push(mine, records); const gone = () => current?.artist !== s.id, start = (song, n = -1) => {
+      endRide(); const list = orbiting?.list ?? [song], k = Math.max(0, n < 0 ? list.findIndex(x => x[0] === song[0]) : n); playFrom(list.map(x => ({ song: x, artist: s.name, id: s.id })), k).then(ok => { if (!ok && !gone()) mark(); });
+    };
+    Promise.all([getSongs(), getVideos(s.id).catch(() => [])]).then(([, videos]) => {
+      // The best known ones first, then everything else of theirs that can be played.
+      const list = [...songs[s.id] ?? []], has = new Set(list.flatMap(x => [x[0], x[1].toLowerCase()])); for (const [v, t] of videos) if (!has.has(v) && !has.has(t.toLowerCase())) { has.add(v).add(t.toLowerCase()); list.push([v, t]); }
+      if (gone() || !mine.isConnected) return; orbiting = { list, start }; stage.orbit(i, Math.min(12, list.length)); const FIRST = 5, more = el('button', { type: 'button', className: 'more', textContent: `Show all ${list.length} songs` }); more.onclick = () => { more.remove(); for (const b of mine.children) b.hidden = false; };
+      if (list.length) mine.append(el('div', { className: 'songhead' }, h2('Songs'), el('button', { type: 'button', className: 'mutate', textContent: 'Play', onclick: () => start(list[0], 0) })), ...list.map((song, n) => { const b = el('button', { type: 'button' }, el('b', { textContent: song[1] }), song[2] ? el('small', { textContent: song[2] }) : ''); b.value = song[0]; b.hidden = n >= FIRST; b.onclick = () => start(song, n); b.onpointerenter = () => { if (n < 12) stage.overSong(n); }; b.onpointerleave = () => stage.overSong(null); return b; }), ...(list.length > FIRST ? [more] : [])); mine.after(el('button', { type: 'button', className: 'likeit', textContent: 'Make a beat like theirs', onclick: () => alike('', s.name) })); react();
       getReleases(s.id).then(rows => { if (gone() || !records.isConnected || !rows.length) return; records.append(h2('Discography'), discography(rows, { owner: s.id, songs: list, play: song => start(song, list.indexOf(song)), more: (title, by) => youtube(`${by ?? s.name} ${title}`), known: id => sky.byId.has(id) }), el('p', { className: 'haze credits' }, 'From ', link('https://musicbrainz.org', 'MusicBrainz'), '.')); }).catch(err => console.error(err));
     });
     let bolts = [], spots = null;
@@ -340,7 +352,7 @@ export async function createStarmap({ canvas, world, graph }) {
 
   let shown = false;
   function show(where) {
-    endRide(false); orbiting = null; stage.orbit(null); current = where; stage.point_out(null); stage.enter(null); $('out').hidden = history.state?.from === 'Artist galaxy' || !(where.region || where.genre || where.artist || where.path); if (where.artist || where.path || where.genre) clock(false); hush(); if (where.artist || where.path) tune(null); stage.spin(true); const cut = !shown; shown = true; hover = null; stage.setHover(null);
+    if (current && trip) hush(); endRide(false); orbiting = null; stage.orbit(null); current = where; stage.point_out(null); stage.enter(null); $('out').hidden = history.state?.from === 'Artist galaxy' || !(where.region || where.genre || where.artist || where.path); if (where.artist || where.path || where.genre) clock(false); if (where.artist || where.path || singing()) tune(null); stage.spin(true); const cut = !shown; shown = true; hover = null; stage.setHover(null);
     const star = id => sky.byId.get(id);
     // A genre no artist is listed under stands in for the closest one above it that has some.
     const sought = where.genre; for (let n = graph.bySlug.get(where.genre), tries = 0; where.genre && !sky.bySlug.has(where.genre) && n !== undefined && tries < 12; tries++) { n = graph.nodes[n].parents[0]?.to; where.genre = graph.nodes[n]?.slug; }
@@ -349,6 +361,7 @@ export async function createStarmap({ canvas, world, graph }) {
     else if (where.region && sky.byRegion.has(where.region)) region(sky.byRegion.get(where.region), cut);
     else if (where.genre && sky.bySlug.has(where.genre)) { genre(sky.bySlug.get(where.genre), cut); if (where.genre !== sought) $('desc').textContent = `Nobody here is listed under ${graph.nodes[graph.bySlug.get(sought)].name}, so this is its closest relative. ${$('desc').textContent}`; }
     else overview(cut);
+    react();
     if (small.matches && !cut) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   }
 
@@ -374,7 +387,7 @@ export async function createStarmap({ canvas, world, graph }) {
 
   return {
     nearest, stage, people: data, show, open: go, find: t => findStars(sky, t, 10), tell: i => [stars[i].name, genreOf(sky.genres[stars[i].genres[0]?.[0]]?.slug)?.name ?? ''],
-    leave: () => { endRide(false); clock(false); hush(true); current = null; clearTimeout(swap); wanted = null; if (playing) stopBeat(); hover = null; canvas.classList.remove('over'); $('tags').replaceChildren(); heard(); },
+    leave: () => { if (trip) hush(true); endRide(false); clock(false); current = null; clearTimeout(swap); wanted = null; if (playing) stopBeat(); hover = null; canvas.classList.remove('over'); $('tags').replaceChildren(); heard(); },
     random: () => { const pool = stars.filter(s => s.down.length + s.up.length > 1); go(pool[Math.floor(Math.random() * pool.length)].i); },
   };
 }

@@ -173,3 +173,8 @@ export const stepTime = groove => 60 / groove.bpm / groove.per;
 
 // Which instruments land like a drum, and which crack like a snare. Scenes move to these.
 export const THUMP = /^(kick|stomp|gong|timpani|tabla|skin|808|dirt808|sub|log)$/, CRACK = /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|bell)$/;
+
+/** What lands on one step of a beat: { kick, snare, hat }, each 0 to 1. */
+export function hitsAt(groove, n) {
+  const out = { kick: 0, snare: 0, hat: 0 }, deep = groove.parts.some(p => THUMP.test(p.voice)); for (const p of groove.parts) { const c = hits(p, n); if (!c) continue; const v = c === '-' ? .4 : 1, k = THUMP.test(p.voice) ? 'kick' : CRACK.test(p.voice) ? 'snare' : 'hat'; out[k] = Math.max(out[k], k === 'hat' ? v * .6 : v); if (!deep && n % groove.per === 0) out.kick = Math.max(out.kick, .6); } return out;
+}

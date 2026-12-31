@@ -1,6 +1,6 @@
 // Recording: sing or rap over a beat as many times as you like, then keep the best take of each part. Takes are kept dry, so effects can change afterwards.
 import { arrange } from './arrange.js';
-import { grooveOf, keyOf, wav, writeBeat } from './beatbook.js';
+import { keyOf, songOf, wav, writeBeat } from './beatbook.js';
 import { calm, el, hue, store, svg } from './dom.js';
 import { createTwine, loudness } from './twine.js';
 import { renderBeat, stopBeat } from './studio.js';
@@ -29,14 +29,14 @@ export function createBooth({ beat, hand, handOn, onvoice, ontakes, onstop }) {
   const say = text => { status.textContent = text; }, total = () => parts.at(-1)?.[1] ?? 0, key = () => writeBeat({ ...beat(), name: '' }) + '|' + song.seconds, names = () => [...fx], color = t => PAINT[(t.n - 1) % PAINT.length], keep = () => saveSong(song).catch(lost), lost = err => { console.error(err); say('This browser wouldn’t save that. Private windows and full disks can’t keep takes, so download your song before you leave.'); };
 
   /* ---------- the song ---------- */
-  function shape() { full = stretch(arrange(grooveOf(beat())), song.seconds); parts = partsOf(full); song.picks = parts.map((_, k) => song.picks[k] ?? null); at = Math.min(at, parts.length - 1); }
+  function shape() { full = stretch(songOf(beat()), song.seconds); parts = partsOf(full); song.picks = parts.map((_, k) => song.picks[k] ?? null); at = Math.min(at, parts.length - 1); }
   /** The beat as one long recording, made once and kept until the beat changes. */
   async function bedFor(rate) {
     const want = key() + rate; if (sheetFor !== want) { sheetFor = want; const made = weave(rate); sheet = made; made.then(b => { if (sheet !== made || box.hidden) return; strand.beat(b, LEAD); if (!live) strand.draw({ at }); }, () => { if (sheet === made) sheetFor = ''; }); } return sheet;
   }
   /** Only one time round is worked out. The rest of a long song is that one again, joined where the same part has just been played, with the last part's own ending. */
   async function weave(rate) {
-    const b = beat(), once = arrange(grooveOf(b)), loud = { ...once, tracks: once.tracks.map((t, i) => ({ ...t, gain: t.gain * (b.parts[i].loud / 5) ** 1.6 })) }, loop = once.loop ?? 0, n = full.song.length, base = once.song.length; if (n <= base) return renderBeat({ ...loud, song: full.song }, rate);
+    const loud = songOf(beat()), once = loud, loop = once.loop ?? 0, n = full.song.length, base = once.song.length; if (n <= base) return renderBeat({ ...loud, song: full.song }, rate);
     const cuts = partsOf(once), join = LEAD + cuts[loop][1], round = cuts.at(-1)[1] - cuts[loop][0], end = LEAD + total(), [first, last] = await Promise.all([renderBeat({ ...loud, song: [...once.song, once.song[loop]] }, rate), renderBeat({ ...loud, song: [full.song.at(-1)] }, rate)]), out = new AudioBuffer({ numberOfChannels: 2, length: Math.ceil((total() + 2) * rate), sampleRate: rate });
     const at = s => Math.round(s * rate), J = at(join), P = at(round), E = at(end), tail = at(LEAD + parts.at(-1)[1] - parts.at(-1)[0]), soft = at(.004); for (let c = 0; c < 2; c++) {
       const from = first.getChannelData(c), to = out.getChannelData(c), ring = last.getChannelData(c); to.set(from.subarray(0, Math.min(J + P, E)));

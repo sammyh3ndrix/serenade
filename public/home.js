@@ -2,8 +2,9 @@
 import { getPhotos, getSky, getSongs, photo } from './atlas.js';
 import { alike, $, calm, combo, el, hue, small, store } from './dom.js';
 import { PARTS, bonds, grow, pickOf, songBook, tidy, writeHome } from './dna.js';
-import { hush, juke, onNow, playSong, readList } from './jukebox.js';
+import { hush, juke, onNow, playSong, playing as onAir, queue, readList } from './jukebox.js';
 import { createAura } from './aura.js';
+import { follow, grooveOfStar } from './follow.js';
 import { clock, coverOf, getTracks, getVideos, palette, sameSong, shares, videoFor } from './album.js';
 import { albumLink, getReleases } from './releases.js';
 import { findStars, artistLink } from './sky.js';
@@ -44,7 +45,7 @@ export async function createHome({ graph, builder, saved }) {
   const why = s => typeof s.why === 'string' ? s.why : s.why ? `Known for ${genreName(s.why.genre)}` : '';
   function draw(options) {
     if (mode === 'album') return drawAlbum(options);
-    line.show(strand.map(s => ({ title: s.title, by: stars[s.star].name, color: color(s.star), photo: photo(photos, stars[s.star].id) })), bonds(sky, strand), options);
+    line.show(strand.map(s => ({ title: s.title, by: stars[s.star].name, color: color(s.star), photo: photo(photos, stars[s.star].id) })), bonds(sky, strand), options); pickUp();
     glow(); const some = strand.length > 0; box.parentElement.hidden = !some; play.hidden = save.hidden = copy.hidden = !some; fresh.hidden = mode === 'dna' && sample; save.hidden ||= mode === 'dna' && sample;
     parts.replaceChildren(...(mode === 'dna' && some ? Object.entries(PARTS).map(([k, label]) => [label, strand.filter(s => s.part === k).length]).filter(p => p[1]).map(([label, n]) => el('span', { textContent: `${label}: ${n} ${n === 1 ? 'song' : 'songs'}` })) : some ? [el('span', { textContent: `${strand.length} ${strand.length === 1 ? 'song' : 'songs'}` })] : []));
   }
@@ -58,7 +59,7 @@ export async function createHome({ graph, builder, saved }) {
   /* ---------- an album ---------- */
   /** On a wide screen the video plays where the cover is. Once that scrolls away it moves to the corner. */
   function dock() {
-    const tube = $('juke'), r = sleeve.getBoundingClientRect(), on = mode === 'album' && here && !small.matches && tube && !tube.hidden && !tube.classList.contains('big') && r.top > 60; document.body.classList.toggle('docked', !!on); if (on) for (const [k, v] of [['--x', r.x], ['--y', r.y], ['--w', r.width]]) tube.style.setProperty(k, `${v}px`);
+    const tube = $('juke'), r = sleeve.getBoundingClientRect(), on = mode === 'album' && here && playing >= 0 && !small.matches && tube && !tube.hidden && !tube.classList.contains('big') && r.top > 60; document.body.classList.toggle('docked', !!on); if (on) for (const [k, v] of [['--x', r.x], ['--y', r.y], ['--w', r.width]]) tube.style.setProperty(k, `${v}px`);
     if (mode !== 'album' && here) { const s = box.getBoundingClientRect(); if (s.height) { const half = Math.min(s.height, innerHeight) / 2, y = s.height > innerHeight ? Math.max(s.y + half, Math.min(half, s.bottom - half)) : s.y + half; aura.place(.5, y / innerHeight); } } if (mode === 'album' && r.width) aura.place((r.x + r.width / 2) / innerWidth, Math.max(-.2, (r.y + r.height / 2) / innerHeight));
   }
   page.addEventListener('scroll', dock, { passive: true }); addEventListener('scroll', dock, { passive: true }); addEventListener('resize', dock);
@@ -73,7 +74,7 @@ export async function createHome({ graph, builder, saved }) {
   /** Colors turn a little from the first track to the last. A track with a guest takes on the guest's color and shows their face. */
   function drawAlbum(options) {
     const base = color(strand[0]?.star ?? 0), n = strand.length, ties = [], long = shares(strand.map(s => s.secs)), tones = (record?.look?.colors ?? [spin(base, -45), spin(base, 45)]).map(c => vivid(c)); if (tones.length === 1) tones.push(spin(tones[0], 38)); const tone = k => { const at = k * (tones.length - 1), i = Math.min(tones.length - 2, Math.floor(at)); return blend(tones[i], tones[i + 1], at - i); }; strand.forEach((s, i) => { for (const g of s.guests) { const j = strand.findIndex((t, k) => k > i && t.guests.includes(g)); if (j > 0) ties.push([i, j]); } });
-    line.show(strand.map((s, i) => { const g = s.guests.find(x => x !== s.star); return { title: s.title, by: [clock(s.secs), g !== undefined && `with ${stars[g].name}`].filter(Boolean).join(', ') || ' ', long: long[i], color: g !== undefined ? color(g) : tone(n > 1 ? i / (n - 1) : 0), photo: g !== undefined ? photo(photos, stars[g].id) : null, mark: String(i + 1), dim: !playable(s) }; }), ties, options);
+    line.show(strand.map((s, i) => { const g = s.guests.find(x => x !== s.star); return { title: s.title, by: [clock(s.secs), g !== undefined && `with ${stars[g].name}`].filter(Boolean).join(', ') || ' ', long: long[i], color: g !== undefined ? color(g) : tone(n > 1 ? i / (n - 1) : 0), photo: g !== undefined ? photo(photos, stars[g].id) : null, mark: String(i + 1), dim: !playable(s) }; }), ties, options); pickUp();
     const can = strand.filter(playable).length, total = strand.reduce((t, s) => t + s.secs, 0); box.parentElement.hidden = !n; play.hidden = !can; save.hidden = true; copy.hidden = fresh.hidden = false;
     parts.replaceChildren(...(n ? [`${n} ${n === 1 ? 'song' : 'songs'}`, total && minutes(total), can === n ? '' : can ? `${can} can be played here` : 'None of these can be played here yet'].filter(Boolean).map(t => el('span', { textContent: t })) : []));
   }
@@ -126,17 +127,28 @@ export async function createHome({ graph, builder, saved }) {
 
   /* ---------- playing ---------- */
   async function start(n) {
-    if (!strand[n]) return quiet(); if (mode === 'album') return startTrack(n); juke.next = n < strand.length - 1 ? () => start(n + 1) : null; juke.prev = n ? () => start(n - 1) : null; playing = n; play.textContent = 'Stop'; line.play(n); aura.playing(true); select(n); const s = strand[n], ok = await playSong([s.video, s.title, s.year], stars[s.star].name, 0);
-    if (playing !== n || strand[n] !== s) return; if (!ok) { card.append(el('p', { className: 'haze', textContent: 'This one won’t play here, so it skips to the next.' })); setTimeout(() => { if (playing === n) start(n + 1); }, 1400); }
+    if (!strand[n]) return quiet(); if (mode === 'album') return startTrack(n); take(n); playing = n; play.textContent = 'Stop'; line.play(n); aura.playing(true); select(n); const s = strand[n], ok = await playSong([s.video, s.title, s.year], stars[s.star].name, 0, stars[s.star].id);
+    if (playing !== n || strand[n] !== s) return; if (ok) sway(s); else { card.append(el('p', { className: 'haze', textContent: 'This one won’t play here, so it skips to the next.' })); setTimeout(() => { if (playing === n) start(n + 1); }, 1400); }
   }
   /** A track plays from its own video, or else from the album's playlist on YouTube, which is read the first time it's needed. */
   async function startTrack(n) {
     const album = record, s = strand[n], after = strand.findIndex((t, i) => i > n && playable(t)), before = strand.findLastIndex((t, i) => i < n && playable(t)), on = () => record === album && playing === n; if (!playable(s)) return select(n);
-    juke.next = after > 0 ? () => startTrack(after) : null; juke.prev = before >= 0 ? () => startTrack(before) : null; playing = n; play.textContent = 'Stop'; line.play(n); line.reach(n, 0); aura.playing(true); select(n); let ok = false;
-    if (!s.video && album.list) { const ids = await (album.read ??= readList(album.list)); if (!on()) return; if (!ids.length) { for (const t of strand) t.listed = false; draw({ grow: false, keep: true }); line.play(n); } else { s.maybe = ids[n]; s.sure = ids.length === strand.length; } }
-    const video = s.video ?? s.maybe; if (video) { ok = await playSong([video, s.title, s.year], stars[s.star].name, 0); if (!on()) return; if (ok && !s.video && !s.sure && !sameSong(onNow().replace(/^.*? - /, ''), s.title) && !sameSong(onNow(), s.title)) { ok = false; s.listed = false; } }
-    if (ok) return; card.append(el('p', { className: 'haze', textContent: after > 0 ? 'This one won’t play here, so it skips to the next.' : 'This one won’t play here.' })); setTimeout(() => { if (on()) after > 0 ? startTrack(after) : quiet(); }, 1400);
+    take(n); playing = n; play.textContent = 'Stop'; line.play(n); line.reach(n, 0); aura.playing(true); select(n); let ok = false;
+    if (!s.video && album.list) { const ids = await (album.read ??= readList(album.list)); if (!on()) return; if (!ids.length) { for (const t of strand) t.listed = false; draw({ grow: false, keep: true }); line.play(n); } else strand.forEach((t, i) => { if (!t.video) { t.maybe = ids[i]; t.sure = ids.length === strand.length; } }); }
+    const video = s.video ?? s.maybe; if (video) { ok = await playSong([video, s.title, s.year], stars[s.star].name, 0, stars[s.star].id); if (!on()) return; if (ok && !s.video && !s.sure && !sameSong(onNow().replace(/^.*? - /, ''), s.title) && !sameSong(onNow(), s.title)) { ok = false; s.listed = false; } }
+    if (ok) return sway(s); card.append(el('p', { className: 'haze', textContent: after > 0 ? 'This one won’t play here, so it skips to the next.' : 'This one won’t play here.' })); setTimeout(() => { if (on()) after > 0 ? startTrack(after) : quiet(); }, 1400);
   }
+  /** The strand moves with the song. */
+  const sway = s => follow(grooveOfStar(graph, sky, stars[s.star]), h => line.hit(h));
+  /** This page has the say over what comes before and after the song that is on. */
+  function take(n) {
+    if (mode !== 'album') { juke.next = n < strand.length - 1 ? () => start(n + 1) : null; juke.prev = n ? () => start(n - 1) : null; juke.onend = () => start(n + 1); return; }
+    const after = strand.findIndex((t, i) => i > n && playable(t)), before = strand.findLastIndex((t, i) => i < n && playable(t)); juke.next = after > 0 ? () => startTrack(after) : null; juke.prev = before >= 0 ? () => startTrack(before) : null; juke.onend = () => after > 0 ? startTrack(after) : quiet();
+  }
+  /** Nothing on this strand is on. The song itself goes on, with what was lined up after it. */
+  function letGo() { if (playing >= 0 && onAir()) { const list = strand.map((s, i) => ({ i, song: [s.video ?? (s.sure || i === playing ? s.maybe : null), s.title, s.year], artist: stars[s.star].name, id: stars[s.star].id })).filter(x => x.song[0]), k = list.findIndex(x => x.i === playing); if (k >= 0) queue(list, k); } else if (playing >= 0) hush(); aura.playing(false); playing = -1; play.textContent = 'Play'; line.play(-1); }
+  /** Coming to a strand that holds the song already playing: it moves with it from here. */
+  function pickUp() { const on = onAir(); if (!on || playing >= 0 || !here) return; const n = strand.findIndex(s => (s.video ?? s.maybe) === on.video || stars[s.star].id === on.id && sameSong(s.title, on.title)); if (n < 0) return; playing = n; take(n); play.textContent = 'Stop'; line.play(n); aura.playing(true); select(n); sway(strand[n]); dock(); }
   function quiet() { aura.playing(false); const was = playing; playing = -1; play.textContent = 'Play'; line.play(-1); if (was >= 0) hush(); }
   /** What is known about one song, with what can be done to it. */
   function select(n) {
@@ -175,9 +187,9 @@ export async function createHome({ graph, builder, saved }) {
   getPhotos().then(p => { photos = p; if (here) draw({ grow: false, keep: true }); }).catch(err => console.error(err));
   return {
     show(want) {
-      if (!here) { here = true; Object.assign(usual, juke); juke.stop = quiet; juke.onchange = () => {}; juke.onbox = dock; juke.ontick = (at, of) => { if (mode === 'album' && playing >= 0) line.reach(playing, at / of); }; juke.onend = () => { if (playing < 0) return; if (mode !== 'album') return start(playing + 1); const n = strand.findIndex((t, i) => i > playing && playable(t)); n > 0 ? startTrack(n) : quiet(); }; line.live(true); library(); } quiet(); fresh.textContent = 'Start over';
+      if (!here) { here = true; Object.assign(usual, juke); juke.stop = () => { quiet(); hush(); }; juke.onchange = () => { if (!onAir() && playing >= 0 && !juke.onend) quiet(); }; juke.onbox = dock; juke.ontick = (at, of) => { if (mode === 'album' && playing >= 0) line.reach(playing, at / of); }; line.live(true); library(); } letGo(); fresh.textContent = 'Start over';
       document.title = 'Serenade'; if (want.album) { scrollTo(0, 0); page.scrollTop = 0; openAlbum(want.album); } else if (want.songs) openList(want.songs, want.name); else begin(want.picks ?? read('dna').filter(p => typeof p === 'string'));
     },
-    leave() { quiet(); record = null; here = false; juke.next = juke.prev = null; Object.assign(juke, usual); line.live(false); aura.hide(); document.body.classList.remove('docked'); },
+    leave() { letGo(); record = null; here = false; for (const k of ['stop', 'onchange', 'onbox', 'ontick']) juke[k] = usual[k]; line.live(false); aura.hide(); document.body.classList.remove('docked'); },
   };
 }
