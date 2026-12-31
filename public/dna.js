@@ -56,7 +56,7 @@ export function bonds(sky, strand) {
 /* Addresses: #album=Q2831+<short id>, #home, #dna=artist:Q15615+genre:trap, #playlist=Rbm6GXllBiw+zRIbf6JqkNc&name=Late+drive */
 export function readHome(hash) {
   if (hash === 'home') return { picks: null, songs: null, name: '' };
-  const [, artist, id] = /^album=(Q\d+)\+([\w-]{22})$/.exec(hash) ?? []; if (id) return { picks: null, songs: null, name: '', album: { artist, id } };
+  const [, artist, id] = /^album=(Q\d+|name:[\w-]+)\+([\w-]{22})$/.exec(hash) ?? []; if (id) return { picks: null, songs: null, name: '', album: { artist, id } };
   const [, what, list, rest = ''] = /^(dna|playlist)=([^&]*)(&.*)?$/.exec(hash) ?? []; if (!what) return null;
   let ids; try { ids = decodeURIComponent(list).split('+').filter(Boolean); } catch { return null; }
   const name = tidy(new URLSearchParams(rest).get('name'));

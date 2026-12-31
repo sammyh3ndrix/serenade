@@ -1,0 +1,31 @@
+# Artists Wikidata has no MusicBrainz link for, matched by hand: our id, MusicBrainz id, who it is.
+# Left out because MusicBrainz has no clear match: Stacy Minajj, Dismiss Yourself, Pluto (the Atlanta rapper).
+Q16233663 efc5d365-a448-4e2f-9b5f-4a7c84be725c Wizkid
+name:mr-jazziq 1ae6a48e-7d61-40dd-94d4-0ae7e0d371c9 Mr JazziQ
+name:dbn-gogo d03f4725-ee09-4958-a91f-66f9579772c1 DBN Gogo
+name:d-k-harrell 2d538c3c-afd9-44bc-a996-2fe77feebc65 D.K. Harrell
+name:michael-5000-watts e5a4bf8e-b398-4daa-ae43-6db4bb019871 Michael "5000" Watts
+Q141145973 d867b44b-6662-46e7-a8fb-11008eb4b5b2 Masicka
+name:midwxst 2cc8fd8a-4c22-4905-8a8f-86f076d50497 midwxst
+name:kuru 57bb7b48-fd8b-48ac-a2b8-a6a979466259 kuru, digicore
+name:levity 204407c3-26ab-469a-b487-40ae6b067c1b Levity, the EDM trio
+name:kashpaint c0cd7a50-766b-4f87-8291-2552f6ab9093 kashpaint
+name:dj-tameil 5dc62a2e-8bc9-4775-bda8-2e9e2912aefd DJ Tameil
+name:tim-dolla 7ca13751-3283-49c5-803d-744dcd36a8a4 DJ Tim Dolla
+name:mike-v f19e20c5-cc3b-4c1e-92dc-df8a02905ed0 Mike V, Brick Bandits
+name:uniiqu3 3b4dcae0-6d33-489f-8923-daea4f512cac UNIIQU3
+name:dj-sliink a47a8e52-6a1c-4a2d-88ba-b6ccc5f2a415 DJ Sliink
+name:dj-taj 113acd52-ed80-4560-87cb-d3b96ec2a570 DJ Taj
+name:mcvertt d91171dd-a6a8-4b52-961d-ef522ec3cfef MCVertt
+name:coco-bryce 55ca6b99-89b0-44e4-aee5-269d087fb110 Coco Bryce
+name:dj-smokey 77ab56da-5aa7-424a-a6ec-5c547f3cf1b9 DJ Smokey, Canada
+name:slxughter fc19fcf3-9e6e-4a22-a926-0d174788f343 Slxughter
+name:lxngvx 1af088dd-afa3-48a1-8578-de84d5d6f80c LXNGVX
+name:s3bzs 14e4f328-7161-4d59-9aad-152c3b480da6 S3BZS
+name:mexikodro 1d587dbe-1b53-46cc-a40e-fd81a036f07a MexikoDro
+name:cashcache 1026e4e2-c74d-4706-9cd3-2912e05ee2b1 Cashcache!
+name:islurwhenitalk 28567c8c-1ef3-446a-a784-e3f62723f3c6 islurwhenitalk
+name:glokk40spaz 7c1faced-d7f7-4002-a553-d67cb1fdd08e Glokk40Spaz
+name:ytb-fatt 49ed5e10-3625-49a5-acaf-d71def2e7d78 YTB Fatt
+name:mj-cole 6e5c1366-5891-4e01-bb13-6c8b2c8cdd35 MJ Cole
+name:silva-bumpa 980604d4-fc2b-4778-8fc5-a7d28e52ab85 Silva Bumpa

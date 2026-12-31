@@ -28,7 +28,7 @@ export async function createHome({ graph, builder, saved }) {
   const words = [...book.values()].map(s => [s.title.toLowerCase(), s]);
 
   /* ---------- the page ---------- */
-  const h1 = el('h1'), lead = el('p', { className: 'lead' }), chips = el('ul', { className: 'chips' }), field = el('input', { id: 'love', type: 'search', placeholder: 'Add an artist, genre or song', autocomplete: 'off', spellcheck: false }), found = el('ul', { id: 'loves', className: 'results', hidden: true });
+  const h1 = el('h1'), lead = el('p', { className: 'lead' }), chips = el('ul', { className: 'chips' }), cuts = el('ul', { className: 'cuts', hidden: true }), field = el('input', { id: 'love', type: 'search', placeholder: 'Add an artist, genre or song', autocomplete: 'off', spellcheck: false }), found = el('ul', { id: 'loves', className: 'results', hidden: true });
   field.setAttribute('role', 'combobox'); field.setAttribute('aria-expanded', 'false'); field.setAttribute('aria-controls', 'loves'); field.setAttribute('aria-autocomplete', 'list'); found.setAttribute('role', 'listbox'); found.setAttribute('aria-label', 'Matches');
   const title = el('input', { id: 'listname', type: 'text', placeholder: 'Name this playlist', maxLength: 40, autocomplete: 'off', spellcheck: false, hidden: true });
   const b = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
@@ -36,7 +36,7 @@ export async function createHome({ graph, builder, saved }) {
   const box = el('div', { className: 'strand' }), parts = el('p', { className: 'parts-line' }), back = b('‹', () => line.slide(-1), 'turn back'), on = b('›', () => line.slide(1), 'turn on'); back.setAttribute('aria-label', 'Earlier songs'); on.setAttribute('aria-label', 'Later songs');
   const card = el('div', { className: 'card', role: 'status', hidden: true }), years = el('section', { className: 'years', hidden: true }), shelf = el('section', { className: 'shelf' }), rows = el('section', { className: 'rows' });
   const under = el('div', { className: 'under' }, el('div', { className: 'strain left' }, play, save, copy, fresh), parts), sleeve = el('div', { className: 'sleeve' }), side = el('div', { className: 'side' }, sleeve), aura = createAura();
-  const page = el('section', { id: 'home' }, aura.canvas, el('div', { className: 'intro' }, h1, lead, title, el('div', { className: 'pickers' }, el('div', { className: 'find' }, el('label', { className: 'hide', htmlFor: 'love', textContent: 'Add an artist, genre or song' }), field, found), chips)),
+  const page = el('section', { id: 'home' }, aura.canvas, el('div', { className: 'intro' }, h1, lead, cuts, title, el('div', { className: 'pickers' }, el('div', { className: 'find' }, el('label', { className: 'hide', htmlFor: 'love', textContent: 'Add an artist, genre or song' }), field, found), chips)),
     el('div', { className: 'stage' }, box, back, on), under, card, years, shelf, rows); page.setAttribute('aria-label', 'Home'); document.querySelector('main').before(page);
   const line = createStrand(box, { onpick: n => n === playing ? select(n) : start(n), onmove: () => { const [a, z] = line.ends(); back.hidden = a; on.hidden = z; } });
 
@@ -78,7 +78,7 @@ export async function createHome({ graph, builder, saved }) {
     parts.replaceChildren(...(n ? [`${n} ${n === 1 ? 'song' : 'songs'}`, total && minutes(total), can === n ? '' : can ? `${can} can be played here` : 'None of these can be played here yet'].filter(Boolean).map(t => el('span', { textContent: t })) : []));
   }
   async function openAlbum({ artist, id }) {
-    const star = sky.byId.get(artist), mine = record = { artist, id, list: null, read: null }; mode = 'album'; sample = false; strand = []; plain(true); chips.replaceChildren(); title.hidden = true; name = ''; h1.textContent = ' '; h1.classList.remove('long'); sleeve.replaceChildren(); aura.hide(); lead.replaceChildren('Loading the track list.'); years.replaceChildren(); select(-1); draw();
+    const star = sky.byId.get(artist), mine = record = { artist, id, list: null, read: null }; mode = 'album'; sample = false; strand = []; plain(true); chips.replaceChildren(); cuts.hidden = true; title.hidden = true; name = ''; h1.textContent = ' '; h1.classList.remove('long'); sleeve.replaceChildren(); aura.hide(); lead.replaceChildren('Loading the track list.'); years.replaceChildren(); select(-1); draw();
     if (star === undefined) { h1.textContent = 'Album not found'; lead.textContent = 'This link doesn’t match an artist on the map.'; fresh.hidden = true; return; } fresh.textContent = `Back to ${stars[star].name}`;
     let all = []; try { all = await getReleases(artist); } catch (err) { console.error(err); } if (record !== mine) return; const row = all.find(r => r[5] === id);
     if (!row) { h1.textContent = 'Album not found'; lead.textContent = `It isn’t in ${stars[star].name}’s discography.`; return; }
@@ -92,12 +92,17 @@ export async function createHome({ graph, builder, saved }) {
     catch (err) { console.error(err); if (record !== mine) return; const again = b('Try again', () => openAlbum({ artist, id })); lead.replaceChildren(...byline, ' The track list didn’t load. MusicBrainz, where it comes from, may be busy. ', again, ' ', away); return; }
     if (record !== mine) return; tracks = kept.all; mine.list = kept.list ?? mine.list; if (!tracks.length) { lead.replaceChildren(...byline, ' Nobody has recorded its track list yet. ', away); return; }
     byName ??= new Map(stars.map((s, i) => [s.name.toLowerCase(), i]).reverse());
-    strand = tracks.map(t => ({ title: t.title, secs: t.secs, year, star, video: videoFor(t.title, videos), listed: !!mine.list, guests: [...new Set(t.by.map(n => byName.get(n.toLowerCase())).filter(i => i !== undefined && i !== star))], by: t.by }));
-    lead.replaceChildren(...byline); draw();
+    const every = [{ name: called, all: kept.all, list: mine.list }, ...(kept.more ?? [])], tabs = every.map((x, n) => b(x.name, () => { if (record === mine && tabs[n].getAttribute('aria-pressed') !== 'true') pour(n); }));
+    // A deluxe or a re-release is kept with the original, so both are one press apart.
+    function pour(n) {
+      const from = every[n]; if (strand.length) quiet(); mine.list = from.list; tabs.forEach((t, k) => t.setAttribute('aria-pressed', k === n));
+      strand = from.all.map(t => ({ title: t.title, secs: t.secs, year, star, video: videoFor(t.title, videos), listed: !!mine.list, guests: [...new Set(t.by.map(n => byName.get(n.toLowerCase())).filter(i => i !== undefined && i !== star))], by: t.by })); select(-1); draw();
+    }
+    cuts.replaceChildren(...tabs.map((t, n) => el('li', {}, t, el('small', { textContent: `${every[n].all.length} tracks` })))); cuts.hidden = every.length < 2; lead.replaceChildren(...byline); pour(0);
   }
   let byName = null;
   function begin(list, options) {
-    plain(false); mode = 'dna'; sample = !list.length; picks = list; const show = sample ? SAMPLES[turn++ % SAMPLES.length] : picks; strand = grow(sky, songs, show).map(s => ({ ...s })); if (sample) for (const s of strand) s.why = typeof s.why === 'string' && s.why === 'You picked them' ? '' : s.why;
+    cuts.hidden = true; plain(false); mode = 'dna'; sample = !list.length; picks = list; const show = sample ? SAMPLES[turn++ % SAMPLES.length] : picks; strand = grow(sky, songs, show).map(s => ({ ...s })); if (sample) for (const s of strand) s.why = typeof s.why === 'string' && s.why === 'You picked them' ? '' : s.why;
     h1.textContent = 'Your DNA'; title.hidden = true; field.placeholder = 'An artist, a genre or a vibe'; save.textContent = 'Save as playlist';
     lead.textContent = sample ? `Pick artists and genres you love, and they grow into a strand of songs: your roots, your favorites and something new. This one grew from ${show.map(label).join(' and ')}.` : strand.length ? 'Each rung is a song. Threads run between artists who influenced each other.' : 'None of those have songs here yet. Try adding someone else.';
     chips.replaceChildren(...picks.map(p => { const x = b('Remove', () => change(picks.filter(q => q !== p))); x.setAttribute('aria-label', `Remove ${label(p)}`); x.textContent = '×'; return hue(el('li', {}, label(p), x), tint(p)); })); select(-1); draw(options);
@@ -105,7 +110,7 @@ export async function createHome({ graph, builder, saved }) {
   const label = p => p.startsWith('genre:') ? genreName(p.slice(6)) : stars[sky.byId.get(p.slice(7))]?.name ?? 'someone', tint = p => p.startsWith('genre:') ? shade(sky.bySlug.get(p.slice(6)) ?? 0) : color(sky.byId.get(p.slice(7)) ?? 0);
   function change(list) { quiet(); store.set('dna', JSON.stringify(list)); history.replaceState(history.state, '', '#' + writeHome({ picks: list })); begin(list); }
   function openList(list, called, options) {
-    plain(false); mode = 'list'; sample = false; strand = list.map(wide).filter(Boolean); name = called; h1.textContent = called || 'Playlist'; lead.textContent = strand.length ? 'Each rung is a song, in the order it plays. The colors follow the genres.' : 'Add songs to start this playlist.'; title.hidden = false; title.value = called; field.placeholder = 'Add an artist or song'; chips.replaceChildren(); save.textContent = isKept() ? 'Saved' : 'Save'; fresh.textContent = 'Back to your DNA'; select(-1); draw(options);
+    cuts.hidden = true; plain(false); mode = 'list'; sample = false; strand = list.map(wide).filter(Boolean); name = called; h1.textContent = called || 'Playlist'; lead.textContent = strand.length ? 'Each rung is a song, in the order it plays. The colors follow the genres.' : 'Add songs to start this playlist.'; title.hidden = false; title.value = called; field.placeholder = 'Add an artist or song'; chips.replaceChildren(); save.textContent = isKept() ? 'Saved' : 'Save'; fresh.textContent = 'Back to your DNA'; select(-1); draw(options);
   }
   const videos = () => strand.map(s => s.video), isKept = () => playlists().some(p => p.name === name && p.songs.join() === videos().join());
   /** After a playlist is changed: the link follows, and a saved copy is updated in place. */

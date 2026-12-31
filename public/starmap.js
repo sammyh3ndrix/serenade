@@ -42,6 +42,7 @@ export async function createStarmap({ canvas, world, graph }) {
     if (running && !inAd()) { year = Math.min(past.last, year + dt * (!hearing() ? year < 1950 ? 8 : 4 : year < 1950 ? 5 : .8)); if (year >= past.last) { running = false; closing = setTimeout(hush, 9000); } travel(); if (running && hearing() && performance.now() > nextSong) eraSong(); }
     points.forEach((p, i) => {
       const t = tags[i]; if (!t) return; const y = p.y - t.h / 2;
+      if (t.clear) t.gap = Math.min(W * .16, Math.max(24, p.near * 1.05 + 8)); // names on a bloodline stand clear of its strands
       if (fresh) { t.left = p.x + t.gap + t.w > edge - 4 || (t.left && p.x + t.gap + t.w > edge - 40); }
       const x = t.left ? p.x - t.gap - t.w : p.x + t.gap;
       if (fresh) {
@@ -186,7 +187,7 @@ export async function createStarmap({ canvas, world, graph }) {
       return [{ key, a, gap: 0, alpha: 0, mid: true, ...level(top ? .52 : 1.3), ...(!open && !top && !l.main ? { from: 1.3 } : {}) }, { at: g.at, hub: sky.regions[g.region] }];
     }
     const s = stars[l.star], a = el('a', { className: 'star' + (l.main ? ' main' : l.pic ? ' pic' : ''), href: artistLink(s.id) }), pic = face(s, {}, l.main), words = el('span', { textContent: s.name }); if (l.note) words.append(el('small', { textContent: l.note })); if (pic) a.append(pic); a.append(words); a.draggable = false;
-    return [{ key, a, gap: l.main ? 22 : l.line ? 26 : 11, alpha: 0, faced: !!pic && !l.main && !l.pic, extra: l.extra, ...level(l.extra ? 0 : 1.05) }, { at: stage.point(s.i), star: s.i, hub: sky.regions[s.region] }];
+    return [{ key, a, gap: l.main ? 22 : l.line ? 26 : 11, clear: l.line || l.note === 'comes from', alpha: 0, faced: !!pic && !l.main && !l.pic, extra: l.extra, ...level(l.extra ? 0 : 1.05) }, { at: stage.point(s.i), star: s.i, hub: sky.regions[s.region] }];
   }
   const measure = t => { t.w = t.a.offsetWidth; t.h = t.a.offsetHeight; if (t.mid) t.gap = -t.w / 2; };
   function label(list, open = false) {
@@ -308,10 +309,9 @@ export async function createStarmap({ canvas, world, graph }) {
       const [n0, w0, d0] = [who.name, $('when').textContent, $('desc').textContent]; rideIt.onclick = () => trip ? endRide() : ride(i, line, [...steps.children], rideIt, () => { title(n0, w0, d0); stage.face([...where.values()], false); });
       out.push(h2(`Where ${s.name} comes from`, UP), rideIt, steps, el('p', { className: 'haze', style: 'margin-top:14px;font-size:13.5px', textContent: last.up.length ? `${last.name}’s own influences are recorded, but none of them came up earlier.` : `The records stop at ${last.name}.` }));
       if (rest.length) out.push(h2('Also influenced by', UP), ...ties(rest, 'from'));
-      // Two strands for the line itself, one thin thread for everyone else who fed into it. Sparks run upward, toward the artist.
-      bolts = [...line.flatMap((l, k) => [1, -1].map(strand => ({ from: l.from, to: l.to, step: k * .5, strand, color: strand > 0 ? '#ff8a5c' : '#8fb4ff', end: color(stars[l.to]) }))), ...sides.map(x => ({ from: x.from, to: x.to, step: x.step * .5 + .6, color: FAINT.up, end: color(stars[x.to]) }))];
+      const body = { line: [i, ...line.map(l => l.to)].map(n => ({ star: n, color: color(stars[n]) })), sides: sides.map(x => ({ from: x.from, to: x.to, step: x.step, color: color(stars[x.to]) })) };
       label([{ star: i, main: true, note: 'comes from' }, ...line.map(l => ({ star: l.to, pic: true, line: true, note: when(stars[l.to]) })), ...sides.map(x => ({ star: x.to, note: when(stars[x.to]) }))]);
-      stage.light([i, ...line.map(l => l.to), ...sides.map(x => x.to)], bolts, where); stage.spin(false); stage.face([...where.values()], cut);
+      stage.light([i, ...line.map(l => l.to), ...sides.map(x => x.to)], [], where, body); stage.spin(false); stage.face([...where.values()], cut);
     } else {
       out.push(el('p', { className: 'sign', style: pic ? 'margin-top:26px' : '', textContent: `Nobody has recorded ${s.name}’s influences yet.` }), ...(near.length ? [h2('Closest stars'), names(near)] : []));
       label([{ star: i, main: true }, ...near.map(j => ({ star: j }))]); stage.light([i, ...near], []); stage.close([stage.point(i), ...near.map(stage.point)], 9, cut);
@@ -343,11 +343,11 @@ export async function createStarmap({ canvas, world, graph }) {
     endRide(false); orbiting = null; stage.orbit(null); current = where; stage.point_out(null); stage.enter(null); $('out').hidden = history.state?.from === 'Artist galaxy' || !(where.region || where.genre || where.artist || where.path); if (where.artist || where.path || where.genre) clock(false); hush(); if (where.artist || where.path) tune(null); stage.spin(true); const cut = !shown; shown = true; hover = null; stage.setHover(null);
     const star = id => sky.byId.get(id);
     // A genre no artist is listed under stands in for the closest one above it that has some.
-    for (let n = graph.bySlug.get(where.genre), tries = 0; where.genre && !sky.bySlug.has(where.genre) && n !== undefined && tries < 12; tries++) { n = graph.nodes[n].parents[0]?.to; where.genre = graph.nodes[n]?.slug; }
+    const sought = where.genre; for (let n = graph.bySlug.get(where.genre), tries = 0; where.genre && !sky.bySlug.has(where.genre) && n !== undefined && tries < 12; tries++) { n = graph.nodes[n].parents[0]?.to; where.genre = graph.nodes[n]?.slug; }
     if (where.path && where.path.every(id => star(id) !== undefined) && where.path[0] !== where.path[1]) path(...where.path.map(star), cut);
     else if (where.artist && star(where.artist) !== undefined) artist(star(where.artist), cut, where.shaped);
     else if (where.region && sky.byRegion.has(where.region)) region(sky.byRegion.get(where.region), cut);
-    else if (where.genre && sky.bySlug.has(where.genre)) genre(sky.bySlug.get(where.genre), cut);
+    else if (where.genre && sky.bySlug.has(where.genre)) { genre(sky.bySlug.get(where.genre), cut); if (where.genre !== sought) $('desc').textContent = `Nobody here is listed under ${graph.nodes[graph.bySlug.get(sought)].name}, so this is its closest relative. ${$('desc').textContent}`; }
     else overview(cut);
     if (small.matches && !cut) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
   }

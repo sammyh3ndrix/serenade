@@ -38,16 +38,16 @@ export async function openVoice({ onhowl, onend, speakers = false, mic: id = '',
   const from = ctx.createMediaStreamSource(mic), chain = effects(ctx), loud = ctx.createGain(), limit = squeeze(ctx, -6, 20, .001, .08), meter = ctx.createAnalyser(), ear = ctx.createAnalyser(), tape = new AudioWorkletNode(ctx, 'tape', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
   from.connect(chain.into); chain.out.connect(limit).connect(loud).connect(ctx.destination); loud.gain.value = volume; limit.connect(meter); meter.fftSize = ear.fftSize = 1024; from.connect(ear); from.connect(tape);
 
-  let level = 0, hot = 0, shut = false, listen = null; const wave = new Float32Array(1024), tones = new Float32Array(512), track = mic.getAudioTracks()[0], timer = setInterval(() => {
+  let level = 0, peak = 0, hot = 0, shut = false, listen = null; const wave = new Float32Array(1024), tones = new Float32Array(512), track = mic.getAudioTracks()[0], timer = setInterval(() => {
     meter.getFloatTimeDomainData(wave); level = Math.sqrt(wave.reduce((a, v) => a + v * v, 0) / wave.length);
     // A voice has many tones in it, however loud. A howl reaches the mic as one loud tone, so a second of that means the speakers are feeding the mic.
-    ear.getFloatTimeDomainData(wave); let pure = false; if (wave.reduce((a, v) => a + v * v, 0) / wave.length > .04) { ear.getFloatFrequencyData(tones); let sum = 0, k = 0; const p = tones.map((v, i) => { const e = 10 ** (v / 10); sum += e; if (v > tones[k]) k = i; return e; }); pure = p.slice(Math.max(0, k - 2), k + 3).reduce((a, v) => a + v, 0) > sum * .8; }
+    ear.getFloatTimeDomainData(wave); peak = wave.reduce((a, v) => Math.max(a, Math.abs(v)), 0); let pure = false; if (wave.reduce((a, v) => a + v * v, 0) / wave.length > .04) { ear.getFloatFrequencyData(tones); let sum = 0, k = 0; const p = tones.map((v, i) => { const e = 10 ** (v / 10); sum += e; if (v > tones[k]) k = i; return e; }); pure = p.slice(Math.max(0, k - 2), k + 3).reduce((a, v) => a + v, 0) > sum * .8; }
     hot = pure && volume ? hot + 1 : 0; if (hot > 20 && !shut) { shut = true; loud.gain.setTargetAtTime(0, ctx.currentTime, .01); onhowl(); }
   }, 50);
   tape.port.onmessage = e => listen?.(e.data); track.onended = () => { close(); onend(); };
   function close() { clearInterval(timer); listen = null; track.onended = null; mic.getTracks().forEach(t => t.stop()); if (ctx.state !== 'closed') ctx.close(); }
   const voice = {
-    ctx, close, speakers, fit: chain.fit, get level() { return level; }, get shut() { return shut; }, get name() { return track.label; }, get id() { return track.getSettings().deviceId ?? ''; },
+    ctx, close, speakers, fit: chain.fit, get level() { return level; }, /** The loudest the bare mic has been in the last moment, 0 to 1. */ get peak() { return peak; }, get shut() { return shut; }, get name() { return track.label; }, get id() { return track.getSettings().deviceId ?? ''; },
     /** How long the browser says a sound takes to leave the speakers and come back in, in seconds. */
     get lag() { return (ctx.outputLatency || ctx.baseLatency || 0) + (track.getSettings().latency || .01); },
     /** Called with every change of effects: onuse(names, time). */ onuse: null,

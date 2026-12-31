@@ -16,6 +16,12 @@ export function edition(releases) {
   for (const r of all) count.set(r.tracks.length, (count.get(r.tracks.length) ?? 0) + 1); const usual = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
   return all.filter(r => r.tracks.length === usual).sort((a, b) => a.date.localeCompare(b.date))[0] ?? null;
 }
+/** Other versions under a name of their own with a different number of tracks, like a deluxe: [{ name, tracks }], the earliest first. */
+export function editions(releases, main) {
+  const named = new Map(), size = r => (r.media ?? []).reduce((n, m) => n + (m.tracks?.length ?? 0), 0), own = new Set(releases.filter(r => size(r) === main.tracks.length).map(r => fold(r.title ?? '')));
+  for (const r of releases) { const k = fold(r.title ?? ''); if (k && !own.has(k)) named.set(k, [...(named.get(k) ?? []), r]); }
+  return [...named.values()].map(list => ({ name: list[0].title, list, e: edition(list) })).filter(x => x.e && x.e.tracks.length !== main.tracks.length).sort((a, b) => a.e.date.localeCompare(b.e.date)).slice(0, 5).map(({ name, list, e }) => ({ name, list: listOf(list), all: tidyTracks(e) }));
+}
 /** The album's playlist on YouTube, when an edition links to one. */
 export const listOf = releases => releases.flatMap(r => r.relations ?? []).map(l => /[?&]list=(OLAK5uy_[\w-]{10,50})/.exec(l.url?.resource ?? '')?.[1]).find(Boolean) ?? null;
 /** [{ title, secs, by: [names credited] }] */
@@ -40,13 +46,13 @@ export function palette(px) {
 export function shares(secs) { const known = secs.filter(Boolean), mean = known.reduce((a, b) => a + b, 0) / (known.length || 1); return secs.map(s => s && mean ? Math.max(.72, Math.min(2.1, s / mean)) : 1); }
 
 const got = new Map(), wait = ms => new Promise(r => setTimeout(r, ms));
-/** { all: the tracks, list: a YouTube playlist or null }, asked of MusicBrainz when someone opens the page. It is a free service that is sometimes busy, so it is asked a few times. */
+/** { all: the tracks, list: a YouTube playlist or null, more: other editions, each { name, all, list } }, asked of MusicBrainz when someone opens the page. It is a free service that is sometimes busy, so it is asked a few times. */
 export function getTracks(id) {
   if (!got.has(id)) got.set(id, (async () => {
-    const key = 'album-' + id; try { const kept = JSON.parse(sessionStorage.getItem(key)); if (kept) return kept; } catch { /* storage is off */ }
+    const key = 'editions-' + id; try { const kept = JSON.parse(sessionStorage.getItem(key)); if (kept) return kept; } catch { /* storage is off */ }
     for (let n = 0; ; n++) {
       let res = null; try { res = await fetch(`https://musicbrainz.org/ws/2/release?release-group=${longId(id)}&status=official&inc=recordings+artist-credits+url-rels&limit=15&fmt=json`); } catch { /* offline, or too busy to answer */ }
-      if (res?.ok) { const { releases = [] } = await res.json(), e = edition(releases), tracks = { list: listOf(releases), all: e ? tidyTracks(e) : [] }; try { sessionStorage.setItem(key, JSON.stringify(tracks)); } catch { /* full or off */ } return tracks; }
+      if (res?.ok) { const { releases = [] } = await res.json(), e = edition(releases), tracks = { list: listOf(releases), all: e ? tidyTracks(e) : [], more: e ? editions(releases, e) : [] }; try { sessionStorage.setItem(key, JSON.stringify(tracks)); } catch { /* full or off */ } return tracks; }
       if (res && res.status !== 503 && res.status !== 429 || n === 5) throw new Error(`MusicBrainz: ${res?.status ?? 'no answer'}`); await wait(1100 + n * 700);
     }
   })().catch(err => { got.delete(id); throw err; })); return got.get(id);

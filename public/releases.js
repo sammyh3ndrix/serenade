@@ -6,10 +6,10 @@ export const albumLink = (artist, id) => `#album=${artist}+${id}`;
 export const SHELVES = ['Albums', 'EPs', 'Singles', 'Mixtapes and demos', 'Live', 'Compilations', 'Soundtracks', 'Remixes'];
 const files = new Map();
 /** The same sum as shard() in tools/fetch_discographies.py. */
-export const shard = id => (parseInt(id.slice(1), 10) % 256).toString(16).padStart(2, '0');
+export const shard = id => ((/^Q\d+$/.test(id) ? parseInt(id.slice(1), 10) : [...id].reduce((n, c) => n + c.charCodeAt(0), 0)) % 256).toString(16).padStart(2, '0');
 /** [[title, year, shelf, [[name, id or 0], ...], 1 if they guest on it, short id, YouTube playlist if there is one], ...], newest first, or [] when nothing is known. */
 export async function getReleases(id) {
-  if (!/^Q\d+$/.test(id)) return []; const f = shard(id);
+  if (!/^(Q\d+|name:[\w-]+)$/.test(id)) return []; const f = shard(id);
   if (!files.has(f)) files.set(f, fetch(`data/releases/${f}.json${new URL(import.meta.url).search}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status} for ${r.url}`); return r.json(); }).catch(err => { files.delete(f); throw err; }));
   return (await files.get(f))[id] ?? [];
 }

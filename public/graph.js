@@ -31,7 +31,8 @@ export function walk(graph, start, key, cap = Infinity, skip = new Set()) {
   return { ids, from, total };
 }
 
-const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** A name as people type it: no accents, capitals or marks, and A$AP is asap. */
+export const fold = s => s.replace(/\$/g, 's').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 export function search(graph, query, limit = 12) {
   const q = fold(query);

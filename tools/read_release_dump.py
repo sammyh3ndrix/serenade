@@ -5,7 +5,7 @@ Writes data-raw/releases_dump.jsonl, one line an artist, in the shape fetch_disc
 Run: python -X utf8 -u tools/read_release_dump.py, then python -X utf8 tools/fetch_discographies.py --build
 """
 import json, lzma, re, sys, time
-from fetch_discographies import DUMP, ROOT, before_records, musicbrainz_ids
+from fetch_discographies import DUMP, IDS, ROOT, before_records, every_id, musicbrainz_ids
 
 FILE, ID = ROOT / "data-raw/dump/release-group.tar.xz", re.compile(rb'"id": ?"([0-9a-f-]{36})"')
 
@@ -27,7 +27,8 @@ def row(g):
 
 def main(path=FILE, out=DUMP):
     old = before_records()
-    ours = {mb.encode(): i for i, (mb, _) in musicbrainz_ids().items() if i not in old}
+    ids, many = musicbrainz_ids(), every_id()
+    ours = {mb.encode(): i for i, (one, _) in ids.items() if i not in old for mb in {one, *many.get(i, [])}}
     found, n, t = {}, 0, time.time()
     try:
         for line in lines(path):
@@ -48,6 +49,16 @@ def main(path=FILE, out=DUMP):
                     found.setdefault(mb, []).append(r)
     except EOFError:
         print("the file is not complete")
+    # Someone with several ids goes by the one with the most releases. The others are side names, or were merged away.
+    best = {}
+    for mb, rows in found.items():
+        i = ours[mb.encode()]
+        if len(rows) > len(found.get(best.get(i), [])) or (i not in best): best[i] = mb
+    moved = {i: [ids[i][0], mb] for i, mb in best.items() if ids[i][0] != mb and len(found.get(ids[i][0], [])) < len(found[mb])}
+    for i, (_, mb) in moved.items(): ids[i][0] = mb
+    if out == DUMP: IDS.write_text(json.dumps(ids), encoding="utf-8")
+    found = {mb: rows for mb, rows in found.items() if ids[ours[mb.encode()]][0] == mb}
+    print(len(moved), "artists moved to a fuller id")
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         for mb, rows in found.items():
             f.write(json.dumps({"id": ours[mb.encode()], "mb": mb, "all": rows}, ensure_ascii=False) + "\n")

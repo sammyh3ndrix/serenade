@@ -3,6 +3,7 @@ import * as THREE from './vendor/three.js';
 import { OrbitControls } from './vendor/three.js';
 import { RADIUS, era } from './sky.js';
 import { deepSpace } from './deepspace.js';
+import { createSpine } from './spine.js';
 
 const UP = new THREE.Vector3(0, 1, 0), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, rnd = s => { const x = Math.sin(s * 91.7 + 47.3) * 24634.6345; return x - Math.floor(x); };
@@ -48,20 +49,18 @@ const web = {
 };
 const bolt = {
   vertexShader: /* glsl */`
-  attribute vec3 aA, aB, aCa, aCb; attribute vec3 aWhen; uniform float uAge, uTime, uThick; uniform vec3 uRight; varying vec3 vC; varying float vS, vT, vHead, vHot;
+  attribute vec3 aA, aB, aCa, aCb; attribute vec3 aWhen; uniform float uAge, uTime, uThick; varying vec3 vC; varying float vS, vT, vHead, vHot;
   float h(float n){ return fract(sin(n) * 43758.5453) - .5; }
   vec3 path(float t, float wild){
     vec3 d = aB - aA; float len = length(d); vec3 side = normalize(cross(d, vec3(0., 1., .01))), up = normalize(cross(side, d)); if (up.y < 0.) up = -up;
     float e = sin(t * 3.14159), k = floor(t * 22.), f = fract(t * 22.), beat = floor(uTime * 16.);
     float jx = mix(h(k + aWhen.y * 91. + beat * 7.), h(k + 1. + aWhen.y * 91. + beat * 7.), f), jy = mix(h(k * 3.1 + aWhen.y * 53. + beat * 5.), h(k * 3.1 + 3.1 + aWhen.y * 53. + beat * 5.), f);
-    // The two strands of a bloodline wind around each other and meet at every artist.
-    if (abs(aWhen.z) > .5) return aA + d * t + uRight * (sin(t * 6.28318) * .5 * sign(aWhen.z) + jx * e * wild * .4) + normalize(cross(uRight, d)) * cos(t * 6.28318) * e * .5 * sign(aWhen.z);
     return aA + d * t + up * e * len * .13 + (side * jx + up * jy) * e * wild * min(3., .3 + len * .16);
   }
   void main(){
     float age = uAge - aWhen.x, head = clamp(age / .5, 0., 1.), t = position.x * head; vHot = exp(-max(age, 0.) * 2.2); float wild = .10 + vHot * 1.1;
     vec4 p = viewMatrix * vec4(path(t, wild), 1.), q = viewMatrix * vec4(path(min(1., t + .012), wild), 1.); vec2 dir = normalize(q.xy - p.xy + vec2(1e-5, 0.));
-    p.xy += vec2(-dir.y, dir.x) * position.y * uThick * (-p.z) * (1. + vHot * 1.6) * (1. + .5 * abs(aWhen.z)) * step(0., age); vS = position.y; vT = position.x; vHead = head; vC = mix(aCa, aCb, t); gl_Position = projectionMatrix * p;
+    p.xy += vec2(-dir.y, dir.x) * position.y * uThick * (-p.z) * (1. + vHot * 1.6) * step(0., age); vS = position.y; vT = position.x; vHead = head; vC = mix(aCa, aCb, t); gl_Position = projectionMatrix * p;
   }`,
   fragmentShader: /* glsl */`
   uniform float uTime; varying vec3 vC; varying float vS, vT, vHead, vHot;
@@ -80,7 +79,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .1, 400), controls = new OrbitControls(camera, canvas);
   Object.assign(controls, { enableDamping: true, dampingFactor: .06, enablePan: false, minDistance: 2.5, maxDistance: 150, zoomToCursor: true, maxTargetRadius: RADIUS, autoRotate: !calm, autoRotateSpeed: .18, rotateSpeed: .55, enabled: false });
   const U = { uTime: { value: 0 }, uScale: { value: 900 }, uDim: { value: 0 }, uAge: { value: 99 }, uThick: { value: .004 }, uCrowd: { value: small ? .42 : 1 }, // on a small screen the faint stars sit on top of each other
-     uYear: { value: NOW }, uGrown: { value: sky.regions.map(() => 1) }, uNear: { value: sky.regions.map(() => 1) }, uBeat: { value: sky.regions.map(() => 0) }, uMap: { value: map }, uRight: { value: new THREE.Vector3(1, 0, 0) } };
+     uYear: { value: NOW }, uGrown: { value: sky.regions.map(() => 1) }, uNear: { value: sky.regions.map(() => 1) }, uBeat: { value: sky.regions.map(() => 0) }, uMap: { value: map } };
   const add = { blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }, material = (src, extra) => new THREE.ShaderMaterial({ ...src, uniforms: U, ...extra });
   const put = (thing, order) => { thing.frustumCulled = false; thing.renderOrder = order; scene.add(thing); return thing; }, attr = (list, n) => new THREE.Float32BufferAttribute(list, n), each = (list, n) => new THREE.InstancedBufferAttribute(new Float32Array(list), n);
   const tint = sky.regions.map(r => new THREE.Color(r.color));
@@ -135,17 +134,18 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
   const strip = new THREE.InstancedBufferGeometry(), pos = [], idx = []; for (let i = 0; i < STEPS; i++) for (const s of [-1, 1]) pos.push(i / (STEPS - 1), s, 0); for (let i = 0; i < STEPS - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
   strip.setAttribute('position', attr(pos, 3)); strip.setIndex(idx); const parts = Object.fromEntries([['aA', 3], ['aB', 3], ['aCa', 3], ['aCb', 3], ['aWhen', 3]].map(([k, n]) => { const a = each(Array(BOLTS * n).fill(0), n); strip.setAttribute(k, a); return [k, a]; }));
   strip.instanceCount = 0; const sparks = put(new THREE.Mesh(strip, material(bolt, { ...add, side: THREE.DoubleSide })), 3); sparks.visible = false;
+  const spine = createSpine(U); put(spine.mesh, 3);
 
   let lead = null, inside = null, dim = 0, goals = new Map(), fly = null, named = [], hover = null, box = { w: 1, h: 1 }, pad = { right: 0, left: 0, top: 0, bottom: 0 }, age = 99; const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), view = new THREE.Matrix4();
 
-  /** bolts: [{ from, to, step, color, end }], each leaving after the ones before it have landed. */
-  function light(ids, bolts, spots = null) {
-    gather(spots); U.uRight.value.set(...facing());
+  /** bolts: [{ from, to, step, color, end }], each leaving after the ones before it have landed. body: a bloodline to build solid, { line: [{ star, color }], sides: [{ from, to, step, color }] }. */
+  function light(ids, bolts, spots = null, body = null) {
+    gather(spots); if (body) spine.show(body.line.map(l => ({ at: goal(l.star), color: l.color })), body.sides.map(b => ({ ...b, from: goal(b.from), to: goal(b.to) }))); else spine.hide();
     goals = new Map(); for (let i = 0; i < lit.length; i++) if (lit[i] > 0) goals.set(i, [0, 0]);
     const when = new Map(); bolts = bolts.slice(0, BOLTS);
     bolts.forEach((b, n) => {
       const delay = calm ? -9 : .5 + b.step * .55 + rnd(n) * .28; when.set(b.to, delay + .45);
-      parts.aA.setXYZ(n, ...goal(b.from)); parts.aB.setXYZ(n, ...goal(b.to)); const ca = new THREE.Color(b.color); parts.aCa.setXYZ(n, ca.r, ca.g, ca.b); const cb = new THREE.Color(b.end ?? b.color); parts.aCb.setXYZ(n, cb.r, cb.g, cb.b); parts.aWhen.setXYZ(n, delay, rnd(n + 77), b.strand ?? 0);
+      parts.aA.setXYZ(n, ...goal(b.from)); parts.aB.setXYZ(n, ...goal(b.to)); const ca = new THREE.Color(b.color); parts.aCa.setXYZ(n, ca.r, ca.g, ca.b); const cb = new THREE.Color(b.end ?? b.color); parts.aCb.setXYZ(n, cb.r, cb.g, cb.b); parts.aWhen.setXYZ(n, delay, rnd(n + 77), 0);
     });
     for (const a of Object.values(parts)) a.needsUpdate = true;
     for (const i of ids) goals.set(i, [1, when.get(i) ?? 0]);

@@ -105,13 +105,13 @@ export function bloodline(sky, start) {
   if (!out.length && sky.stars[start].up.length) { const l = sky.stars[start].up[0]; out.push({ link: l, from: start, to: l.from }); }
   return out;
 }
-/** Stands a bloodline up like the genre tree: the artist on top, one generation per row, the others who influenced each of them to the sides. */
+/** Stands a bloodline up like the genre tree: the artist on top, one generation per row, the others who influenced each of them around it, near and far as well as left and right. */
 export function descent(sky, start, line, right, { first = 6, rest = 2, gap = 3.3 } = {}) {
-  const s = sky.stars[start], c = [s.x, s.y, s.z], spots = new Map([[start, c]]), sides = [], main = new Set(line.map(l => l.to)), put = (x, y) => [c[0] + right[0] * x, c[1] - y, c[2] + right[2] * x];
-  line.forEach((l, k) => spots.set(l.to, put(Math.sin((k + 1) * 1.25) * .8, (k + 1) * gap)));
+  const s = sky.stars[start], c = [s.x, s.y, s.z], spots = new Map([[start, c]]), sides = [], main = new Set(line.map(l => l.to)), put = (x, y, z) => [c[0] + right[0] * x - right[2] * z, c[1] - y, c[2] + right[2] * x + right[0] * z];
+  line.forEach((l, k) => spots.set(l.to, put(Math.sin((k + 1) * 1.25) * .8, (k + 1) * gap, (Math.cos((k + 1) * 1.25) - 1) * .8)));
   [start, ...line.map(l => l.to)].forEach((i, k) => {
     const others = sky.stars[i].up.filter(l => !main.has(l.from) && !spots.has(l.from) && l.from !== start).slice(0, k ? rest : first);
-    others.forEach((l, n) => { const side = (n + k) % 2 ? 1 : -1, out = Math.floor(n / 2); spots.set(l.from, put(side * (3.6 + out * 2.7), (k + 1) * gap - .75 + (out % 2 ? -.95 : .45))); sides.push({ link: l, from: i, to: l.from, step: k }); });
+    others.forEach((l, n) => { const side = (n + k) % 2 ? 1 : -1, out = Math.floor(n / 2); spots.set(l.from, put(side * (3.6 + out * 2.7), (k + 1) * gap - .75 + (out % 2 ? -.95 : .45), ((k + (n + 1 >> 1)) % 2 ? 1 : -1) * (2.3 + (n * 2 + k) % 3))); sides.push({ link: l, from: i, to: l.from, step: k }); });
   });
   return { spots, sides };
 }

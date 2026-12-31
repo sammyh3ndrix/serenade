@@ -32,7 +32,6 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
       let run = []; const flush = () => {
         if (run.length > 2) {
           const size = p => (5.5 + 6.5 * p[5]) * (tall ? .85 : 1) * (1 + beat * .22 * Math.max(0, 1 - Math.abs(p[4] - now))), end = p => Math.max(0, Math.min(1, (p[6] + .75) / .6, (hi - p[6]) / .4)) * (head === null ? 1 : p[6] < lit ? 1 : 1 - .56 * Math.min(1, (p[6] - lit) * 5));
-          if (front) { ctx.globalCompositeOperation = 'lighter'; for (const k of [4.6, 2.9]) ribbon(run, p => size(p) * k * p[5], p => rgb(colour(p[4]), .07 * end(p) * p[5])); ctx.globalCompositeOperation = 'source-over'; }
           ribbon(run, size, p => rgb(mix(DARK, colour(p[4]), .2 + .34 * p[5]), end(p))); ribbon(run, p => size(p) * .62, p => rgb(mix(DARK, colour(p[4]), .4 + .6 * p[5]), end(p)), .12); ribbon(run, p => size(p) * .17, p => rgb(mix(colour(p[4]), STEEL, .8), end(p) * (.12 + .8 * p[5])), 1.5);
         }
         run = [];
@@ -49,8 +48,7 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
     backbone(false);
     for (const { s, n, a, b } of seen) {
       const on = n === now, hot = on || n === over, g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, rgb(mix(DARK, s.rgb, .55 + .45 * (a[2] + 1) / 2), .95)); g.addColorStop(1, rgb(mix(DARK, s.rgb, .55 + .45 * (b[2] + 1) / 2), .95));
-      ctx.lineCap = 'round'; if (hot) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = rgb(s.rgb, .2 + beat * .3); ctx.lineWidth = 20 + beat * 14; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.strokeStyle = g; ctx.lineWidth = hot ? 7 : 4.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.strokeStyle = rgb(STEEL, hot ? .9 : .32); ctx.lineWidth = 1; ctx.stroke();
+      ctx.lineCap = 'round'; ctx.strokeStyle = g; ctx.lineWidth = on ? 7 + beat * 2 : hot ? 7 : 4.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.strokeStyle = rgb(STEEL, hot ? .9 : .32); ctx.lineWidth = 1; ctx.stroke();
     }
     backbone(true);
     for (const { s, n, a, b } of seen) {
@@ -60,9 +58,9 @@ export function createStrand(box, { onpick, onmove = () => {} }) {
       const rail = tall ? null : item.up ? H / 2 - R * 1.17 - 44 : H / 2 + R * 1.17 + 44; if (!tall) { const y0 = p[1] + (item.up ? -r - 3 : r + 3), y1 = rail + (item.up ? 5 : -5); if ((y1 - y0) * (item.up ? -1 : 1) > 6) { ctx.strokeStyle = rgb(s.rgb, .5); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(p[0], y0); ctx.lineTo(p[0], y1); ctx.stroke(); } }
       item.li.style.transform = tall ? `translate(${item.up ? W / 2 + R * 1.17 + 28 : 0}px, ${(p[1] - 20).toFixed(1)}px)` : `translate(${(p[0] - gap / 2 + 4).toFixed(1)}px, ${rail.toFixed(1)}px)${item.up ? ' translateY(-100%)' : ''}`;
     }
-    // How far the music has got: a light on both backbones with the rung between them glowing.
-    if (head !== null) { const u = Uat(lit), a = spot(u, 0), b = spot(u, 1); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(.5, 'rgba(255,255,255,.12)'); g.addColorStop(1, 'rgba(255,255,255,.75)'); ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
-      for (const p of [a, b]) { const r = 26 + 9 * beat, c = colour(u), q = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.16, rgb(mix(c, STEEL, .6), .85)); q.addColorStop(1, rgb(c, 0)); ctx.fillStyle = q; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
+    // How far the music has got: a bead on both backbones with a line between them, cut out of what's behind so it stays sharp.
+    if (head !== null) { const u = Uat(lit), a = spot(u, 0), b = spot(u, 1); for (const [w, c] of [[6, 'rgba(5,6,15,.85)'], [2, '#fff']]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      for (const p of [a, b]) for (const [r, c] of [[11, '#05060f'], [8.5 + beat, rgb(mix(colour(u), STEEL, .25))], [4, '#fff']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 7); ctx.fill(); } }
     const near = new Set(seen.map(r => r.n)); items.forEach((it, n) => { it.li.hidden = !near.has(n); it.li.classList.toggle('on', n === now); });
   }
   function side() { if (!tall) items.forEach((it, n) => { const s = Math.sin(X(n) * TURN + at * .35 + 1.1), up = -s; /* the far end from the middle leads, and only changes its mind when it's clear */ if (it.up === undefined || Math.abs(up) > .35) it.up = n % 2 === 0; }); }

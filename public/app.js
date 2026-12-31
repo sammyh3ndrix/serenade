@@ -1,4 +1,4 @@
-import { buildGraph, search, layout, walk } from './graph.js';
+import { buildGraph, fold, search, layout, walk } from './graph.js';
 import { SOUND, soundFor } from './sound.js';
 import { NOW, AS_OF } from './now.js';
 import { arrange, shown } from './arrange.js';
@@ -410,10 +410,10 @@ function show(id) {
   if (small.matches && before) scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 }
 const open = id => { location.hash = graph.nodes[id].slug; };
-function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); $('q').placeholder = small.matches ? 'Genre or vibe' : 'Find a genre or vibe'; pressed(); }
+function leaveSky() { $('out').hidden = true; if (!inSky) return; inSky = false; galaxy?.leave(); world.setStage(null); document.body.classList.remove('sky'); pressed(); }
 /** The galaxy's code and data are only fetched the first time it is opened, then kept. */
 async function enterSky(where) {
-  if (!inSky) stopBeat(); made = twin = null; inSky = true; document.body.classList.add('sky'); $('q').placeholder = 'Find an artist'; pressed(); setHover(null);
+  if (!inSky) stopBeat(); made = twin = null; inSky = true; document.body.classList.add('sky'); pressed(); setHover(null);
   if (!galaxy) {
     $('tags').replaceChildren(); $('name').textContent = 'Artist galaxy'; $('name').classList.remove('long'); $('when').textContent = 'Lighting the stars'; $('desc').textContent = ''; $('notes').replaceChildren();
     try { galaxy = await (opened ??= import('./starmap.js').then(m => m.createStarmap({ canvas, world, graph }))); }
@@ -465,9 +465,19 @@ function setView(name, instant) { store.set('view', name); world.setView(name, i
 
 /* ---------- search ---------- */
 const byGenre = { find: text => search(graph, text), tell: id => [graph.nodes[id].name, graph.nodes[id].when], none: 'No genre by that name' };
-/** The main search takes a name or a feeling. Names come first; what a feeling brings up is marked. */
-let felt = new Set();
-const byEither = text => { const named = search(graph, text, 12), more = byVibe(graph, text, named.length > 5 ? 3 : 8).filter(i => !named.includes(i)); felt = new Set(more); return named.length > 5 ? [...named.slice(0, 9), ...more] : [...named, ...more]; };
+/** How well a name fits what was typed: 0 is exactly, 1 starts with it, 2 has a word that does, 3 has it somewhere. */
+const fits = (names, q) => Math.min(9, ...names.map(k => { const at = k.indexOf(q); return at < 0 ? 9 : k === q ? 0 : at === 0 ? 1 : k[at - 1] === ' ' ? 2 : 3; }));
+/** The main search finds genres and artists wherever you are, and genres that fit a feeling. The artists are only fetched once someone reaches for it. */
+let crowd = null, asked = null; const meet = () => asked ??= import('./atlas.js').then(async m => { const [{ findStars, artistLink }, sky] = await Promise.all([import('./sky.js'), m.getSky(graph)]); crowd = { sky, findStars, artistLink }; if (document.activeElement === $('q') && $('q').value.trim()) $('q').oninput(); }).catch(err => { console.error(err); asked = null; });
+function findAll(text) {
+  const q = fold(text), stars = crowd?.sky.stars, genres = search(graph, text, 10).map(genre => ({ genre, fit: fits(graph.nodes[genre].keys, q) })), people = (crowd?.findStars(crowd.sky, text, 10) ?? []).map(star => ({ star, fit: fits([fold(stars[star].name)], q) }));
+  // Where both fit as well, the kind this page is about comes first.
+  const named = (inSky ? [...people, ...genres] : [...genres, ...people]).sort((a, b) => a.fit - b.fit), kinds = new Set(genres.map(x => x.genre)), felt = byVibe(graph, text, 8).filter(i => !kinds.has(i)).map(genre => ({ genre, felt: true })), room = 10 - Math.min(3, felt.length); return [...named.slice(0, room), ...felt].slice(0, 10);
+}
+/** Whether the galaxy has a spot for a genre, or for a relative above it to stand in. */
+const inGalaxy = i => { for (let n = i, k = 0; n !== undefined && k < 12; k++, n = graph.nodes[n].parents[0]?.to) if (crowd.sky.bySlug.has(graph.nodes[n].slug)) return true; return false; };
+/** An artist opens on their page in the galaxy. A genre stays in the view you're in. */
+function goTo({ star, genre }) { if (star !== undefined) location.hash = crowd.artistLink(crowd.sky.stars[star].id); else if (inSky && crowd && inGalaxy(genre)) location.hash = 'galaxy=' + graph.nodes[genre].slug; else open(genre); }
 /** One side of the Genome Builder. Typing again after a choice clears it. */
 function slot(i, input, results) {
   const set = id => { slots[i] = id; input.value = id === null ? '' : graph.nodes[id].name; input.style.setProperty('--c', id === null ? '' : HUES[graph.nodes[id].family] ?? HUES.p); input.classList.toggle('set', id !== null); };
@@ -490,8 +500,7 @@ function listen() {
   $('cosmos').onclick = toGalaxy;
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
-  combo($('q'), $('results'), { find: text => inSky && galaxy ? galaxy.find(text) : byEither(text), tell: id => inSky && galaxy ? galaxy.tell(id) : felt.has(id) ? [graph.nodes[id].name, 'Fits the vibe'] : byGenre.tell(id), none: 'Nothing by that name',
-    pick: id => { $('q').value = ''; $('q').blur(); if (inSky && galaxy) galaxy.open(id); else open(id); } });
+  combo($('q'), $('results'), { find: findAll, tell: x => x.star !== undefined ? [crowd.sky.stars[x.star].name, 'Artist'] : [graph.nodes[x.genre].name, x.felt ? 'Fits the vibe' : 'Genre'], none: 'Nothing by that name', pick: x => { $('q').value = ''; $('q').blur(); goTo(x); } }); $('q').addEventListener('focus', meet);
   combos = BOXES.map((id, i) => slot(i, $(id), $(id + 's'))); $('wider').onclick = () => { const first = wideness; widen(first + 1); $(BOXES[first]).focus(); };
   $('mix').onclick = () => builder(view.focus); $('genome').onclick = () => builder(null); $('shut').onclick = () => $('builder').close();
   $('builder').onclick = e => { if (e.target === $('builder')) $('builder').close(); };
