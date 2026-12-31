@@ -124,13 +124,22 @@ def small(entry, known, lists):
     return sorted(out, key=lambda r: (-r[1], r[2], r[0]))
 
 
+def keep(rows, before, gone):
+    """What is already published stays. Asking one at a time stops at MOST and leaves out singles that only went to radio, so it can come back with less.
+    To take something off for good, delete it from public/data/releases as well."""
+    ids, titles = {r[5] for r in rows if len(r) > 5}, {(r[0].casefold(), r[2]) for r in rows}
+    stay = [r[:6] if len(r) > 6 and r[6] in gone else r for r in before if (len(r) < 6 or r[5] not in ids) and (r[0].casefold(), r[2]) not in titles]
+    return sorted(rows + stay, key=lambda r: (-r[1], r[2], r[0]))
+
+
 def build():
     known, old, seen = {mb: i for i, (mb, _) in musicbrainz_ids().items()}, before_records(), ROOT / "data-raw/playlist_songs.json"
     gone = {p for p, songs in (json.loads(seen.read_text(encoding="utf-8")) if seen.exists() else {}).items() if not songs}  # taken down since
     lists = {m: p for m, p in playlists().items() if p not in gone}
     files, count = {f"{n:02x}": {} for n in range(256)}, 0
+    live = {i: rows for f in OUT.glob("*.json") for i, rows in json.loads(f.read_text(encoding="utf-8")).items()}
     for e in everything():
-        rows = [] if e["id"] in old else small(e, known, lists)
+        rows = [] if e["id"] in old else keep(small(e, known, lists), live.get(e["id"], []), gone)
         if rows:
             files[shard(e["id"])][e["id"]] = rows; count += len(rows)
     OUT.mkdir(parents=True, exist_ok=True)
