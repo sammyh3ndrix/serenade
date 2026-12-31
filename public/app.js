@@ -453,6 +453,15 @@ function land(fresh) {
   // The page is still filling in, so it is asked again until it is tall enough, or a finger says otherwise.
   const go = () => { if (landing !== mine) return; scrollTo(0, y); if (performance.now() - mine < (y ? 1600 : 400)) requestAnimationFrame(go); else landing = 0; }; go();
 }
+/* On a phone, tapping the map opens it over the whole screen, where fingers move it freely. Closing it goes back to the page. */
+let repad = () => {}, fingersOn = 0, waits = false; const isFull = () => document.documentElement.classList.contains('full');
+for (const kind of ['touchstart', 'touchend', 'touchcancel']) addEventListener(kind, e => { fingersOn = e.touches.length; if (!fingersOn && waits) { waits = false; setFull(true); } }, { passive: true });
+function setFull(on) {
+  if (on && (!small.matches || atHome || atMaker)) return; if (on && fingersOn) { waits = true; return; } waits = false; if (on === isFull()) return;
+  if (on) scrollTo(0, 0); document.documentElement.classList.toggle('full', on); const b = $('full'); b.setAttribute('aria-label', on ? 'Close full screen' : 'Open the map full screen'); b.setAttribute('aria-expanded', on);
+  repad(); if (!on) world.zoomOut();
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && isFull()) setFull(false); }); small.addEventListener('change', () => { if (!small.matches) setFull(false); });
 /** The home page: your DNA, playlists as strands, and every genre below. It covers the map, which rests meanwhile. */
 let home = null, opening_ = null, atHome = false;
 async function enterHome() {
@@ -537,12 +546,14 @@ function listen() {
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointermove', e => { if (!e.buttons && !inSky) setHover(at(e)); });
   canvas.addEventListener('pointerleave', () => { if (!inSky) setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; if (dragged || inSky || world.swiped(e)) return; const id = at(e); if (id !== null && id !== view.focus) open(id); });
+  canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; if (dragged || inSky || world.swiped(e)) return; const id = at(e); if (id !== null && id !== view.focus) open(id); else setFull(true); });
+  addEventListener('openmap', () => setFull(true));
   // Caught before the camera controls see it, so pulling a genre doesn't also turn the scene.
   canvas.addEventListener('pointerdown', e => { if (inSky) return; const id = at(e); if (e.isPrimary && id !== null && id !== view.focus) pull(e, id, () => { world.lock(true); for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => world.lock(false), { once: true }); }); }, { capture: true });
   $('helix').onclick = () => setView('helix'); $('tree').onclick = () => setView('tree');
   $('cosmos').onclick = toGalaxy; $('whole').onclick = () => world.zoomOut();
-  $('more').onclick = () => scrollTo({ top: canvas.clientHeight - 70, behavior: calm ? 'auto' : 'smooth' });
+  $('full').onclick = () => setFull(!isFull());
+  $('more').onclick = () => { setFull(false); scrollTo({ top: canvas.clientHeight - 70, behavior: calm ? 'auto' : 'smooth' }); };
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
   combo($('q'), $('results'), { find: findAll, tell: x => x.song ? [x.song.title, crowd.sky.stars[x.song.star].name] : x.star !== undefined ? [crowd.sky.stars[x.star].name, 'Artist'] : [graph.nodes[x.genre].name, x.felt ? 'Fits the vibe' : 'Genre'], none: 'Nothing by that name', pick: x => { $('q').value = ''; $('q').blur(); goTo(x); } }); $('q').addEventListener('focus', () => { meet(); meetSongs(); });
@@ -553,11 +564,11 @@ function listen() {
   // Every stop remembers what it was reached from, so Back can say where it goes, even after a reload.
   addEventListener('hashchange', e => {
     const old = new URL(e.oldURL).hash.slice(1), page = readHome(old) ? (old.startsWith('playlist') ? 'your playlist' : old.startsWith('album') ? document.title.replace(/ · Serenade$/, '') : 'home') : old.startsWith('beat=') ? 'your beat' : '', name = page || document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
-    let fresh = false; if (!history.state?.from) fresh = true, history.replaceState({ from: name + (page || was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route(); if (small.matches) land(fresh);
+    let fresh = false; if (!history.state?.from) fresh = true, history.replaceState({ from: name + (page || was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route(); if (atHome || atMaker) setFull(false); if (small.matches) land(fresh);
   });
   $('back').onclick = () => history.back(); trail(); addEventListener('resize', () => { if (view) block(); });
-  const pads = () => { $('q').placeholder = small.matches ? 'Search' : 'Genre, artist or song'; const up = $('juke') && !$('juke').hidden; world.setPad(small.matches ? innerHeight < 480 ? { right: 0, top: 48, bottom: 56 } : { right: 0, top: 84, bottom: up ? 166 : 92 } : { right: 330, top: 60, bottom: 30 }); if (view && $('whole').hidden) world.reframe(); };
-  addEventListener('playerbox', () => { if (small.matches) pads(); });
+  const pads = () => { $('q').placeholder = small.matches ? 'Search' : 'Genre, artist or song'; const up = $('juke') && !$('juke').hidden, under = isFull() ? Math.max(0, canvas.clientHeight - innerHeight) : 0; world.setPad(small.matches ? innerHeight < 480 ? { right: 0, top: isFull() ? 20 : 48, bottom: 56 + under } : { right: 0, top: isFull() && !inSky ? 56 : 84, bottom: (up ? 166 : 92) + under } : { right: 330, top: 60, bottom: 30 }); if (view && $('whole').hidden) world.reframe(); };
+  repad = pads; addEventListener('playerbox', () => { if (small.matches) pads(); });
   small.addEventListener('change', pads); matchMedia('(orientation: portrait)').addEventListener('change', () => { if (small.matches) pads(); }); pads();
 }
 
@@ -586,7 +597,7 @@ async function start() {
   const res = await fetch('data/genres.json');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   graph = buildGraph(await res.json());
-  try { world = createWorld(canvas, { calm, small, names: $('tags'), onFrame, onZoom: close => { $('whole').hidden = !close; } }); } catch (err) { console.error(err); return simple(); }
+  try { world = createWorld(canvas, { calm, small, names: $('tags'), onFrame, free: isFull, onZoom: (close, away) => { $('whole').hidden = !away; if (close) setFull(true); } }); } catch (err) { console.error(err); return simple(); }
   listen(); setView(store.get('view') === 'tree' ? 'tree' : 'helix', true); setWorlds(store.get('worlds') === 'on'); route(); arrived();
   const begin = () => document.body.classList.remove('opening');
   // Not needed to draw the map, so it arrives after it and fills in the panel that is open.

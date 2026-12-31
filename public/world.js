@@ -51,7 +51,7 @@ function cloudTexture(size = 512) {
   return t;
 }
 
-export function createWorld(canvas, { calm = false, small = { matches: false }, names = null, onFrame = () => {}, onZoom = () => {} } = {}) {
+export function createWorld(canvas, { calm = false, small = { matches: false }, names = null, onFrame = () => {}, onZoom = () => {}, free = () => false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, .1, 200);
@@ -393,7 +393,7 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
   new IntersectionObserver(([e]) => { paused = !e.isIntersecting; }).observe(canvas);
   if (names) {
     controls.touches = { ONE: -1, TWO: -1 };
-    hands = fingers(canvas, names, { small, changed: onZoom, busy: () => !!held, view: () => { if (stage) return { ...stage.hands, home: stage.hands.home(), flying: stage.hands.flying(), pad, room: .6 }; if (!view) return null; return { camera, controls, home: goalShot(), flying: !!fly, stop: skip, slides: true, pad }; } });
+    hands = fingers(canvas, names, { small, free, changed: onZoom, busy: () => !!held, view: () => { if (stage) return { ...stage.hands, home: stage.hands.home(), flying: stage.hands.flying(), pad, room: .6 }; if (!view) return null; return { camera, controls, home: goalShot(), flying: !!fly, stop: skip, slides: true, pad }; } });
   }
   resize(); requestAnimationFrame(frame);
   return {
@@ -420,7 +420,8 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
     under: (x, y, not) => screen.filter(s => s.seen && s.id !== not).map(s => ({ id: s.id, d: Math.hypot(s.x - x, s.y - y) - s.r })).filter(s => s.d < 26).sort((a, b) => a.d - b.d)[0]?.id ?? null,
     setPad: p => { pad = { ...pad, ...p }; resize(); },
     /** Back out from wherever two fingers have zoomed to. */
-    zoomOut: () => hands?.out(),
+    /** Back to the whole thing, the right way up. */
+    zoomOut: () => { if (stage) return hands?.out(); frameShot('morph'); if (fly) { fly.dir.y = 0; if (fly.dir.lengthSq() < 1e-4) fly.dir.set(0, 0, 1); fly.dir.y = .06 * fly.dir.length(); fly.dir.normalize(); } },
     swiped: e => e.pointerType === 'touch' && !!hands?.moved(),
     reframe: () => frameShot('morph'),
     pick: (x, y) => screen.filter(s => s.seen && Math.hypot(s.x - x, s.y - y) < Math.max(16, s.r * 1.8)).sort((a, b) => a.depth - b.depth)[0]?.id ?? null,

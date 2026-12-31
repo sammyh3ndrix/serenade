@@ -374,7 +374,7 @@ export async function createStarmap({ canvas, world, graph }) {
     waiting = true; requestAnimationFrame(() => { waiting = false; if (!current) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; stage.overSong(n); if (n !== null) { stage.setHover(null); hover = -1 - n; tip.textContent = orbiting.list[n][1]; canvas.classList.add('over'); return; } const i = at(e); if (i === hover) return; hover = i; stage.setHover(i); tip.textContent = i === null ? '' : stars[i].name; canvas.classList.toggle('over', i !== null); });
   });
   canvas.addEventListener('pointerleave', () => { stage.overSong(null); hover = null; stage.setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!current || !down || world.swiped(e) || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); const i = at(e); if (i !== null) go(i); });
+  canvas.addEventListener('pointerup', e => { if (!current || !down || world.swiped(e) || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); const i = at(e); if (i !== null) go(i); else dispatchEvent(new Event('openmap')); });
 
   /** The genre to open when leaving for the helix or tree: the one on screen, or the one that says most about who is. */
   function nearest(slug) {
