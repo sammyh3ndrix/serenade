@@ -65,9 +65,14 @@ export const cable = {
   }`,
 };
 
+export const backdrop = {
+  vertexShader: /* glsl */`varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 1., 1.); }`,
+  fragmentShader: /* glsl */`uniform sampler2D uSky; varying vec2 vU; void main(){ gl_FragColor = vec4(texture2D(uSky, vU).rgb, 1.); }`,
+};
+
 export const sparks = {
   vertexShader: CURVE + NOISE + /* glsl */`
-  attribute vec4 aSpark; uniform float uTime, uKick, uScale; varying vec3 vC; varying float vA;
+  attribute vec4 aSpark; uniform float uTime, uKick, uScale, uLeast; varying vec3 vC; varying float vA;
   void main(){
     int row = int(aSpark.x + .5);
     vec4 m0 = texelFetch(uMeta, ivec2(0, row), 0), m1 = texelFetch(uMeta, ivec2(1, row), 0);
@@ -77,7 +82,7 @@ export const sparks = {
     c += drift * (.35 + aSpark.z * aSpark.z * 2.1) * (1. + uKick * .5);
     vC = mix(m0.rgb, m1.rgb, t); vA = step(.001, m0.a) * smoothstep(0., .1, t) * smoothstep(1., .9, t) * (.35 + .65 * aSpark.w);
     vec4 v = modelViewMatrix * vec4(c, 1.); gl_Position = projectionMatrix * v;
-    gl_PointSize = uScale * (.018 + .045 * aSpark.w * aSpark.w) / -v.z;
+    float big = uScale * (.018 + .045 * aSpark.w * aSpark.w) / -v.z; gl_PointSize = max(big, uLeast); vA *= min(1., big / gl_PointSize);
   }`,
   fragmentShader: /* glsl */`
   varying vec3 vC; varying float vA;
@@ -232,12 +237,12 @@ export const sky = {
 
 export const dust = {
   vertexShader: /* glsl */`
-  attribute float aSeed; uniform float uTime, uScale; uniform vec3 uShift; varying float vA; varying float vS;
+  attribute float aSeed; uniform float uTime, uScale, uLeast; uniform vec3 uShift; varying float vA; varying float vS;
   void main(){
     vec3 p = position + uShift + vec3(sin(uTime * .05 + aSeed * 40.), uTime * (.03 + aSeed * .05), cos(uTime * .04 + aSeed * 60.));
     p = mod(p + vec3(18.,14.,18.), vec3(36.,28.,36.)) - vec3(18.,14.,18.);
     vec4 v = viewMatrix * vec4(p, 1.); float near = smoothstep(14., 3., -v.z); vS = aSeed;
-    gl_PointSize = min(90., uScale * (.012 + .02 * aSeed + near * .09) / max(.5, -v.z)); vA = mix(.5, .07, near) * smoothstep(.4, 2., -v.z); gl_Position = projectionMatrix * v;
+    gl_PointSize = min(90., uScale * (.012 + .02 * aSeed + near * .09) / max(.5, -v.z)); float big = gl_PointSize; gl_PointSize = max(big, uLeast); vA = min(1., big / gl_PointSize) * mix(.5, .07, near) * smoothstep(.4, 2., -v.z); gl_Position = projectionMatrix * v;
   }`,
   fragmentShader: /* glsl */`
   uniform vec3 uMoonTint, uUnder; varying float vA, vS;
@@ -245,14 +250,14 @@ export const dust = {
 };
 
 export const grade = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uKick: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uKick: { value: 0 }, uGrain: { value: .028 } },
   vertexShader: /* glsl */`varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
   fragmentShader: /* glsl */`
-  uniform sampler2D tDiffuse; uniform float uTime, uKick; varying vec2 vU;
+  uniform sampler2D tDiffuse; uniform float uTime, uKick, uGrain; varying vec2 vU;
   void main(){
     vec2 q = vU - .5; float e = dot(q, q); vec2 o = q * e * (.012 + uKick * .012);
     vec3 c = vec3(texture2D(tDiffuse, vU + o).r, texture2D(tDiffuse, vU).g, texture2D(tDiffuse, vU - o).b);
-    c *= 1. - e * .75; c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) * .028;
+    c *= 1. - e * .75; c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5) * uGrain;
     gl_FragColor = vec4(c, 1.);
   }`,
 };

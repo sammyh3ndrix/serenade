@@ -1,0 +1,101 @@
+// Fingers on the map. On a phone the map fills the screen, so an up or down swipe has to scroll the page and a sideways one turns the scene.
+// Pinching zooms towards the fingers. Once zoomed in, the map keeps every finger to itself until it is back at its full size.
+import * as THREE from './vendor/three.js';
+
+const UP = new THREE.Vector3(0, 1, 0), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+/** How far from its resting place the view may slide: not at all at full size, further the closer it is. */
+export const reach = (dist, home, room = .36) => home * room * Math.max(0, 1 - dist / home);
+/** Zoomed in enough that a swipe should move the map and not the page. */
+export const isClose = (dist, home) => dist < home * .85;
+/** Two fingers as one: the point between them and the gap. */
+export const pair = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) });
+
+/** view() gives what is on screen now: { camera, controls, home: { target, dist }, flying, stop, slides, pad }. */
+export function fingers(canvas, names, { view, small, busy, changed }) {
+  const right = new THREE.Vector3(), up = new THREE.Vector3(), move = new THREE.Vector3(), off = new THREE.Vector3();
+  let last = null, start = null, moved = false, tap = null, speed = { x: 0, y: 0 }, glide = null, close = false, on = 0, at = 0;
+  const list = e => { const b = canvas.getBoundingClientRect(); return [...e.touches].slice(0, 2).map(t => ({ x: t.clientX - b.x, y: t.clientY - b.y })); };
+  const far = v => v.camera.position.distanceTo(v.controls.target);
+  const unit = (v, d = far(v)) => 2 * d * Math.tan(v.camera.fov * Math.PI / 360) / canvas.clientHeight; // how much of the world one pixel covers
+  const slide = (v, x, y) => {
+    right.setFromMatrixColumn(v.camera.matrixWorld, 0); up.setFromMatrixColumn(v.camera.matrixWorld, 1); move.copy(right).multiplyScalar(x).addScaledVector(up, y);
+    const { target } = v.controls, was = target.distanceTo(v.home.target), most = Math.max(was, reach(far(v), v.home.dist, v.room));
+    off.copy(target).add(move).sub(v.home.target).clampLength(0, most).add(v.home.target).sub(target); target.add(off); v.camera.position.add(off);
+  };
+  const turn = (v, x, y = 0) => {
+    off.copy(v.camera.position).sub(v.controls.target).applyAxisAngle(UP, -x * 3.4 / canvas.clientWidth);
+    if (y) { const tilt = off.angleTo(UP); right.crossVectors(UP, off).normalize(); off.applyAxisAngle(right, clamp(tilt - y * 3 / canvas.clientHeight, .1, Math.PI - .1) - tilt); }
+    v.camera.position.copy(v.controls.target).add(off); v.camera.lookAt(v.controls.target); v.camera.updateMatrixWorld();
+  };
+  /** Brings the view to this distance, keeping what is under (x, y) where it is. */
+  const zoom = (v, to, x, y) => {
+    const d = far(v), n = clamp(to, v.controls.minDistance, Math.min(v.controls.maxDistance, v.home.dist * 1.15)), k = 1 - n / d, u = unit(v, d);
+    off.copy(v.camera.position).sub(v.controls.target).multiplyScalar(n / d); v.camera.position.copy(v.controls.target).add(off);
+    slide(v, (x - (canvas.clientWidth + v.pad.left - v.pad.right) / 2) * u * k, -(y - (canvas.clientHeight + v.pad.top - v.pad.bottom) / 2) * u * k);
+  };
+  const settle = () => {
+    const v = view(); if (!v) return; const now = isClose(far(v), v.home.dist) && !v.flying;
+    if (now !== close) { close = now; changed(close); }
+    // Read by the browser when a finger lands, so it only needs to be right between touches.
+    if (!on) for (const t of [canvas, names]) { const want = small.matches && !close ? 'pan-y' : 'none'; if (t.style.touchAction !== want) t.style.touchAction = want; }
+  };
+  const down = e => {
+    on = e.touches.length; last = list(e); glide = null; speed = { x: 0, y: 0 }; at = e.timeStamp;
+    if (on === 1) { moved = false; start = { ...last[0], t: e.timeStamp }; } else { moved = true; start ??= last[0]; view()?.stop(); }
+  };
+  const drag = e => {
+    if (busy()) { if (e.cancelable) e.preventDefault(); return; }
+    const v = view(), now = list(e); if (!v || !last || !start) return;
+    if (now.length === 2 && last.length === 2) {
+      if (e.cancelable) e.preventDefault(); const a = pair(last), b = pair(now), u = unit(v);
+      zoom(v, far(v) * a.gap / b.gap, b.x, b.y); slide(v, -(b.x - a.x) * u, (b.y - a.y) * u);
+    } else if (now.length === 1 && last.length === 1) {
+      const dx = now[0].x - last[0].x, dy = now[0].y - last[0].y, mine = !small.matches || close;
+      if (!moved) { const x = Math.abs(now[0].x - start.x), y = Math.abs(now[0].y - start.y); if (Math.max(x, y) < 7) return; moved = true; if (!mine && y > x) { last = null; return; } }
+      if (e.cancelable) e.preventDefault(); if (!v.flying) {
+        const dt = Math.max(8, e.timeStamp - at), y = mine ? dy : 0; if (v.slides) { turn(v, dx); if (y) slide(v, 0, y * unit(v)); } else turn(v, dx, y);
+        speed = { x: speed.x * .5 + dx / dt * .5, y: speed.y * .5 + y / dt * .5 };
+      }
+    }
+    last = now; at = e.timeStamp;
+  };
+  const lift = e => {
+    if (e.timeStamp - at > 90) speed = { x: 0, y: 0 }; // held still before letting go
+    on = e.touches.length; last = on ? list(e) : null; if (on) { speed = { x: 0, y: 0 }; return; }
+    if (e.type === 'touchend' && start && !moved && e.timeStamp - start.t < 260 && e.target === canvas) {
+      const v = view(); if (tap && e.timeStamp - tap.t < 340 && Math.hypot(tap.x - start.x, tap.y - start.y) < 34 && v && !v.flying) { tap = null; if (close) out(); else glide = { to: Math.max(v.controls.minDistance, v.home.dist * .42), x: start.x, y: start.y }; }
+      else tap = { x: start.x, y: start.y, t: e.timeStamp };
+    }
+    start = null;
+  };
+  /** Back to the whole thing. */
+  function out() { speed = { x: 0, y: 0 }; glide = { home: true }; }
+  for (const t of [canvas, names]) {
+    t.addEventListener('touchstart', down, { passive: true }); t.addEventListener('touchmove', drag, { passive: false }); t.addEventListener('touchend', lift); t.addEventListener('touchcancel', lift);
+    t.addEventListener('gesturestart', e => e.preventDefault()); // Safari would zoom the page itself
+    t.addEventListener('contextmenu', e => { if (on || e.pointerType === 'touch') e.preventDefault(); });
+  }
+  return {
+    out, settle,
+    /** Whether the finger that just left was moving the map, and so didn't mean to open anything. */
+    moved: () => moved,
+    reset: () => { glide = null; speed = { x: 0, y: 0 }; },
+    /** Once a frame: carries on a flick, a double tap or the way back out. True while the scene shouldn't turn by itself. */
+    step(dt) {
+      const v = view(); if (!v) return false;
+      if (!on && !v.flying) {
+        const k = 1 - Math.exp(-dt * 7);
+        if (glide) {
+          const d = far(v), to = glide.home ? v.home.dist : glide.to; if (Math.abs(d - to) < to * .008) glide = null;
+          else { const n = d + (to - d) * k; if (glide.home) { off.copy(v.camera.position).sub(v.controls.target).multiplyScalar(n / d); v.controls.target.lerp(v.home.target, k); v.camera.position.copy(v.controls.target).add(off); } else zoom(v, n, glide.x, glide.y); }
+        } else if (Math.hypot(speed.x, speed.y) > .01) {
+          const ms = dt * 1000, x = speed.x * ms, y = speed.y * ms; if (v.slides) { turn(v, x); if (y) slide(v, 0, y * unit(v)); } else turn(v, x, y);
+          const f = Math.exp(-dt * 4.5); speed.x *= f; speed.y *= f;
+        }
+        const most = reach(far(v), v.home.dist, v.room), gone = v.controls.target.distanceTo(v.home.target);
+        if (close !== null && last === null && gone > most + .01 && moved) { off.copy(v.home.target).sub(v.controls.target).multiplyScalar((1 - most / gone) * k); v.controls.target.add(off); v.camera.position.add(off); }
+      }
+      settle(); return on > 0 || close || Math.abs(speed.x) > .02;
+    },
+  };
+}

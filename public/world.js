@@ -1,6 +1,7 @@
 // The 3D world. Knows nothing about panels or search: it is told what to show and reports what was picked.
 import * as THREE from './vendor/three.js';
 import { OrbitControls, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass } from './vendor/three.js';
+import { fingers } from './touch.js';
 import * as glsl from './shaders.js';
 import { createPlaces, placeOf, spaceOf, WORLDS } from './places.js';
 
@@ -50,7 +51,7 @@ function cloudTexture(size = 512) {
   return t;
 }
 
-export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
+export function createWorld(canvas, { calm = false, small = { matches: false }, names = null, onFrame = () => {}, onZoom = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(34, 1, .1, 200);
@@ -65,11 +66,18 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     // What the clouds hear: uFlow is their own clock, uBass a held low note, uTone the tune (height, loudness), uHat the cymbals, uBolt where a snare lights up.
     uFlow: { value: 0 }, uBass: { value: 0 }, uTone: { value: new THREE.Vector2(.5, 0) }, uHat: { value: 0 }, uBolt: { value: new THREE.Vector2(6, 0) },
     uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uMoonTint: { value: new THREE.Color() }, uAurora: { value: 0 }, uShafts: { value: 0 }, uSize: { value: .235 }, uBands: { value: 0 }, uRing: { value: 0 }, uMoons: { value: 0 }, uTilt: { value: 0 }, uSeed: { value: 0 }, uLoft: { value: .42 }, uLit: { value: new THREE.Color() }, uMap: { value: cloudTexture() } };
-  const material = (src, extra = {}) => new THREE.ShaderMaterial({ ...src, uniforms: { ...U }, defines: { SAMPLES, STEPS: 16 }, ...extra });
+  U.uLeast = { value: 0 }; // the smallest a point of light may be drawn, so none of them flickers between pixels
+  const phone = small.matches, material = (src, extra = {}) => new THREE.ShaderMaterial({ ...src, uniforms: { ...U }, defines: { SAMPLES, STEPS: phone ? 11 : 16 }, ...extra });
   const add = { blending: THREE.AdditiveBlending, depthWrite: false, transparent: true };
   const put = (geometry, mat, order = 0) => { const m = new THREE.Mesh(geometry, mat); m.frustumCulled = false; m.renderOrder = order; scene.add(m); return m; };
 
-  put(new THREE.SphereGeometry(50, 32, 20), material(glsl.sky, { side: THREE.BackSide, depthWrite: false }), -10);
+  // The sky is the dearest thing to draw and the softest to look at, so a phone paints it at half size and spends the rest on sharp edges.
+  const dome = put(new THREE.SphereGeometry(50, 32, 20), material(glsl.sky, { side: THREE.BackSide, depthWrite: false }), -10);
+  let heaven = null, backdrop = null;
+  if (phone) {
+    heaven = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }); backdrop = new THREE.Scene(); backdrop.add(dome);
+    put(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...glsl.backdrop, uniforms: { uSky: { value: heaven.texture } }, depthWrite: false, depthTest: false }), -10);
+  }
 
   const places = createPlaces(scene, U, HUES);
   let envFrom = new THREE.Vector3(), groundGoal = -16;
@@ -84,7 +92,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   put(cableGeo, material(glsl.cable, { side: THREE.DoubleSide }));
 
   /* sparks that travel the cables */
-  const SPARKS = 7000, sparkGeo = new THREE.BufferGeometry(), sparkAt = new THREE.Float32BufferAttribute(Array.from({ length: SPARKS * 4 }, (_, i) => rnd(i * 1.37)), 4);
+  const SPARKS = phone ? 2400 : 7000, sparkGeo = new THREE.BufferGeometry(), sparkAt = new THREE.Float32BufferAttribute(Array.from({ length: SPARKS * 4 }, (_, i) => rnd(i * 1.37)), 4);
   sparkGeo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(SPARKS * 3), 3)); sparkGeo.setAttribute('aSpark', sparkAt);
   const sparkPoints = new THREE.Points(sparkGeo, material(glsl.sparks, add)); sparkPoints.frustumCulled = false; sparkPoints.renderOrder = 4; scene.add(sparkPoints);
 
@@ -121,20 +129,20 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   }
   puffGeo.setAttribute('aPuff', new THREE.InstancedBufferAttribute(new Float32Array(puffs), 4)); puffGeo.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(kinds), 2));
   const weather = put(puffGeo, material(glsl.clouds, { transparent: true, depthWrite: false }), 5);
-  const DUST = 1500, dustGeo = new THREE.BufferGeometry();
+  const DUST = phone ? 420 : 1500, dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: DUST * 3 }, (_, i) => (rnd(i + .5) - .5) * [36, 28, 36][i % 3]), 3));
   dustGeo.setAttribute('aSeed', new THREE.Float32BufferAttribute(Array.from({ length: DUST }, (_, i) => rnd(i + 1234)), 1));
   const motes = new THREE.Points(dustGeo, material(glsl.dust, add)); motes.frustumCulled = false; motes.renderOrder = 6; scene.add(motes);
 
   const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .36, .6, .85), grade = new ShaderPass(glsl.grade);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .36, .6, .85), grade = new ShaderPass(glsl.grade); if (phone) grade.uniforms.uGrain.value = 0;
   const pass = new RenderPass(scene, camera); let stage = null; composer.addPass(pass); composer.addPass(bloom); composer.addPass(new OutputPass()); composer.addPass(grade);
 
   /* state */
   let nodes = new Map(), links = [], view = null, morph = 1, morphGoal = 1, age = 9, focusNode = null, hover = null;
   let resting = false; // while something covers the whole map
   let fly = null, span = { helix: [0, 0], tree: [0, 0] }, live = 0, music = { on: false, bass: 0, tone: 0, at: .5 }, pad = { right: 0, left: 0, top: 0, bottom: 0 }, quality = 0, slow = 0, smooth = 0, retries = 4, trial = null, capped = false, paused = false;
-  let held = null; const ray = new THREE.Vector3();
+  let held = null, hands = null; const ray = new THREE.Vector3();
   const tmp = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Z = new THREE.Vector3(), eu = new THREE.Euler();
 
   const point = (id, helixAt, treeAt, role, size, sats) => {
@@ -224,6 +232,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     return { target: new THREE.Vector3(0, (lo + hi) / 2, 0), dist: Math.max((hi - lo) / 2 / half / freeH, 4.6 / half / (w / h) / freeW) * lerp(1.04, .92, m) + 1 };
   }
   function frameShot(kind) {
+    hands?.reset();
     const g = goalShot(), dir = camera.position.clone().sub(controls.target).normalize();
     if (kind === 'cut' || calm) {
       camera.position.copy(g.target).addScaledVector(new THREE.Vector3(.35, .06, 1).normalize(), g.dist); controls.target.copy(g.target); fly = null; return;
@@ -237,15 +246,16 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   const pulse = (kind, power = 1) => { if (kind === 'kick') { U.uKick.value = Math.max(U.uKick.value, power); const b = U.uBeats.value; b.set(calm ? 9 : (1 - power) * .6, b.x, b.y, b.z); } if (kind === 'snare') U.uSnare.value = Math.max(U.uSnare.value, power); };
 
   function resize() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, [canvas.clientWidth < 761 ? 2 : 1.5, 1, .75, .6][quality]);
+    const w = canvas.clientWidth, h = canvas.clientHeight, dpr = Math.min(devicePixelRatio || 1, (phone ? [2, 1.75, 1.5, 1.3] : [canvas.clientWidth < 761 ? 2 : 1.5, 1, .75, .6])[quality]);
     if (!w || !h) return;
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); composer.setPixelRatio(dpr); composer.setSize(w, h);
+    if (phone) { bloom.setSize(w * dpr * .6, h * dpr * .6); heaven.setSize(Math.round(w * dpr * .5), Math.round(h * dpr * .5)); U.uLeast.value = 1.5 * dpr; }
     camera.aspect = w / h; camera.setViewOffset(w, h, (pad.right - pad.left) / 2, (pad.bottom - pad.top) / 2, w, h); camera.updateProjectionMatrix();
     stage?.resize(w, h, dpr, pad);
     U.uScale.value = h * dpr / (2 * Math.tan(camera.fov * Math.PI / 360));
   }
 
-  const apply = () => { weather.geometry.instanceCount = [PUFFS, PUFFS, 60, 40][quality]; grade.enabled = quality < 3; resize(); };
+  const apply = () => { weather.geometry.instanceCount = (phone ? [64, 54, 44, 32] : [PUFFS, PUFFS, 60, 40])[quality]; grade.enabled = quality < 3; resize(); };
   let prev = performance.now(), screen = [];
   function frame(now) {
     requestAnimationFrame(frame);
@@ -268,7 +278,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
       }
     }
     const time = U.uTime.value += calm ? 0 : dt; grade.uniforms.uTime.value = time; grade.uniforms.uKick.value = U.uKick.value;
-    age += dt;
+    age += dt; const own = hands?.step(dt); for (const c of [controls, stage?.hands.controls]) if (c) { c.spinning ??= c.autoRotateSpeed; c.autoRotateSpeed = own ? 0 : c.spinning; }
     if (stage) { stage.frame(dt); composer.render(dt); return; }
     // With nothing playing the clouds all but stop; a beat gives them speed, and its loud moments a push.
     const follow = (from, to, up, down) => from + (to - from) * (1 - Math.exp(-dt * (to > from ? up : down)));
@@ -368,6 +378,7 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     } else controls.update(dt);
     const far = camera.position.distanceTo(controls.target); U.uFog.value.set(far * .85, far * 1.75);
     camera.getWorldDirection(tmp); tmp.y = 0; tmp.normalize(); tmp.applyAxisAngle(UP, -.17); tmp.y = .16; tmp.normalize(); U.uMoon.value.lerp(tmp, 1 - Math.exp(-dt * 1.1)).normalize(); if (age < .05) U.uMoon.value.copy(tmp);
+    if (phone) { camera.updateMatrixWorld(); renderer.setRenderTarget(heaven); renderer.render(backdrop, camera); renderer.setRenderTarget(null); }
     composer.render(dt);
 
     const W = canvas.clientWidth, H = canvas.clientHeight;
@@ -378,6 +389,12 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
   const skip = () => { if (fly) fly = null; };
   controls.addEventListener('start', skip);
   new ResizeObserver(resize).observe(canvas);
+  // Scrolled down to the reading, there is no map to draw.
+  new IntersectionObserver(([e]) => { paused = !e.isIntersecting; }).observe(canvas);
+  if (names) {
+    controls.touches = { ONE: -1, TWO: -1 };
+    hands = fingers(canvas, names, { small, changed: onZoom, busy: () => !!held, view: () => { if (stage) return { ...stage.hands, home: stage.hands.home(), flying: stage.hands.flying(), pad, room: .6 }; if (!view) return null; return { camera, controls, home: goalShot(), flying: !!fly, stop: skip, slides: true, pad }; } });
+  }
   resize(); requestAnimationFrame(frame);
   return {
     show, intro, pulse,
@@ -395,13 +412,16 @@ export function createWorld(canvas, { calm = false, onFrame = () => {} } = {}) {
     setHover: id => { hover = id; },
     /** Shows another scene in place of the genres, sharing this renderer, so only one is ever using the graphics card. */
     rest: on => { resting = on; },
-    setStage: s => { if (stage === s) return; stage?.active(false); stage = s; slow = 16; trial = null; /* loading a stage says nothing about how fast it runs */ pass.scene = s ? s.scene : scene; pass.camera = s ? s.camera : camera; controls.enabled = !s; s?.active(true); resize(); },
+    setStage: s => { if (stage === s) return; stage?.active(false); stage = s; slow = 16; trial = null; /* loading a stage says nothing about how fast it runs */ pass.scene = s ? s.scene : scene; pass.camera = s ? s.camera : camera; controls.enabled = !s; s?.active(true); hands?.reset(); resize(); },
     cloud: U.uMap.value, renderer,
     lock: on => { controls.enabled = !on && !stage; },
     /** Drags a genre to a point on the screen, or lets go of it with null. The scene holds still meanwhile. */
     hold: (id, x, y) => { held = id === null ? null : { id, x, y }; controls.autoRotate = !held && !calm; if (held) fly = null; },
     under: (x, y, not) => screen.filter(s => s.seen && s.id !== not).map(s => ({ id: s.id, d: Math.hypot(s.x - x, s.y - y) - s.r })).filter(s => s.d < 26).sort((a, b) => a.d - b.d)[0]?.id ?? null,
     setPad: p => { pad = { ...pad, ...p }; resize(); },
+    /** Back out from wherever two fingers have zoomed to. */
+    zoomOut: () => hands?.out(),
+    swiped: e => e.pointerType === 'touch' && !!hands?.moved(),
     reframe: () => frameShot('morph'),
     pick: (x, y) => screen.filter(s => s.seen && Math.hypot(s.x - x, s.y - y) < Math.max(16, s.r * 1.8)).sort((a, b) => a.depth - b.depth)[0]?.id ?? null,
     stats: () => ({ quality, ms: +slow.toFixed(1), draws: renderer.info.render.calls, gpu: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 7937) }),

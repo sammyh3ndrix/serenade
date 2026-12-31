@@ -32,7 +32,7 @@
 <canvas id="map" aria-hidden="true"></canvas>
 <nav id="tags" aria-label="Genres in this map"></nav>
 <header>
-  <a class="mark" href="#home" aria-label="Serenade, home"><picture><source media="(max-width: 760px)" srcset="logo/s.svg"><img src="logo/serenade.webp" alt=""></picture></a>
+  <a class="mark" href="#home" aria-label="Serenade, home"><picture><source media="(max-width: 760px), (max-width: 960px) and (max-height: 480px)" srcset="logo/s.svg"><img src="logo/serenade.webp" alt=""></picture></a>
   <div class="find">
     <label class="hide" for="q">Search genres and artists</label>
     <input id="q" type="search" placeholder="Genre, artist or song" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
@@ -58,6 +58,8 @@
   <button id="cosmos" type="button" aria-pressed="false">Galaxy</button>
   <i></i>
 </div>
+<button id="whole" type="button" hidden>Zoom out</button>
+<button id="more" type="button" aria-label="Read about this"><svg viewBox="0 0 40 16" aria-hidden="true"><path d="M4 3l16 9 16-9"/></svg></button>
 <div id="chip" aria-hidden="true"></div>
 <dialog id="builder" aria-labelledby="bname">
   <form id="pair">
@@ -72,7 +74,7 @@
     </div>
     <p id="same" role="status" hidden>The same genre is in there twice. Pick a different one.</p>
     <div class="strain left"><button id="go" class="mutate" disabled>Splice</button><button id="wider" type="button">Add a third genre</button><button id="shut" type="button">Close</button></div>
-    <p class="haze tip">On the map, drag one genre onto another to splice them.</p>
+    <p class="haze tip">On the map, drag one genre onto another to splice them. On a phone, hold it for a moment first.</p>
   </form>
   <section id="kept" hidden><h3>Saved on this device</h3><ul id="keptlist"></ul></section>
 </dialog>

@@ -49,7 +49,7 @@ export async function createStarmap({ canvas, world, graph }) {
       const x = t.left ? p.x - t.gap - t.w : p.x + t.gap;
       if (fresh) {
         if (t.faced) { const on = p.near > (t.is ? 48 : 58); if (on !== !!t.is) { t.is = on; t.a.classList.toggle('pic', on); measure(t); } }
-        t.show = !t.gone && p.on && p.seen && p.fill >= t.from && p.fill < t.to && p.x < edge && x > 4 && x + t.w < edge && y > (small.matches ? (trip ? 106 : 8) : trip ? 132 : 62) && y + t.h < H - 6 && !used.some(u => x < u.x + u.w + 6 && x + t.w + 6 > u.x && y < u.y + u.h + 3 && y + t.h + 3 > u.y);
+        t.show = !t.gone && p.on && p.seen && p.fill >= t.from && p.fill < t.to && p.x < edge && x > 4 && x + t.w < edge && y > (small.matches ? (trip ? 106 : 66) : trip ? 132 : 62) && y + t.h < H - (small.matches ? 84 : 6) && !used.some(u => x < u.x + u.w + 6 && x + t.w + 6 > u.x && y < u.y + u.h + 3 && y + t.h + 3 > u.y);
         if (t.show) used.push({ x, y, w: t.w, h: t.h });
       }
       t.alpha += ((t.show ? moving ? .75 : 1 : 0) - t.alpha) * Math.min(1, dt * (t.show ? 6 : 20));
@@ -342,12 +342,12 @@ export async function createStarmap({ canvas, world, graph }) {
       const list = el('ol', { className: 'ties', style: 'list-style:none;padding:0' }, row(A), ...way.map(({ link: l, from, to }) => row(stars[to], l, l.from === from ? `Influenced by ${stars[from].name}` : `Influenced ${stars[from].name}`)));
       panel(el('p', { className: 'sign', textContent: way.length === 1 ? 'One step apart.' : `${way.length} steps from ${A.name} to ${B.name}.` }), el('div', { style: 'margin-top:22px' }, list), h2('Try another pair'), ...between(a, b), credits());
       label([{ star: a, main: true }, { star: b, main: true }, ...way.slice(0, -1).map(w => ({ star: w.to }))]);
-      // The chain lines up left to right, facing whoever is looking.
+      // The chain lines up left to right, facing whoever is looking. On a phone it runs from top to bottom, where there is room for the names.
       const right = stage.right(), gap = Math.min(5, 15 / way.length), chain = [a, ...way.map(w => w.to)], heart = ['x', 'y', 'z'].map(k => (A[k] + B[k]) / 2);
-      stage.light(chain, way.map((w, step) => ({ from: w.from, to: w.to, step, color: w.link.from === w.from ? DOWN : UP })), new Map(chain.map((s, n) => [s, [0, 1, 2].map(k => heart[k] + right[k] * (n - way.length / 2) * gap + (k === 1 ? (n % 2 ? .22 : -.22) * gap : 0))])));
+      stage.light(chain, way.map((w, step) => ({ from: w.from, to: w.to, step, color: w.link.from === w.from ? DOWN : UP })), new Map(chain.map((s, n) => [s, [0, 1, 2].map(k => small.matches ? heart[k] + right[k] * (n % 2 ? .3 : -.3) * gap + (k === 1 ? (way.length / 2 - n) * gap : 0) : heart[k] + right[k] * (n - way.length / 2) * gap + (k === 1 ? (n % 2 ? .22 : -.22) * gap : 0))])));
     }
     stage.spin(!way);
-    const pts = [a, ...(way ?? [{ to: b }]).map(w => w.to)].map(stage.point), mid = [0, 1, 2].map(k => (Math.min(...pts.map(p => p[k])) + Math.max(...pts.map(p => p[k]))) / 2); stage.close([mid, ...pts], 8, cut, way ? .1 : .42);
+    const pts = [a, ...(way ?? [{ to: b }]).map(w => w.to)].map(stage.point), mid = [0, 1, 2].map(k => (Math.min(...pts.map(p => p[k])) + Math.max(...pts.map(p => p[k]))) / 2); if (way && small.matches) stage.face(pts, cut); else stage.close([mid, ...pts], 8, cut, way ? .1 : .42);
   }
 
   let shown = false;
@@ -374,7 +374,7 @@ export async function createStarmap({ canvas, world, graph }) {
     waiting = true; requestAnimationFrame(() => { waiting = false; if (!current) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; stage.overSong(n); if (n !== null) { stage.setHover(null); hover = -1 - n; tip.textContent = orbiting.list[n][1]; canvas.classList.add('over'); return; } const i = at(e); if (i === hover) return; hover = i; stage.setHover(i); tip.textContent = i === null ? '' : stars[i].name; canvas.classList.toggle('over', i !== null); });
   });
   canvas.addEventListener('pointerleave', () => { stage.overSong(null); hover = null; stage.setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!current || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); const i = at(e); if (i !== null) go(i); });
+  canvas.addEventListener('pointerup', e => { if (!current || !down || world.swiped(e) || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); const i = at(e); if (i !== null) go(i); });
 
   /** The genre to open when leaving for the helix or tree: the one on screen, or the one that says most about who is. */
   function nearest(slug) {

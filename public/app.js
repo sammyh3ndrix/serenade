@@ -35,7 +35,7 @@ function makeTags() {
     const n = graph.nodes[id], a = el('a', { href: '#' + n.slug }, n.name);
     if (n.when) a.append(el('small', { textContent: n.when }));
     a.onpointerenter = () => setHover(id); a.onpointerleave = () => setHover(null);
-    a.draggable = false; a.onpointerdown = e => drag(e, id); a.onclick = e => { if (dragged) e.preventDefault(); };
+    a.draggable = false; a.onpointerdown = e => pull(e, id); a.onclick = e => { if (dragged) e.preventDefault(); };
     a.onfocus = () => setHover(id); a.onblur = () => setHover(null);
     return [id, { a, w: 0, show: false, side: 0, alpha: 0 }];
   }));
@@ -73,7 +73,7 @@ function onFrame(points, { kick, moving, dt }) {
       t.show = false;
       for (const s of order) {
         const x = s > 0 ? p.x + gap : p.x - gap - t.w;
-        if (x < 6 || x + t.w > edge || p.y < 60 || p.y > H - 16) continue;
+        if (x < 6 || x + t.w > edge || p.y < (small.matches ? 78 : 60) || p.y > H - (small.matches ? 96 : 16)) continue;
         if (used.some(u => x < u.x + u.w + 8 && x + t.w + 8 > u.x && Math.abs(p.y - u.y) < (u.h ?? 18))) continue;
         used.push({ x, y: p.y, w: t.w }); t.show = p.seen && p.life > .6; t.side = s; break;
       }
@@ -297,11 +297,11 @@ function spliceNotes() {
 }
 
 /** Joins two genres. If the world already has that mix, it goes there instead and says so. */
-function splice(a, b, { rest = [], x = canvas.clientWidth / 2 - (small.matches ? 0 : 170), y = canvas.clientHeight / 2, anyway = false } = {}) {
+function splice(a, b, { rest = [], x = canvas.clientWidth ? canvas.clientWidth / 2 - (small.matches ? 0 : 170) : innerWidth / 2, y = (canvas.clientHeight || innerHeight) / 2, anyway = false } = {}) {
   const real = anyway || rest.length ? null : already(graph, a, b);
   twin = real === null ? null : { a, b, id: real };
   shuriken(x, y, [a, b, ...rest].map(i => HUES[graph.nodes[i].family] ?? HUES.p), () => {
-    if (real === view.focus) notes(false); else location.hash = real === null ? writeSplice(graph, { a, b, rest }) : graph.nodes[real].slug;
+    if (view && !atHome && !atMaker && !inSky && real === view.focus) notes(false); else location.hash = real === null ? writeSplice(graph, { a, b, rest }) : graph.nodes[real].slug;
     world.pulse('kick', 1);
   });
 }
@@ -328,7 +328,7 @@ function shuriken(x, y, colors, swap) {
 
 /* Dragging one genre onto another, by its shape or its name. */
 let dragged = false;
-function drag(e, id) {
+function drag(e, id, now = false) {
   if (e.button || id === view.focus || !graph) return;
   const from = [e.clientX, e.clientY], box = canvas.getBoundingClientRect(), chip = $('chip'); let over = null, on = false; dragged = false;
   const target = (x, y) => { const name = document.elementsFromPoint(x, y).map(t => t.closest?.('#tags a')).find(t => t && tags.get(id)?.a !== t); const hit = name ? [...tags].find(([, t]) => t.a === name)[0] : world.under(x - box.x, y - box.y, id); return hit === null || graph.nodes[hit].made ? null : hit; };
@@ -341,6 +341,7 @@ function drag(e, id) {
     chip.textContent = over === null ? 'Drop it on another genre' : plainName(graph, id, over); chip.classList.toggle('hit', over !== null);
     chip.style.transform = `translate(${Math.max(8, Math.min(innerWidth - chip.offsetWidth - 8, m.clientX - chip.offsetWidth / 2))}px, ${Math.max(8, m.clientY - 58)}px)`;
   };
+  if (now) queueMicrotask(() => { on = dragged = true; document.body.classList.add('dragging'); move(e); });
   const end = u => {
     if (u.pointerId !== e.pointerId) return;
     removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
@@ -350,6 +351,15 @@ function drag(e, id) {
     setTimeout(() => { dragged = false; }, 0);
   };
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+}
+/** With a finger, a genre has to be held for a moment before it comes loose; anything quicker is a tap, a swipe or a pinch. */
+function pull(e, id, loose) {
+  if (e.pointerType !== 'touch') { loose?.(); return drag(e, id); }
+  if (!e.isPrimary || id === view.focus) return;
+  const stop = m => { if (m.type === 'pointermove' && (m.pointerId === e.pointerId && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 9)) return; clearTimeout(wait); for (const k of ends) removeEventListener(k, stop); };
+  const ends = ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'];
+  const wait = setTimeout(() => { for (const k of ends) removeEventListener(k, stop); navigator.vibrate?.(12); drag(e, id, true); }, 380);
+  setTimeout(() => { for (const k of ends) addEventListener(k, stop); }); // after the press that started this has passed
 }
 
 /** The panel for picking two genres by name, with everything saved underneath. */
@@ -428,6 +438,21 @@ async function enterSky(where) {
 }
 let opened = null;
 const trail = () => { const from = history.state?.from; $('back').hidden = !from; $('back').textContent = from ? `Back to ${from}` : ''; };
+/* On a phone the page itself scrolls. A new page opens at its top; going back returns to where you had scrolled to. */
+const spots = new Map(); let page_ = location.hash, landing = 0;
+if (small.matches) history.scrollRestoration = 'manual';
+// How much of the page the keyboard leaves in view, so search results end above it.
+if (window.visualViewport) { const seen = () => document.documentElement.style.setProperty('--seen', visualViewport.height + 'px'); visualViewport.addEventListener('resize', seen); seen(); }
+addEventListener('scroll', () => {
+  document.body.classList.toggle('down', small.matches && scrollY > innerHeight * .4);
+  if (location.hash === page_ && !landing) spots.set(page_, scrollY);
+}, { passive: true });
+for (const kind of ['pointerdown', 'touchstart', 'wheel']) addEventListener(kind, () => { landing = 0; }, { passive: true });
+function land(fresh) {
+  page_ = location.hash; const y = fresh ? 0 : spots.get(page_) ?? 0, mine = landing = performance.now();
+  // The page is still filling in, so it is asked again until it is tall enough, or a finger says otherwise.
+  const go = () => { if (landing !== mine) return; scrollTo(0, y); if (performance.now() - mine < (y ? 1600 : 400)) requestAnimationFrame(go); else landing = 0; }; go();
+}
 /** The home page: your DNA, playlists as strands, and every genre below. It covers the map, which rests meanwhile. */
 let home = null, opening_ = null, atHome = false;
 async function enterHome() {
@@ -512,11 +537,12 @@ function listen() {
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointermove', e => { if (!e.buttons && !inSky) setHover(at(e)); });
   canvas.addEventListener('pointerleave', () => { if (!inSky) setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; if (dragged || inSky) return; const id = at(e); if (id !== null && id !== view.focus) open(id); });
+  canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; if (dragged || inSky || world.swiped(e)) return; const id = at(e); if (id !== null && id !== view.focus) open(id); });
   // Caught before the camera controls see it, so pulling a genre doesn't also turn the scene.
-  canvas.addEventListener('pointerdown', e => { if (inSky) return; const id = at(e); if (e.isPrimary && id !== null && id !== view.focus) { world.lock(true); for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => world.lock(false), { once: true }); drag(e, id); } }, { capture: true });
+  canvas.addEventListener('pointerdown', e => { if (inSky) return; const id = at(e); if (e.isPrimary && id !== null && id !== view.focus) pull(e, id, () => { world.lock(true); for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => world.lock(false), { once: true }); }); }, { capture: true });
   $('helix').onclick = () => setView('helix'); $('tree').onclick = () => setView('tree');
-  $('cosmos').onclick = toGalaxy;
+  $('cosmos').onclick = toGalaxy; $('whole').onclick = () => world.zoomOut();
+  $('more').onclick = () => scrollTo({ top: canvas.clientHeight - 70, behavior: calm ? 'auto' : 'smooth' });
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
   combo($('q'), $('results'), { find: findAll, tell: x => x.song ? [x.song.title, crowd.sky.stars[x.song.star].name] : x.star !== undefined ? [crowd.sky.stars[x.star].name, 'Artist'] : [graph.nodes[x.genre].name, x.felt ? 'Fits the vibe' : 'Genre'], none: 'Nothing by that name', pick: x => { $('q').value = ''; $('q').blur(); goTo(x); } }); $('q').addEventListener('focus', () => { meet(); meetSongs(); });
@@ -527,11 +553,12 @@ function listen() {
   // Every stop remembers what it was reached from, so Back can say where it goes, even after a reload.
   addEventListener('hashchange', e => {
     const old = new URL(e.oldURL).hash.slice(1), page = readHome(old) ? (old.startsWith('playlist') ? 'your playlist' : old.startsWith('album') ? document.title.replace(/ · Serenade$/, '') : 'home') : old.startsWith('beat=') ? 'your beat' : '', name = page || document.title.replace(/ · Serenade$/, ''), was = !!readSky(new URL(e.oldURL).hash.slice(1)), is = !!readSky(location.hash.slice(1));
-    if (!history.state?.from) history.replaceState({ from: name + (page || was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route();
+    let fresh = false; if (!history.state?.from) fresh = true, history.replaceState({ from: name + (page || was === is || name === 'Artist galaxy' ? '' : was ? ' in the galaxy' : ` in the ${store.get('view') === 'tree' ? 'tree' : 'helix'}`) }, ''); trail(); route(); if (small.matches) land(fresh);
   });
   $('back').onclick = () => history.back(); trail(); addEventListener('resize', () => { if (view) block(); });
-  const pads = () => { world.setPad(small.matches ? { right: 0, top: 50, bottom: 10 } : { right: 330, top: 60, bottom: 30 }); if (view) world.reframe(); };
-  small.addEventListener('change', pads); pads();
+  const pads = () => { $('q').placeholder = small.matches ? 'Search' : 'Genre, artist or song'; const up = $('juke') && !$('juke').hidden; world.setPad(small.matches ? innerHeight < 480 ? { right: 0, top: 48, bottom: 56 } : { right: 0, top: 84, bottom: up ? 166 : 92 } : { right: 330, top: 60, bottom: 30 }); if (view && $('whole').hidden) world.reframe(); };
+  addEventListener('playerbox', () => { if (small.matches) pads(); });
+  small.addEventListener('change', pads); matchMedia('(orientation: portrait)').addEventListener('change', () => { if (small.matches) pads(); }); pads();
 }
 
 /** The steel logo forges itself over the scene, then flies to its place in the corner: about two seconds the first time, one after that. Any press skips ahead. */
@@ -559,7 +586,7 @@ async function start() {
   const res = await fetch('data/genres.json');
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   graph = buildGraph(await res.json());
-  try { world = createWorld(canvas, { calm, onFrame }); } catch (err) { console.error(err); return simple(); }
+  try { world = createWorld(canvas, { calm, small, names: $('tags'), onFrame, onZoom: close => { $('whole').hidden = !close; } }); } catch (err) { console.error(err); return simple(); }
   listen(); setView(store.get('view') === 'tree' ? 'tree' : 'helix', true); setWorlds(store.get('worlds') === 'on'); route(); arrived();
   const begin = () => document.body.classList.remove('opening');
   // Not needed to draw the map, so it arrives after it and fills in the panel that is open.

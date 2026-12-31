@@ -34,7 +34,10 @@ export function effects(ctx, { notes = null, bpm = 100 } = {}) {
 export async function openVoice({ onhowl, onend, speakers = false, mic: id = '', volume = 1 }) {
   // The browser's own clean-up is meant for calls: it thins out singing and adds delay, so it stays off unless the beat has to be taken out.
   const mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: speakers, noiseSuppression: false, autoGainControl: false, channelCount: 1, ...(id && { deviceId: { exact: id } }) }, video: false });
-  let ctx; try { ctx = new AudioContext({ latencyHint: 'interactive' }); await ready(ctx); await ctx.resume(); } catch (err) { mic.getTracks().forEach(t => t.stop()); ctx?.close(); throw err; }
+  // Tells an iPhone to keep the speakers on while the mic is, and any phone not to fall asleep in the middle of a take.
+  if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; let awake = null, closed = false; navigator.wakeLock?.request('screen').then(w => { if (closed) w.release(); else awake = w; }, () => {});
+  function rest() { closed = true; awake?.release(); awake = null; if (navigator.audioSession) navigator.audioSession.type = 'playback'; }
+  let ctx; try { ctx = new AudioContext({ latencyHint: 'interactive' }); await ready(ctx); await ctx.resume(); } catch (err) { mic.getTracks().forEach(t => t.stop()); ctx?.close(); rest(); throw err; }
   const from = ctx.createMediaStreamSource(mic), chain = effects(ctx), loud = ctx.createGain(), limit = squeeze(ctx, -6, 20, .001, .08), meter = ctx.createAnalyser(), ear = ctx.createAnalyser(), tape = new AudioWorkletNode(ctx, 'tape', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
   from.connect(chain.into); chain.out.connect(limit).connect(loud).connect(ctx.destination); loud.gain.value = volume; limit.connect(meter); meter.fftSize = ear.fftSize = 1024; from.connect(ear); from.connect(tape);
 
@@ -45,7 +48,7 @@ export async function openVoice({ onhowl, onend, speakers = false, mic: id = '',
     hot = pure && volume ? hot + 1 : 0; if (hot > 20 && !shut) { shut = true; loud.gain.setTargetAtTime(0, ctx.currentTime, .01); onhowl(); }
   }, 50);
   tape.port.onmessage = e => listen?.(e.data); track.onended = () => { close(); onend(); };
-  function close() { clearInterval(timer); listen = null; track.onended = null; mic.getTracks().forEach(t => t.stop()); if (ctx.state !== 'closed') ctx.close(); }
+  function close() { rest(); clearInterval(timer); listen = null; track.onended = null; mic.getTracks().forEach(t => t.stop()); if (ctx.state !== 'closed') ctx.close(); }
   const voice = {
     ctx, close, speakers, fit: chain.fit, get level() { return level; }, /** The loudest the bare mic has been in the last moment, 0 to 1. */ get peak() { return peak; }, get shut() { return shut; }, get name() { return track.label; }, get id() { return track.getSettings().deviceId ?? ''; },
     /** How long the browser says a sound takes to leave the speakers and come back in, in seconds. */

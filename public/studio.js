@@ -13,6 +13,8 @@
 import { played, struck } from './band.js';
 import { ATTACK, DECAY, GLIDE, RELEASE, at } from './devices.js';
 import { createRack, shape } from './rack.js';
+/** An iPhone's silent switch mutes web pages unless they say they are playing music. While the mic is open it has its own setting, so that is left alone. */
+const aloud = () => { const s = navigator.audioSession; if (s && s.type !== 'play-and-record') s.type = 'playback'; };
 
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const midi = name => { const [, n, sign, octave] = /^([A-G])(#|b)?(-?\d)$/.exec(name); return NOTE[n] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0) + 12 * (+octave + 1); };
@@ -141,7 +143,7 @@ let audio = null, now = null;
  *  from: the section to start at. onStep also gets that section and how many steps into it we are.
  *  snap() is how many steps a change of tracks waits for: 0 for at once, or a beat's worth so it lands on the next beat. */
 export function playBeat(beat, { length = beat.bar, onStep = () => {}, onStop = () => {}, plays = () => true, snap = () => 0, onError = () => {}, from = 0 } = {}) {
-  stopBeat(); if (!window.AudioContext) return false; audio ??= new AudioContext(); audio.resume();
+  stopBeat(); if (!window.AudioContext) return false; aloud(); audio ??= new AudioContext(); audio.resume();
   const me = now = { fader: audio.createGain(), timer: 0, onStop, started: false, fade: null, board: null }; me.fader.connect(audio.destination);
   load(audio, beat).then(sounds => {
     if (now !== me) return; const board = me.board = desk(audio, beat, me.fader, true), long = barTime(beat), step = long / beat.bar, ids = beat.tracks.map(t => t.id), bars = [], steps = [];
@@ -161,7 +163,7 @@ export function playBeat(beat, { length = beat.bar, onStep = () => {}, onStop = 
 }
 /** One step of one track, on its own, so a change can be heard while nothing plays. */
 export async function taste(beat, i, step) {
-  if (!window.AudioContext) return; audio ??= new AudioContext(); audio.resume(); const track = beat.tracks[i], bar = Math.floor(step / beat.bar), at = step % beat.bar, one = { ...beat, bar: beat.bar, tracks: [{ ...track, clips: { A: typeof track.clips.A === 'string' ? track.clips.A.split('|')[bar].trim().split(/\s+/).filter(n => parseFloat(n) === at).map(n => n.replace(/^[\d.]+:/, '0:')).join(' ') : Object.fromEntries(Object.entries(track.clips.A).map(([k, line]) => [k, line.split('|')[bar][at].padEnd(beat.bar, '.')])) } }], song: [{ bars: 1, play: { [track.id]: 'A' } }] };
+  if (!window.AudioContext) return; aloud(); audio ??= new AudioContext(); audio.resume(); const track = beat.tracks[i], bar = Math.floor(step / beat.bar), at = step % beat.bar, one = { ...beat, bar: beat.bar, tracks: [{ ...track, clips: { A: typeof track.clips.A === 'string' ? track.clips.A.split('|')[bar].trim().split(/\s+/).filter(n => parseFloat(n) === at).map(n => n.replace(/^[\d.]+:/, '0:')).join(' ') : Object.fromEntries(Object.entries(track.clips.A).map(([k, line]) => [k, line.split('|')[bar][at].padEnd(beat.bar, '.')])) } }], song: [{ bars: 1, play: { [track.id]: 'A' } }] };
   const sounds = await load(audio, one).catch(() => null); if (!sounds || now) return; const board = desk(audio, one, audio.destination, true); playBar(audio, one, sounds, board, one.song[0], 0, audio.currentTime + .03); setTimeout(() => board.end(), 5000);
 }
 export function stopBeat() { if (!now) return; const { fader, timer, board, onStop } = now; now = null; clearInterval(timer); fader.gain.cancelScheduledValues(0); fader.gain.setTargetAtTime(0, audio.currentTime, .012); setTimeout(() => { board?.end(); fader.disconnect(); if (!now) audio.suspend(); }, 120); onStop(); }

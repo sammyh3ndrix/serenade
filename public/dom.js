@@ -1,6 +1,6 @@
 // Small helpers shared by the genre map and the artist galaxy.
 export const $ = id => document.getElementById(id);
-export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = matchMedia('(max-width: 760px)');
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = matchMedia('(max-width: 760px), (max-width: 960px) and (max-height: 480px)');
 export const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 export const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 export const svg = (tag, attrs = {}, ...children) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...children); return e; };
@@ -16,7 +16,7 @@ export function combo(q, results, { find, tell, pick, none }) {
   const choose = id => { close(); pick(id); };
   const render = () => {
     if (!q.value.trim()) return close();
-    results.replaceChildren(...(found.length ? found.map((id, i) => { const [name, more] = tell(id), li = el('li', { id: results.id + i, role: 'option' }, name, el('span', { textContent: more })); li.setAttribute('aria-selected', i === active); li.onpointerdown = e => { e.preventDefault(); choose(id); }; return li; }) : [el('li', { textContent: none })]));
+    results.replaceChildren(...(found.length ? found.map((id, i) => { const [name, more] = tell(id), li = el('li', { id: results.id + i, role: 'option' }, name, el('span', { textContent: more })); li.setAttribute('aria-selected', i === active); li.onpointerdown = li.onmousedown = e => { if (e.pointerType === 'touch') return; e.preventDefault(); if (e.type === 'pointerdown') choose(id); }; li.onclick = () => choose(id); return li; }) : [el('li', { textContent: none })]));
     results.hidden = false; q.setAttribute('aria-expanded', 'true');
     if (found.length) { q.setAttribute('aria-activedescendant', results.id + active); $(results.id + active).scrollIntoView({ block: 'nearest' }); }
   };
