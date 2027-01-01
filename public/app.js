@@ -553,7 +553,26 @@ function listen() {
   $('helix').onclick = () => setView('helix'); $('tree').onclick = () => setView('tree');
   $('cosmos').onclick = toGalaxy; $('whole').onclick = () => world.zoomOut();
   $('full').onclick = () => setFull(!isFull());
-  $('more').onclick = () => { setFull(false); scrollTo({ top: canvas.clientHeight - 70, behavior: calm ? 'auto' : 'smooth' }); };
+  // The arrow goes to the reading, closing full screen on the way. Safari can ignore a scroll asked for while the page is still locked, so it waits for the unlocked page to be drawn and then checks it got there.
+  const reading = () => canvas.clientHeight - 70;
+  const toReading = () => {
+    setFull(false); requestAnimationFrame(() => requestAnimationFrame(() => {
+      const from = scrollY; scrollTo({ top: reading(), behavior: calm ? 'auto' : 'smooth' });
+      setTimeout(() => { if (!fingersOn && !isFull() && !atHome && !atMaker && Math.abs(scrollY - from) < 4 && from < reading() - 4) scrollTo(0, reading()); }, 350);
+    }));
+  };
+  $('more').onclick = toReading;
+  // In full screen the arrow, or the bar above it, can also be pulled up: the page comes along with the finger. Pulling back down stays in full screen.
+  for (const grip of [$('more'), document.querySelector('.views')]) {
+    let from = null, pulled = false;
+    grip.addEventListener('touchstart', e => { from = isFull() && e.touches.length === 1 ? e.touches[0].clientY : null; pulled = false; }, { passive: true });
+    grip.addEventListener('touchmove', e => {
+      if (from === null) return; if (e.cancelable) e.preventDefault(); const up = from - e.touches[0].clientY;
+      if (!pulled && up > 18) { pulled = true; setFull(false); } if (pulled) scrollTo(0, Math.max(0, up));
+    }, { passive: false });
+    const done = e => { if (from === null) return; const up = from - e.changedTouches[0].clientY; from = null; if (!pulled) return; if (up > 18) toReading(); else setFull(true); };
+    grip.addEventListener('touchend', done); grip.addEventListener('touchcancel', done);
+  }
   $('worlds').onclick = () => setWorlds($('worlds').getAttribute('aria-pressed') !== 'true');
   $('random').onclick = () => { if (inSky) return galaxy?.random(); const pool = graph.nodes.filter(n => n.parents.length && !n.made && n.i !== view.focus); open(pool[Math.floor(Math.random() * pool.length)].i); };
   combo($('q'), $('results'), { find: findAll, tell: x => x.song ? [x.song.title, crowd.sky.stars[x.song.star].name] : x.star !== undefined ? [crowd.sky.stars[x.star].name, 'Artist'] : [graph.nodes[x.genre].name, x.felt ? 'Fits the vibe' : 'Genre'], none: 'Nothing by that name', pick: x => { $('q').value = ''; $('q').blur(); goTo(x); } }); $('q').addEventListener('focus', () => { meet(); meetSongs(); });
