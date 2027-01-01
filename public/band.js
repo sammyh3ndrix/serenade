@@ -158,7 +158,9 @@ export const lowest = voice => PLAYED[voice]?.[0];
 
 const CHORDS = { M: [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], M7: [0, 4, 7, 11], sus: [0, 5, 7], 8: [0, 12] };
 // d and n pick major or minor for each chord, as they fall in a major (d) or minor (n) key.
-const chordAt = (kind, n) => kind === 'd' ? CHORDS[[2, 4, 9].includes(n % 12) ? 'm' : 'M'] : kind === 'n' ? CHORDS[[3, 8, 10].includes(n % 12) ? 'M' : 'm'] : CHORDS[kind] ?? [0];
+// n9 is n with the sevenths and ninths of R&B and jazz; the chord on 7 leaves its ninth out, which would clash.
+const LUSH = { 0: [0, 3, 7, 10, 14], 3: [0, 4, 7, 11, 14], 5: [0, 3, 7, 10, 14], 7: [0, 3, 7, 10], 8: [0, 4, 7, 11, 14], 10: [0, 4, 7, 10, 14] };
+const chordAt = (kind, n) => kind === 'd' ? CHORDS[[2, 4, 9].includes(n % 12) ? 'm' : 'M'] : kind === 'n' ? CHORDS[[3, 8, 10].includes(n % 12) ? 'M' : 'm'] : kind === 'n9' ? LUSH[n % 12] ?? CHORDS.m7 : CHORDS[kind] ?? [0];
 
 /** One synthesized hit or note, for instruments there is no recording of. */
 export const struck = (voice, c, t, out, ctx, args) => STRUCK[voice](c, t, out, ctx, args);

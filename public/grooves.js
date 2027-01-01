@@ -53,15 +53,33 @@ Synth;glass@-12;c.f.j.f.c.f.h.f.
 *emo-rap|Emo rap||emo rap
 808;808;0_____8___3_____
 Guitar;electric;c.j.f.j.8.f.c.f.
-*plugg|Plugg||plugg
-808;808;0_____0__5______
-Bells;bells@-12;c...g...j.g.b...
-*pluggnb|PluggnB||pluggnb
-808;808;0_____0__9______
-Keys;epiano.M7;5_______4_______
-*rage|Rage||rage|rage rap
-808;dirt808;0.....0...3.....
-Synth;supersaw.8;c.c.f.c.j.c.f.e.
+plugg|Plugg|140/4|plugg
+808;808;8___________a_______a_____a_____0___________7_______7_____7_____
+Clap;clap;........x.......
+Hats;hat;x.......x...x.......x...x...x.......x...x...x.......x...x.tt....
+Percussion;rim;..................x...x.......x...........................x.x...
+Accent snare;snare;..............................x...................x...........x.
+Crash;crash;x...............................................................
+Xylophone;mallet@-12;o..m..j...m.o...m..j..h...j.f...f..j..m...j.f...h..e..a.........
+Pad;pad.n@-12;8___________a___________________0___________7___________________
+pluggnb|PluggnB|135/4|pluggnb
+808;808;8___________7_______0_____0_____5___________7_______3_____3_____
+Clap;clap;........x.......
+Snare rolls;snare;..............................t.............-.x.............xxt.
+Hats;hat;x.x...x...x.x.x.xxx...x...x.xxx.
+Shaker;shaker;x.......x.......
+Rimshot;rim;..x...............x...........x.
+Electric piano;epiano.n9@-12;8___________7_______0___________5___________7_______3___________
+Bells;bells@-12;j...m.o.....m.j.h...j.m.....j.h.f...j.m.....j.f.j...f.h...e...f.
+rage|Rage|150/4|rage|rage rap
+808;dirt808;0___________0_______0_____3_____8___________8_______8_____a_____
+Clap;clap;........x.......
+Hats;hat;xxxxxxxxxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xxxxtxtx
+Open hat;hat;....o.......o...
+Accent snare;snare;...x..x...........x...........x.
+Saw lead;supersaw.8;j..j..h.j..f....j..j..h.f..c....k..k..j.k..h....k..k..j.h..f....
+Arpeggio;arp;cfjocfjocfjocfjocfjocfjocfjocfjocfkocfkocfkocfkocfkocfkocfkocfko
+Pad;pad.n@-12;0_______________________________8_______________________________
 *jazz-rap|Jazz rap||jazz rap|jazz hip hop
 Bass;upright;0...3...5.7.a...
 Keys;epiano.m7;0__...0.5__...5.
@@ -1034,13 +1052,15 @@ Hats;tick;..o...o...o...o...o...o...o.x.xr
 Bass;bass;8.8.8.8.a.a.a.a.0.0.0.0.3.3.3.3.
 Chords;supersaw.n;8_____8_a_____a_0_____0_3_____3_
 Bright synth;square@12;j.f.c.f.h.e.a.e.j.f.c.f.m.j.f.j.
-digicore|Digicore|150/4|digicore|glitchcore|robloxcore~digi core
-Kick;kick;x.....x...x.....x..x......x.....x.....x...x.....x..x......x..x..
-Snare;crack;........x...............x......-........x...............x..-..xr
-Hats;tick;x.x.x.r.x.x.x.x.x.xxx.x.x.t.x.rrx.x.x.r.x.x.x.o.x.x.xxr.x.q.x.tt
-808;dirt808;8_____8_..8_____a__a__....a_____0_____0_..0_____3__3__....3__2__
-Pluck;pluck;j..f..c.j..f..h.h..e..a.h..e..f.j..f..c.j..m..j.m..j..f.h..f..e.
-Chords;supersaw.n@-12;8_______________a_______________0_______________3_______________
+digicore|Digicore|172/4|digicore|glitchcore|robloxcore~digi core
+Kick;kick;x.....x.....x.......x.....x.....
+Clap;clap;........x...............x...............x...............x...x...
+Accent snare;snare;..-...........-.-.-.............
+Hats;hat;x.x.o.x.x.x.x.x.x.x.o.x.x.x.xxx.x.x.o.x.x.x.x.xxx.x.o.x.xxx.xxxx
+808;dirt808;0_____3_____8_______8_____a_____
+Chords;supersaw.n@-12;0_____3_____8_____________a_____
+Pluck;pluck;j..m..r..o..m..k..m.k..m..q.m.j.
+Square lead;square@-12;o.....r.....q.o.j.......m.......o.....r.....t.r.q.......m.......
 jerk|Jerk|150/4|jerk|new jerk|jerk rap
 Kick;kick;x..x......x.....x..x......x..x..
 Clap;clap;....x..x....x.......x..x....x..x
@@ -1279,7 +1299,7 @@ renaissance:passamezzo,volta
 polynesian:fiji,ote a
 medieval:hurdy gurdy
 klezmer:jews,jewish diaspora,yiddishe`;
-const COLORS = ['#ff5526', '#ffffff', '#b9ccff', '#ffb638', '#2fdcb0', '#b48cff'];
+const COLORS = ['#ff5526', '#ffffff', '#b9ccff', '#ffb638', '#2fdcb0', '#b48cff', '#ff8fb8', '#9ad65c'];
 // Each kind of sound keeps one color where it can: low drums ember, sharp hits white, light ticks moonlight, bass and chords sea glass, tunes brass.
 const KIND = [/^(kick|stomp|gong|timpani|tabla|skin)$/, /^(snare|crack|clap|hands|rim|block|wood|castanet|cymbals|noise|bell)$/, /^(hat|tick|ride|crash|brush|shaker|scrape|triangle|jingle|scratch)$/, /^(fiddle|voice|flute|sax|reed|lead|guitar|mandolin|banjo|koto|sitar|bells|brass|harmonica|accordion|kalimba|mallet|metal|steelpan|harp|acid|arp|pluck|square|glass|pipes|electric|oud)$/];
 

@@ -7,10 +7,13 @@ Jobs: records  artists with no discography          (worker.py)
       story    the 500 best-known genres, researched: description, date, who shaped it, who runs it now   (an agent)
       people   genres with no artists that Wikidata couldn't help with                                    (an agent)
       roots    the trap, plugg, digicore and internet scene: is it real, where from, what it led to (see roots.md)
+      beats    every beat in the app, then well-known genres that borrow one: researched against tools/beats.md    (an agent)
+      beatcheck  every finished beat, tested again by a different agent
       check    every finished story, gone over by a different agent: sources opened again, facts put right, then rewritten in the voice of voice.md
-Run: python -X utf8 tools/backlog.py fill | status | next KIND N | save FILE.json | redo KIND KEY... | fail KIND KEY WHY
+Run: python -X utf8 tools/backlog.py fill | status | next KIND N | save FILE.json | redo KIND KEY... | fail KIND KEY WHY | instruments
 """
 import json, re, sqlite3, sys, time
+import beatcheck
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,9 +73,13 @@ def wrong(kind, r):
     """What is wrong with a researched answer, or '' when it can be kept."""
     if not isinstance(r, dict):
         return "not an object"
+    if kind in ("beats", "beatcheck") and "borrow" not in r:
+        return beatcheck.problem(r)
     links = r.get("sources")
     if not isinstance(links, list) or not links or not all(isinstance(u, str) and re.match(r"https?://[^\s/]+\.[^\s/]+", u) for u in links):
         return "sources must be a list of full web addresses"
+    if kind in ("beats", "beatcheck"):
+        return "" if r["borrow"] in beatcheck.now()["styles"] and r.get("why") else "borrow must name a style, with why"
     if kind == "roots" and r.get("real") is False:
         return "" if r.get("why") and r.get("instead") else "say why, and what it is instead"
     if r.get("music") is False:
@@ -121,8 +128,8 @@ def wrong(kind, r):
 def save(db, path):
     """{"kind": "story", "answers": {genre slug: {...}}}. Each is checked, and only what passes is kept."""
     d, bad = json.loads(Path(path).read_text(encoding="utf-8")), 0
-    if d.get("kind") not in ("story", "people", "check", "roots"):
-        raise SystemExit("kind must be story, people, check or roots")
+    if d.get("kind") not in ("story", "people", "check", "roots", "beats", "beatcheck"):
+        raise SystemExit("kind must be story, people, check, roots, beats or beatcheck")
     for key, r in d["answers"].items():
         row = db.execute("SELECT state FROM jobs WHERE kind = ? AND key = ?", (d["kind"], key)).fetchone()
         problem = wrong(d["kind"], r) if row else "no such job"
@@ -132,6 +139,7 @@ def save(db, path):
         if not problem:
             finish(db, d["kind"], key, r)
             if d["kind"] in ("story", "roots"): to_check(db)
+            if d["kind"] == "beats": to_check(db, ("beats",), "beatcheck")
         print("kept " if not problem else "NOT KEPT", key, problem)
     return bad
 
@@ -163,16 +171,20 @@ def fill(db):
     known = sorted(genres, key=lambda g: -g[7])
     add(db, "story", [(g[0], g[1], -g[7]) for g in known[:500] if g[0] not in dict(ROOTS)])
     add(db, "roots", [(k, n, i) for i, (k, n) in enumerate(ROOTS)])
+    beats, scene = beatcheck.now(), {k: i for i, (k, _) in enumerate(ROOTS)}
+    add(db, "beats", [(k, g["name"], scene.get(k, 1000 - g["uses"])) for k, g in beats["styles"].items()])  # the scene first, then the beats most genres lean on
+    add(db, "beats", [(g[0], g[1], 2000 - g[7] / 1000) for g in known[:500] if g[0] in beats["borrowers"]] + [(k, n, scene[k]) for k, n in ROOTS if k in beats["borrowers"]])
     empty = [g for g in genres if g[0] not in people["genres"]]
     add(db, "listed", [(g[0], g[1], -g[7]) for g in empty if g[8]])
     add(db, "people", [(g[0], g[1], -g[7]) for g in empty if not g[8]])
 
 
-def to_check(db):
+def to_check(db, kinds=("story", "roots"), check="check"):
     """Every finished story gets a second look, and a new one when the story has changed since."""
-    db.execute("""INSERT INTO jobs (kind, key, name, rank) SELECT 'check', key, name, rank FROM jobs WHERE kind IN ('story', 'roots') AND state = 'done'
+    these = ", ".join(f"'{k}'" for k in kinds)
+    db.execute(f"""INSERT INTO jobs (kind, key, name, rank) SELECT '{check}', key, name, rank FROM jobs WHERE kind IN ({these}) AND state = 'done'
       ON CONFLICT (kind, key) DO UPDATE SET state = 'todo', tries = 0, again = 0
-      WHERE jobs.state = 'done' AND jobs.at < (SELECT at FROM jobs s WHERE s.kind IN ('story', 'roots') AND s.key = jobs.key)""")
+      WHERE jobs.state = 'done' AND jobs.at < (SELECT at FROM jobs s WHERE s.kind IN ({these}) AND s.key = jobs.key)""")
 
 
 def redo(db, kind, keys):
@@ -185,9 +197,9 @@ def status(db):
     count = {}
     for kind, state, n in db.execute("SELECT kind, state, COUNT(*) FROM jobs GROUP BY kind, state"):
         count.setdefault(kind, {})[state] = n
-    print(f"{'':9}{'total':>7}{'found':>7}{'nothing':>9}{'waiting':>9}{'taken':>7}{'stuck':>7}")
+    print(f"{'':10}{'total':>7}{'found':>7}{'nothing':>9}{'waiting':>9}{'taken':>7}{'stuck':>7}")
     for kind, c in count.items():
-        print(f"{kind:9}{sum(c.values()):7}{c.get('done', 0):7}{c.get('none', 0):9}{c.get('todo', 0):9}{c.get('doing', 0):7}{c.get('stuck', 0):7}")
+        print(f"{kind:10}{sum(c.values()):7}{c.get('done', 0):7}{c.get('none', 0):9}{c.get('todo', 0):9}{c.get('doing', 0):7}{c.get('stuck', 0):7}")
     day = db.execute("SELECT COUNT(*) FROM jobs WHERE state IN ('done', 'none') AND at > ?", (time.time() - 86400,)).fetchone()[0]
     print("finished in the last 24 hours:", day)
 
@@ -201,10 +213,15 @@ if __name__ == "__main__":
         for key, name in take(db, rest[0], int(rest[1])):
             if rest[0] == "roots":
                 print(json.dumps({"key": key, "name": name, **on_map(key)}, ensure_ascii=False)); continue
+            if rest[0] in ("beats", "beatcheck"):
+                b = beatcheck.now(); borrowed = b["borrowers"].get(key, {}).get("borrows"); said = about.get(key)
+                found = json.loads(db.execute("SELECT result FROM jobs WHERE kind = 'beats' AND key = ?", (key,)).fetchone()[0]) if rest[0] == "beatcheck" else None
+                print(json.dumps({"key": key, "name": name, "about": said and said[5], "plays now": b["styles"].get(key if key in b["styles"] else borrowed), "borrowed from": None if key in b["styles"] else borrowed, **({"found": found} if found else {})}, ensure_ascii=False)); continue
             g = about.get(key)
             if rest[0] == "check":
                 print(json.dumps({"key": key, "name": name, "story": json.loads(db.execute("SELECT result FROM jobs WHERE kind IN ('story', 'roots') AND key = ?", (key,)).fetchone()[0])}, ensure_ascii=False)); continue
             print(json.dumps({"key": key, "name": name, "now says": g[5], "when": g[2], "place": g[6], "wikidata": g[8]}, ensure_ascii=False))
+    elif what == "instruments": print(json.dumps(beatcheck.now()["voices"]))
     elif what == "save": sys.exit(bool(save(db, rest[0])))
     elif what == "redo": redo(db, rest[0], rest[1:])
     elif what == "fail": fail(db, rest[0], rest[1], " ".join(rest[2:]))

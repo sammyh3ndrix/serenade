@@ -269,7 +269,7 @@ add('hyperpop', '120-170 BPM', 'Pop turned up until it warps.', 'Hard, shiny cla
   ['A. G. Cook', 'Founder of PC Music, the London label the sound grew out of.', ''],
   ['SOPHIE', 'Built pop from elastic, metallic sounds made from scratch.', 'Bipp'],
   ['100 gecs', 'Duo behind the louder, stranger second wave from 2019.', '']]);
-add('digicore', '130-170 BPM, felt in half-time', 'Trap drums under too many bright synths, made by teenagers online.', 'Trap kicks and snares with busy, rolling hats.', 'Noisy, distorted 808.', 'Layered bright synths and glitches.', 'Heavily Auto-Tuned, high and emotional, between singing and rapping.', [
+add('digicore', '130-180 BPM, felt in half-time', 'Trap drums under too many bright synths, made by teenagers online.', 'Trap kicks and snares with quick, pattering hats.', 'Noisy, distorted 808.', 'Layered bright synths and glitches.', 'Heavily Auto-Tuned, high and emotional, between singing and rapping.', [
   ['quinn', 'One of the first in the scene to break through, raw and glitchy.', ''],
   ['glaive', 'Emo-leaning melodies that moved toward polished pop.', 'Cloak n Dagger'],
   ['ericdoa', 'Cleaner, hook-heavy digicore, often alongside glaive.', 'Fuck This Town'],

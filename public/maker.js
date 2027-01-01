@@ -18,7 +18,7 @@ import { findSong, saveSong, bare } from './takes.js';
 const read = () => { try { const v = JSON.parse(store.get('beats') ?? '[]'); return Array.isArray(v) ? v.filter(b => typeof b === 'string' && readBeat(b)) : []; } catch { return []; } };
 /** Beats saved on this device, newest first: [{ link, name, colors }]. */
 export const savedBeats = () => read().map(link => { const b = readBeat(link); return { link, name: b.name || `${GROOVES.get(b.source).name} beat`, colors: colorsOf(b) }; });
-const GRIDS = { 1: '1/4', 2: '1/8', 3: '1/8 triplet', 4: '1/16', 6: '1/16 triplet', 8: '1/32', 12: '1/32 triplet', 16: '1/64' }, CHORDS = [['', 'Single notes'], ['n', 'Minor key chords'], ['d', 'Major key chords'], ['m', 'Minor'], ['M', 'Major'], ['m7', 'Minor 7th'], ['M7', 'Major 7th'], ['7', '7th'], ['5', 'Power'], ['sus', 'Suspended'], ['8', 'Octaves']];
+const GRIDS = { 1: '1/4', 2: '1/8', 3: '1/8 triplet', 4: '1/16', 6: '1/16 triplet', 8: '1/32', 12: '1/32 triplet', 16: '1/64' }, CHORDS = [['', 'Single notes'], ['n', 'Minor key chords'], ['d', 'Major key chords'], ['m', 'Minor'], ['M', 'Major'], ['n9', 'Minor key, jazzy'], ['m7', 'Minor 7th'], ['M7', 'Major 7th'], ['7', '7th'], ['5', 'Power'], ['sus', 'Suspended'], ['8', 'Octaves']];
 
 export function createMaker() {
   let beat = null, colors = [], live = null, picked = 0, tool = 'x', long = 0, past = [], future = [], playing = false, whole = false, view = 'beat', rows = [], solos = new Set(), kept = null, hand = null, booth = null, song = null, looked = 0, taps = [], step = -1, cell = 40;
