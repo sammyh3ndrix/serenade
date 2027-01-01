@@ -21,7 +21,7 @@ autumn fall leaves: indie-folk folk-music slowcore chamber-pop americana
 love romantic romance date candlelight wedding: bolero contemporary-rnb soul bachata kizomba quiet-storm lovers-rock
 sexy sensual seductive intimate bedroom: contemporary-rnb neo-soul kizomba quiet-storm trip-hop bedroom-pop
 space cosmic galaxy stars spaceship alien futuristic future sci-fi: space-ambient space-rock psychedelic-trance synthwave cloud-rap space-disco idm
-cyberpunk neon robot robotic machine city dystopian hacker: synthwave industrial-music electro electronic-body-music techno darksynth cyberpunk
+cyberpunk neon robot robotic machine city dystopian hacker: synthwave industrial-music electro electronic-body-music techno darksynth cyberpunk-music
 dreamy dream floating hazy ethereal soft airy heavenly: dream-pop shoegaze cloud-rap ambient-pop ethereal-wave chillwave
 trippy psychedelic high stoned acid drugs weed hallucinate: psychedelic-rock acid-house dub-techno stoner-rock psychedelic-trance neo-psychedelia cloud-rap
 dark evil villain sinister creepy scary horror haunted halloween spooky: dark-ambient witch-house horrorcore black-metal memphis-rap dungeon-synth gothic-rock

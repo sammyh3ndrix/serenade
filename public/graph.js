@@ -3,8 +3,8 @@ export const TYPES = ['Subgenre of', 'Influenced by', 'Fusion of', 'Curated line
 const SUB = 0, CURATED = 3;
 
 export function buildGraph(data) {
-  const nodes = data.genres.map(([slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka = []], i) =>
-    ({ i, slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka, parents: [], kids: [] }));
+  const nodes = data.genres.map(([slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka = [], story], i) =>
+    ({ i, slug, name, when, order, family, desc, place, links, wikidata, musicbrainz, aka, story, parents: [], kids: [] }));
   for (const [c, p, type, late] of data.edges) {
     // `late` links were filled in from what genres led to. Beats and sound breakdowns are borrowed along the others first.
     nodes[c].parents.push(late ? { to: p, type, late } : { to: p, type });
@@ -13,7 +13,10 @@ export function buildGraph(data) {
   // Curated links first, then the best-known genres.
   const rank = (a, b) => (b.type === CURATED) - (a.type === CURATED) || nodes[b.to].links - nodes[a.to].links;
   for (const n of nodes) { n.parents.sort(rank); n.kids.sort(rank); const first = n.parents.filter(p => !p.late); n.first = first.length ? first : n.parents; }
-  return { nodes, bySlug: new Map(nodes.map(n => [n.slug, n.i])) };
+  const bySlug = new Map(nodes.map(n => [n.slug, n.i]));
+  // Where links to a genre that was merged into another one go now.
+  const merged = new Map(nodes.flatMap(n => n.aka.map(old => [old.toLowerCase().replaceAll(' ', '-'), n.i])));
+  return { nodes, bySlug, merged };
 }
 
 // Breadth-first walk. `seen` makes loops in the source data harmless.

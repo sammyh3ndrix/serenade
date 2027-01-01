@@ -225,12 +225,24 @@ function kin(key) {
   return box;
 }
 
+/** The researched artists of a genre, fetched when it is first opened. Until they arrive, or without them, the page shows what it has. */
+const stories = new Map();
+function story(n) {
+  if (!n.story || stories.has(n.slug)) return stories.get(n.slug);
+  stories.set(n.slug, null);
+  fetch(`data/stories/${n.slug}.json${new URL(import.meta.url).search}`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(s => {
+    stories.set(n.slug, s); if (view && graph.nodes[view.focus] === n && !inSky) $('when').textContent = dated(n); const old = document.querySelector('#notes .people'); if (view && graph.nodes[view.focus] === n && old) old.replaceWith(people(n));
+  }).catch(() => stories.delete(n.slug));
+  return null;
+}
+const site = link => new URL(link).hostname.replace(/^www\./, '');
 /** The people in a genre: who shaped it, then who runs it now or, failing that, who Wikidata lists in it. */
 function people(n) {
-  const profiles = (list, role) => el('ul', { className: 'who' }, ...list.map(([name, profile, track], i) => {
-    const star = artists?.artists[artists.genres[n.slug]?.[role]?.[i]];
+  const profiles = (list, role) => el('ul', { className: 'who' }, ...list.map(([name, profile, track, link, id], i) => {
+    const star = id === undefined ? artists?.artists[artists.genres[n.slug]?.[role]?.[i]] : id && [id];
     const li = el('li', {}, el('strong', {}, star ? el('a', { href: artistLink(star[0]), textContent: name }) : name), el('p', { textContent: profile }));
     if (track) li.append(el('a', { href: youtube(`${name} ${track}`), target: '_blank', rel: 'noopener', textContent: `Find “${track}” on YouTube` }));
+    if (link) li.append(el('a', { href: link, target: '_blank', rel: 'noopener', textContent: `Read it on ${site(link)}` }));
     return li;
   }));
   const names = list => {
@@ -239,8 +251,11 @@ function people(n) {
     return [box];
   };
   const box = el('section', { className: 'people' }), hear = artists?.genres[n.slug]?.hear, tabs = [];
-  if (SOUND[n.slug]) tabs.push(['shaped', 'Who shaped it', () => [profiles(SOUND[n.slug].who, 'shaped')]]);
-  if (NOW[n.slug]) tabs.push(['now', 'Who runs it now', () => [profiles(NOW[n.slug], 'now'), el('p', { className: 'haze asof', textContent: `As of ${AS_OF}.` })]]);
+  const told = story(n), songs = new Map((SOUND[n.slug]?.who ?? []).map(w => [w[0], w[2]]));
+  if (told?.shaped.length) tabs.push(['shaped', 'Who shaped it', () => [profiles(told.shaped.map(([name, what, id]) => [name, what, songs.get(name), null, id]), 'shaped')]]);
+  else if (SOUND[n.slug]) tabs.push(['shaped', 'Who shaped it', () => [profiles(SOUND[n.slug].who, 'shaped')]]);
+  if (told?.now.length) tabs.push(['now', 'Who runs it now', () => [profiles(told.now.map(([name, what, link, id]) => [name, what, null, link, id]), 'now'), el('p', { className: 'haze asof', textContent: `As of ${told.asof}.` })]]);
+  else if (NOW[n.slug]) tabs.push(['now', 'Who runs it now', () => [profiles(NOW[n.slug], 'now'), el('p', { className: 'haze asof', textContent: `As of ${AS_OF}.` })]]);
   else if (hear) tabs.push(['now', 'Artists to hear', () => names(hear)]);
   if (tabs.length < 2) { if (tabs.length) box.append(el('h2', { textContent: tabs[0][1] }), ...tabs[0][2]()); return box; }
   const bar = el('div', { className: 'tabs' }), panel = el('div', { id: 'who', tabIndex: 0 }), buttons = tabs.map(([key, label]) => el('button', { type: 'button', id: 'tab-' + key, textContent: label }));
@@ -408,10 +423,12 @@ function notes(play) {
   $('notes').replaceChildren(...out); $('notes').scrollTop = 0;
 }
 
+/** When and where it began, in full once its story is here. */
+const dated = n => { const when = stories.get(n.slug)?.when || n.when || 'Date unknown'; return [when[0].toUpperCase() + when.slice(1), n.place].filter(Boolean).join(', '); };
 function nameplate(n) {
   document.title = `${n.name} · Serenade`;
   $('name').textContent = n.name; $('name').classList.toggle('long', n.name.length > (n.made ? 11 : 16));
-  $('when').textContent = n.made ? 'Made in the Genome Builder' : [n.when || 'Date unknown', n.place].filter(Boolean).join(', ');
+  $('when').textContent = n.made ? 'Made in the Genome Builder' : dated(n);
   $('desc').textContent = n.desc ? n.desc[0].toUpperCase() + n.desc.slice(1) : '';
 }
 function show(id) {
@@ -494,7 +511,7 @@ async function enterMaker() {
 }
 function leaveMaker() { if (!atMaker) return; atMaker = false; maker?.leave(); document.body.classList.remove('making'); world.rest(false); }
 function leaveHome() { if (!atHome) return; atHome = false; home?.leave(); document.body.classList.remove('home'); world.rest(false); }
-function route() { if (readHome(location.hash.slice(1))) { leaveMaker(); return enterHome(); } if (location.hash.startsWith('#beat=')) { leaveHome(); return enterMaker().catch(err => { console.error(err); location.hash = 'cloud-rap'; }); } leaveHome(); leaveMaker(); const where = readSky(location.hash.slice(1)); if (where) return enterSky(where); leaveSky(); let slug = ''; try { slug = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link */ } made = readSplice(graph, location.hash.slice(1)); if (made) return show(born(graph, made).i); show(graph.bySlug.get(slug) ?? graph.bySlug.get('cloud-rap') ?? 0); }
+function route() { if (readHome(location.hash.slice(1))) { leaveMaker(); return enterHome(); } if (location.hash.startsWith('#beat=')) { leaveHome(); return enterMaker().catch(err => { console.error(err); location.hash = 'cloud-rap'; }); } leaveHome(); leaveMaker(); const where = readSky(location.hash.slice(1)); if (where) return enterSky(where); leaveSky(); let slug = ''; try { slug = decodeURIComponent(location.hash.slice(1)); } catch { /* malformed link */ } made = readSplice(graph, location.hash.slice(1)); if (made) return show(born(graph, made).i); show(graph.bySlug.get(slug) ?? graph.merged.get(slug) ?? graph.bySlug.get('cloud-rap') ?? 0); }
 const accent = n => document.documentElement.style.setProperty('--hue', $('worlds').getAttribute('aria-pressed') === 'true' && placeOf(n) !== 'clouds' ? HUES[n.family] ?? HUES.p : '#' + spaceOf(n).moon.getHexString());
 function setWorlds(on) { world.setWorlds(on); $('worlds').setAttribute('aria-pressed', on); store.set('worlds', on ? 'on' : 'off'); if (view) accent(graph.nodes[view.focus]); }
 const pressed = () => { const tree = store.get('view') === 'tree'; for (const [id, on] of [['helix', !inSky && !tree], ['tree', !inSky && tree], ['cosmos', inSky]]) $(id).setAttribute('aria-pressed', on); };
