@@ -237,7 +237,7 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
     if (kind === 'cut' || calm) {
       camera.position.copy(g.target).addScaledVector(new THREE.Vector3(.35, .06, 1).normalize(), g.dist); controls.target.copy(g.target); fly = null; return;
     }
-    fly = { t: 0, time: kind === 'intro' ? 3.6 : kind === 'morph' ? 2.4 : 3.2, target: controls.target.clone(), dist: camera.position.distanceTo(controls.target), dir, yaw: 0, tilt: 0, level: free?.() ? Math.sign(dir.y) * Math.min(.95, Math.abs(dir.y)) : .07, goal: g, dip: kind === 'fly' ? .62 : 0, spin: kind === 'intro' ? 1.5 : kind === 'fly' ? .9 : .5, rise: kind === 'fly' ? .5 : 1 };
+    fly = { t: 0, time: kind === 'intro' ? 3.6 : kind === 'morph' ? 2.4 : small?.matches ? 2.3 : 3.2, target: controls.target.clone(), dist: camera.position.distanceTo(controls.target), dir, yaw: 0, tilt: 0, level: free?.() ? Math.sign(dir.y) * Math.min(.95, Math.abs(dir.y)) : .07, goal: g, dip: kind === 'fly' ? .62 : 0, spin: kind === 'intro' ? 1.5 : kind === 'fly' ? .9 : .5, rise: kind === 'fly' ? .5 : 1 };
   }
   function intro() {
     if (calm) return;
@@ -428,6 +428,8 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
     /** For opening and closing the map: how it was left, and going back to that. */
     pose: () => hands?.pose() ?? null, back: p => hands?.back(p), rested: () => hands?.rest(),
     pick: (x, y) => screen.filter(s => s.seen && Math.hypot(s.x - x, s.y - y) < Math.max(16, s.r * 1.8)).sort((a, b) => a.depth - b.depth)[0]?.id ?? null,
+    /** The genre nearest a tap that missed. */
+    near: (x, y) => screen.filter(s => s.seen && s.life > .5).map(s => ({ id: s.id, d: Math.hypot(s.x - x, s.y - y) - s.r })).filter(s => s.d < 24).sort((a, b) => a.d - b.d)[0]?.id ?? null,
     stats: () => ({ quality, ms: +slow.toFixed(1), draws: renderer.info.render.calls, gpu: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 7937) }),
   };
 }

@@ -78,7 +78,7 @@ const world = {
 };
 export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame }) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, .1, 400), controls = new OrbitControls(camera, canvas);
-  Object.assign(controls, { enableDamping: true, dampingFactor: .06, enablePan: false, minDistance: 2.5, maxDistance: 150, zoomToCursor: true, maxTargetRadius: RADIUS, autoRotate: !calm, autoRotateSpeed: .18, rotateSpeed: .55, enabled: false, touches: { ONE: -1, TWO: -1 } });
+  Object.assign(controls, { enableDamping: true, dampingFactor: .06, enablePan: false, minDistance: 2.5, maxDistance: small ? 175 : 150, zoomToCursor: true, maxTargetRadius: RADIUS, autoRotate: !calm, autoRotateSpeed: .18, rotateSpeed: .55, enabled: false, touches: { ONE: -1, TWO: -1 } });
   const U = { uTime: { value: 0 }, uScale: { value: 900 }, uDim: { value: 0 }, uAge: { value: 99 }, uThick: { value: .004 }, uCrowd: { value: small ? .42 : 1 }, // on a small screen the faint stars sit on top of each other
      uYear: { value: NOW }, uGrown: { value: sky.regions.map(() => 1) }, uNear: { value: sky.regions.map(() => 1) }, uBeat: { value: sky.regions.map(() => 0) }, uMap: { value: map } };
   const add = { blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }, material = (src, extra) => new THREE.ShaderMaterial({ ...src, uniforms: U, ...extra });
@@ -153,7 +153,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
     strip.instanceCount = bolts.length; sparks.visible = bolts.length > 0; age = calm ? 99 : 0; dim = ids.length ? 1 : 0;
   }
   function go(target, dist, high = null, cut = false, arrive = false, still = false) {
-    rest = { target: target.clone(), dist: Math.min(dist, controls.maxDistance) };
+    dist = Math.min(dist, 150); rest = { target: target.clone(), dist };
     const dir = camera.position.clone().sub(controls.target).normalize(); if (high !== null) { dir.y = high; dir.normalize(); }
     if (cut && !calm && arrive) { camera.position.copy(target).addScaledVector(new THREE.Vector3(.75, .1, .65).normalize(), Math.min(148, dist * 1.7)); controls.target.copy(target); cut = false; }
     if (cut || calm) { controls.target.copy(target); camera.position.copy(target).addScaledVector(dir, dist); fly = null; return; }
@@ -203,11 +203,11 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
     },
     playing: n => { if (orbit) orbit.on = n; }, overSong: n => { if (orbit) orbit.hover = n; },
     name: list => { named = list; }, setHover: i => { hover = i; },
-    pick(x, y) {
+    pick(x, y, most = 20) {
       let best = null, top = 1e9; view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       for (const s of sky.stars) {
         if (!risen(s.i)) continue; const p = project(live.getX(s.i), live.getY(s.i), live.getZ(s.i)); if (p.z > 1) continue;
-        const d = Math.hypot((p.x + 1) / 2 * box.w - x, (1 - p.y) / 2 * box.h - y); if (d > 20) continue;
+        const d = Math.hypot((p.x + 1) / 2 * box.w - x, (1 - p.y) / 2 * box.h - y); if (d > most) continue;
         const score = d - Math.min(9, s.size * 1.3) - (lit[s.i] > .5 ? 14 : dim * -4); if (score < top) { top = score; best = s.i; }
       }
       return best;

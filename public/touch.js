@@ -7,6 +7,18 @@ const UP = new THREE.Vector3(0, 1, 0), clamp = (x, a, b) => Math.max(a, Math.min
 export const reach = (dist, home, room = .36) => home * room * Math.max(0, 1 - dist / home);
 /** Zoomed in enough that a swipe should move the map and not the page. */
 export const isClose = (dist, home) => dist < home * .85;
+/** Zooming that gives a little past either end, and less the further it is pulled. */
+export function soft(d, to, lo, hi) {
+  if (to > d && to > hi) return Math.min(hi * 1.25, d >= hi ? d * (to / d) ** .25 : hi * (to / hi) ** .25);
+  if (to < d && to < lo) return Math.max(lo / 1.25, d <= lo ? d * (to / d) ** .25 : lo * (to / lo) ** .25);
+  return to;
+}
+/** The name closest to a tap that hit nothing, or null when none is within reach of a fingertip. */
+export function nearName(names, x, y, most = 24) {
+  let best = null, top = most;
+  for (const a of names.querySelectorAll('a')) { const b = a.getBoundingClientRect(), d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)); if (d < top && b.width && +getComputedStyle(a).opacity > .3) { top = d; best = a; } }
+  return best;
+}
 /** Two fingers as one: the point between them and the gap. */
 export const pair = ([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, gap: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) });
 
@@ -20,7 +32,7 @@ export function lean(dir, yaw, tilt) {
 /** view() gives what is on screen now: { camera, controls, home: { target, dist }, flying, stop, steer, slides, pad }. steer(yaw, tilt) turns the view while it is on its way somewhere. */
 export function fingers(canvas, names, { view, small, busy, changed, free = () => false }) {
   const right = new THREE.Vector3(), up = new THREE.Vector3(), move = new THREE.Vector3(), off = new THREE.Vector3();
-  let last = null, start = null, moved = false, tap = null, speed = { x: 0, y: 0 }, glide = null, close = false, away = false, on = 0, at = 0;
+  let last = null, start = null, moved = false, tap = null, speed = { x: 0, y: 0 }, glide = null, mid = { x: 0, y: 0 }, reel = false, still = false, flew = false, close = false, away = false, on = 0, at = 0;
   const room = v => reach(far(v), v.home.dist, v.room) + (free() ? v.home.dist * .3 : 0);
   const list = e => { const b = canvas.getBoundingClientRect(); return [...e.touches].slice(0, 2).map(t => ({ x: t.clientX - b.x, y: t.clientY - b.y })); };
   const far = v => v.camera.position.distanceTo(v.controls.target);
@@ -37,9 +49,11 @@ export function fingers(canvas, names, { view, small, busy, changed, free = () =
   };
   /** One finger's worth of movement. Along a strand it slides up and down, unless the map is open, where it tilts as it does with a mouse. */
   const swing = (v, x, y) => { if (v.slides && !free()) { turn(v, x); if (y && !v.flying) slide(v, 0, y * unit(v)); } else turn(v, x, y); };
-  /** Brings the view to this distance, keeping what is under (x, y) where it is. */
-  const zoom = (v, to, x, y) => {
-    const d = far(v), n = clamp(to, v.controls.minDistance, Math.min(v.controls.maxDistance, v.home.dist * (free() ? 1.8 : 1.15))), k = 1 - n / d, u = unit(v, d);
+  /** The closest and furthest the view comes to rest. */
+  const ends = v => [Math.min(v.controls.minDistance * 1.25, v.home.dist * .9), free() ? Math.max(v.home.dist * 1.02, Math.min(v.controls.maxDistance * .94, v.home.dist * 1.8)) : v.home.dist * 1.02];
+  /** Brings the view to this distance, keeping what is under (x, y) where it is. A finger can pull it slightly past the ends. */
+  const zoom = (v, to, x, y, pulled = false) => {
+    const d = far(v), n = clamp(pulled ? soft(d, to, ...ends(v)) : to, v.controls.minDistance, v.controls.maxDistance), k = 1 - n / d, u = unit(v, d);
     off.copy(v.camera.position).sub(v.controls.target).multiplyScalar(n / d); v.camera.position.copy(v.controls.target).add(off);
     slide(v, (x - (canvas.clientWidth + v.pad.left - v.pad.right) / 2) * u * k, -(y - (canvas.clientHeight + v.pad.top - v.pad.bottom) / 2) * u * k);
   };
@@ -52,6 +66,7 @@ export function fingers(canvas, names, { view, small, busy, changed, free = () =
   };
   const down = e => {
     on = e.touches.length; last = list(e); if (on > 1 || !glide?.sure) glide = null; else glide.turned = true; speed = { x: 0, y: 0 }; at = e.timeStamp;
+    reel = on === 1 && free() && !!tap && e.timeStamp - tap.t < 340 && Math.hypot(tap.x - last[0].x, tap.y - last[0].y) < 34; // tap, then hold and slide: zooming with one thumb
     if (on === 1) { moved = false; start = { ...last[0], t: e.timeStamp }; } else { moved = true; start ??= last[0]; view()?.stop(); }
   };
   const drag = e => {
@@ -59,11 +74,12 @@ export function fingers(canvas, names, { view, small, busy, changed, free = () =
     const v = view(), now = list(e); if (!v || !last || !start) return;
     if (now.length === 2 && last.length === 2) {
       if (e.cancelable) e.preventDefault(); const a = pair(last), b = pair(now), u = unit(v);
-      zoom(v, far(v) * a.gap / b.gap, b.x, b.y); slide(v, -(b.x - a.x) * u, (b.y - a.y) * u);
+      still = true; mid = b; zoom(v, far(v) * a.gap / b.gap, b.x, b.y, true); slide(v, -(b.x - a.x) * u, (b.y - a.y) * u);
     } else if (now.length === 1 && last.length === 1) {
       const dx = now[0].x - last[0].x, dy = now[0].y - last[0].y, mine = !small.matches || close || free();
       if (!moved) { const x = Math.abs(now[0].x - start.x), y = Math.abs(now[0].y - start.y); if (Math.max(x, y) < 7) return; moved = true; if (!mine && y > x) { last = null; return; } }
-      if (e.cancelable) e.preventDefault(); {
+      if (e.cancelable) e.preventDefault(); still = true;
+      if (reel) { if (v.flying) v.stop(); glide = null; mid = start; zoom(v, far(v) * Math.exp(-dy * .009), start.x, start.y, true); } else {
         const dt = Math.max(8, e.timeStamp - at), y = mine ? dy : 0; swing(v, dx, y);
         speed = { x: speed.x * .5 + dx / dt * .5, y: speed.y * .5 + y / dt * .5 };
       }
@@ -72,12 +88,13 @@ export function fingers(canvas, names, { view, small, busy, changed, free = () =
   };
   const lift = e => {
     if (e.timeStamp - at > 90) speed = { x: 0, y: 0 }; // held still before letting go
-    on = e.touches.length; last = on ? list(e) : null; if (on) { speed = { x: 0, y: 0 }; return; }
+    on = e.touches.length; last = on ? list(e) : null; if (moved) tap = null; if (on) { speed = { x: 0, y: 0 }; return; }
     if (e.type === 'touchend' && start && !moved && e.timeStamp - start.t < 260 && e.target === canvas) {
-      const v = view(); if (tap && e.timeStamp - tap.t < 340 && Math.hypot(tap.x - start.x, tap.y - start.y) < 34 && v && !v.flying) { tap = null; if (close) out(); else glide = { to: Math.max(v.controls.minDistance, v.home.dist * .42), x: start.x, y: start.y }; }
+      const v = view(); if (tap && e.timeStamp - tap.t < 340 && Math.hypot(tap.x - start.x, tap.y - start.y) < 34 && v && !v.flying) { tap = null; if (close) out(); else still = true, glide = { to: Math.max(ends(v)[0], v.home.dist * .42), x: start.x, y: start.y }; }
       else tap = { x: start.x, y: start.y, t: e.timeStamp };
     }
-    start = null;
+    start = null; reel = false; const v = moved && !glide && view();
+    if (v && !v.flying) { const [lo, hi] = ends(v), d = far(v); if (d > hi * 1.003) { if (free()) glide = { to: hi, ...mid }; else rest(); } else if (d < lo * .997) glide = { to: lo, ...mid }; }
   };
   /** Back to the whole thing. */
   function out() { speed = { x: 0, y: 0 }; glide = { home: true }; }
@@ -99,10 +116,10 @@ export function fingers(canvas, names, { view, small, busy, changed, free = () =
     out, rest, pose, back, settle,
     /** Whether the finger that just left was moving the map, and so didn't mean to open anything. */
     moved: () => moved,
-    reset: () => { glide = null; speed = { x: 0, y: 0 }; },
+    reset: () => { glide = null; still = false; speed = { x: 0, y: 0 }; },
     /** Once a frame: carries on a flick, a double tap or the way back out. True while the scene shouldn't turn by itself. */
     step(dt) {
-      const v = view(); if (!v) return false;
+      const v = view(); if (!v) return false; if (v.flying && !flew) still = false; flew = v.flying;
       if ((!on || glide?.sure) && !v.flying) {
         const k = 1 - Math.exp(-dt * 7);
         if (glide?.pose) { // once a finger has turned it, the angle is theirs
@@ -119,7 +136,7 @@ export function fingers(canvas, names, { view, small, busy, changed, free = () =
         const most = room(v), gone = v.controls.target.distanceTo(v.home.target);
         if (close !== null && last === null && gone > most + .01 && moved) { off.copy(v.home.target).sub(v.controls.target).multiplyScalar((1 - most / gone) * k); v.controls.target.add(off); v.camera.position.add(off); }
       }
-      settle(); return on > 0 || close || Math.abs(speed.x) > .02;
+      settle(); return on > 0 || close || still || Math.abs(speed.x) > .02;
     },
   };
 }

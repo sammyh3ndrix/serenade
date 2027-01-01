@@ -15,7 +15,8 @@ import { VIDEOS } from './videos.js';
 import { createWorld, HUES } from './world.js';
 import { forge } from './forge.js';
 import { placeOf, spaceOf } from './places.js';
-import { $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
+import { $, calm, combo, el, hue, ping, small, store, svg, youtube } from './dom.js';
+import { nearName } from './touch.js';
 import { artistLink, readSky } from './sky.js';
 import { follow, grooveOfStar } from './follow.js';
 import { hush, playFrom, playing as onAir, singing } from './jukebox.js';
@@ -337,7 +338,7 @@ function drag(e, id, now = false) {
     if (!on && Math.hypot(m.clientX - from[0], m.clientY - from[1]) < 7) return;
     if (!on) { on = dragged = true; document.body.classList.add('dragging'); }
     world.hold(id, m.clientX - box.x, m.clientY - box.y);
-    over = target(m.clientX, m.clientY); setHover(over ?? id);
+    const was = over; over = target(m.clientX, m.clientY); if (over !== null && over !== was && m.pointerType === 'touch') navigator.vibrate?.(8); setHover(over ?? id);
     chip.textContent = over === null ? 'Drop it on another genre' : plainName(graph, id, over); chip.classList.toggle('hit', over !== null);
     chip.style.transform = `translate(${Math.max(8, Math.min(innerWidth - chip.offsetWidth - 8, m.clientX - chip.offsetWidth / 2))}px, ${Math.max(8, m.clientY - 58)}px)`;
   };
@@ -346,19 +347,21 @@ function drag(e, id, now = false) {
     if (u.pointerId !== e.pointerId) return;
     removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
     world.hold(null); document.body.classList.remove('dragging'); setHover(null);
-    if (on && over !== null && u.type === 'pointerup') splice(id, over, { x: u.clientX, y: u.clientY });
+    if (on && over !== null && u.type === 'pointerup') { if (u.pointerType === 'touch') navigator.vibrate?.([18, 40, 30]); splice(id, over, { x: u.clientX, y: u.clientY }); }
     // The click that follows a drag must not open the genre.
     setTimeout(() => { dragged = false; }, 0);
   };
   addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }
+const HOLD = 560;
 /** With a finger, a genre has to be held for a moment before it comes loose; anything quicker is a tap, a swipe or a pinch. */
 function pull(e, id, loose) {
   if (e.pointerType !== 'touch') { loose?.(); return drag(e, id); }
   if (!e.isPrimary || id === view.focus) return;
-  const stop = m => { if (m.type === 'pointermove' && (m.pointerId === e.pointerId && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 9)) return; clearTimeout(wait); for (const k of ends) removeEventListener(k, stop); };
+  const stop = m => { if (m.type === 'pointermove' && (m.pointerId === e.pointerId && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 9)) return; clearTimeout(wait); clearTimeout(show); off(); for (const k of ends) removeEventListener(k, stop); };
   const ends = ['pointermove', 'pointerup', 'pointercancel', 'pointerdown'];
-  const wait = setTimeout(() => { for (const k of ends) removeEventListener(k, stop); navigator.vibrate?.(12); drag(e, id, true); }, 380);
+  let off = () => {}; const show = setTimeout(() => { off = ping(e.clientX, e.clientY, HOLD - 180); setHover(id); }, 180); // the ring closing says what is about to happen, in time to let go
+  const wait = setTimeout(() => { off(); for (const k of ends) removeEventListener(k, stop); navigator.vibrate?.(12); drag(e, id, true); }, HOLD);
   setTimeout(() => { for (const k of ends) addEventListener(k, stop); }); // after the press that started this has passed
 }
 
@@ -461,6 +464,14 @@ function setFull(on) {
   if (on && (!small.matches || atHome || atMaker)) return; if (on && fingersOn) { waits = true; return; } waits = false; if (on === isFull()) return;
   if (on) scrollTo(0, 0); else { const p = world.pose(); left = p && { p, at: whereAt() }; } document.documentElement.classList.toggle('full', on); const b = $('full'); b.setAttribute('aria-label', on ? 'Close full screen' : 'Open the map full screen'); b.setAttribute('aria-expanded', on);
   repad(); if (!on) world.rested(); else if (left && left.at === whereAt() && $('whole').hidden) world.back(left.p);
+  $('hint')?.leave?.(); if (on) setTimeout(() => { if (isFull()) hint('toldfull', inSky ? 'Drag to turn. Pinch to zoom. Tap a star to go to it.' : 'Drag to turn. Pinch to zoom. Hold a genre to splice it.'); }, 500);
+}
+/** A line over the map the first time it can be touched, and the first time it is opened. Each is only ever shown once. */
+function hint(key, text, time = 7000) {
+  if (!small.matches || store.get(key)) return; store.set(key, 'yes'); document.querySelector('#hint')?.remove();
+  const p = el('p', { id: 'hint', textContent: text }); p.setAttribute('role', 'status'); document.body.append(p);
+  const bye = () => { clearTimeout(timer); removeEventListener('touchend', after); p.classList.add('bye'); setTimeout(() => p.remove(), 400); }, after = () => { if (world.swiped({ pointerType: 'touch' })) setTimeout(bye, 900); }, timer = setTimeout(bye, time);
+  if (isFull()) addEventListener('touchend', after); p.leave = bye;
 }
 const whereAt = () => location.hash + store.get('view') + inSky;
 addEventListener('keydown', e => { if (e.key === 'Escape' && isFull()) setFull(false); }); small.addEventListener('change', () => { if (!small.matches) setFull(false); });
@@ -548,7 +559,11 @@ function listen() {
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointermove', e => { if (!e.buttons && !inSky) setHover(at(e)); });
   canvas.addEventListener('pointerleave', () => { if (!inSky) setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; if (dragged || inSky || world.swiped(e)) return; const id = at(e); if (id !== null && id !== view.focus) open(id); else setFull(true); });
+  canvas.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; if (dragged || inSky || world.swiped(e)) return; let id = at(e); const touched = e.pointerType === 'touch';
+    if (id === null && touched) { const a = nearName($('tags'), e.clientX, e.clientY); if (a) { ping(e.clientX, e.clientY); return a.click(); } const b = canvas.getBoundingClientRect(); id = world.near(e.clientX - b.x, e.clientY - b.y); }
+    if (id !== null && id !== view.focus) { if (touched) ping(e.clientX, e.clientY); open(id); } else setFull(true);
+  });
+  $('tags').addEventListener('click', e => { if (small.matches && e.detail && e.target.closest('a') && !dragged) ping(e.clientX, e.clientY); });
   addEventListener('openmap', () => setFull(true));
   // Caught before the camera controls see it, so pulling a genre doesn't also turn the scene.
   canvas.addEventListener('pointerdown', e => { if (inSky) return; const id = at(e); if (e.isPrimary && id !== null && id !== view.focus) pull(e, id, () => { world.lock(true); for (const kind of ['pointerup', 'pointercancel']) addEventListener(kind, () => world.lock(false), { once: true }); }); }, { capture: true });
@@ -620,7 +635,7 @@ async function start() {
   graph = buildGraph(await res.json());
   try { world = createWorld(canvas, { calm, small, names: $('tags'), onFrame, free: isFull, onZoom: (close, away) => { $('whole').hidden = !away; if (close) setFull(true); } }); } catch (err) { console.error(err); return simple(); }
   listen(); setView(store.get('view') === 'tree' ? 'tree' : 'helix', true); setWorlds(store.get('worlds') === 'on'); route(); arrived();
-  const begin = () => document.body.classList.remove('opening');
+  const begin = () => { document.body.classList.remove('opening'); setTimeout(() => { if (!isFull() && !atHome && !atMaker && scrollY < 40) hint('toldtap', 'Tap the map to open it'); }, 3600); };
   // Not needed to draw the map, so it arrives after it and fills in the panel that is open.
   if (!inSky) getPeople().then(data => { artists ??= data; if (!data || inSky) return; if (made) spliceNotes(); else document.querySelector('.people')?.replaceWith(people(graph.nodes[view.focus])); }).catch(err => console.error(err));
   if (calm) begin();

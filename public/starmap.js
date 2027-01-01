@@ -1,5 +1,6 @@
 // The artist galaxy's screen: the panel, the names among the stars, and what a click does. Loaded the first time the galaxy is opened.
-import { alike, $, calm, combo, el, hue, small, store, svg, youtube } from './dom.js';
+import { alike, $, calm, combo, el, hue, ping, small, store, svg, youtube } from './dom.js';
+import { nearName } from './touch.js';
 import { arrange, shown as performed } from './arrange.js';
 import { getPeople, getSky, getSongs as loadSongs } from './atlas.js';
 import { CRACK, THUMP, hits, lengthOf } from './band.js';
@@ -374,7 +375,10 @@ export async function createStarmap({ canvas, world, graph }) {
     waiting = true; requestAnimationFrame(() => { waiting = false; if (!current) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; stage.overSong(n); if (n !== null) { stage.setHover(null); hover = -1 - n; tip.textContent = orbiting.list[n][1]; canvas.classList.add('over'); return; } const i = at(e); if (i === hover) return; hover = i; stage.setHover(i); tip.textContent = i === null ? '' : stars[i].name; canvas.classList.toggle('over', i !== null); });
   });
   canvas.addEventListener('pointerleave', () => { stage.overSong(null); hover = null; stage.setHover(null); });
-  canvas.addEventListener('pointerup', e => { if (!current || !down || world.swiped(e) || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); const i = at(e); if (i !== null) go(i); else dispatchEvent(new Event('openmap')); });
+  canvas.addEventListener('pointerup', e => { if (!current || !down || world.swiped(e) || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const b = canvas.getBoundingClientRect(), n = orbiting ? stage.song(e.clientX - b.x, e.clientY - b.y) : null; if (n !== null) return orbiting.start(orbiting.list[n], n); let i = at(e); const touched = e.pointerType === 'touch';
+    if (i === null && touched) { const a = nearName($('tags'), e.clientX, e.clientY); if (a) { ping(e.clientX, e.clientY); return a.click(); } i = stage.pick(e.clientX - b.x, e.clientY - b.y, 32); }
+    if (i !== null) { if (touched) ping(e.clientX, e.clientY); go(i); } else dispatchEvent(new Event('openmap'));
+  });
 
   /** The genre to open when leaving for the helix or tree: the one on screen, or the one that says most about who is. */
   function nearest(slug) {

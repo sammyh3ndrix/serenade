@@ -1,6 +1,11 @@
 // Small helpers shared by the genre map and the artist galaxy.
 export const $ = id => document.getElementById(id);
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = matchMedia('(max-width: 760px), (max-width: 960px) and (max-height: 480px)');
+/** A ring where a finger landed: a quick one to say a tap counted, or one that fills while something is being held loose. Returns a way to take it off. */
+export function ping(x, y, hold = 0) {
+  const ring = document.createElement('i'); ring.className = hold ? 'ping hold' : 'ping'; ring.setAttribute('aria-hidden', 'true'); ring.style.left = x + 'px'; ring.style.top = y + 'px'; if (hold) ring.style.setProperty('--hold', hold + 'ms');
+  document.body.append(ring); if (!hold) setTimeout(() => ring.remove(), 450); return () => ring.remove();
+}
 export const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 export const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 export const svg = (tag, attrs = {}, ...children) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.append(...children); return e; };
