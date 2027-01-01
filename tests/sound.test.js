@@ -73,12 +73,12 @@ test('the same number is the same note on every instrument', () => {
   for (const v of VOICES) if (isPitched(v)) assert.equal(lowest(v) % 12, 0, v);
 });
 
-test('digicore and its relatives each have their own beat, with busy hats', () => {
+test('digicore and its relatives each have their own beat, with the hats producers give them', () => {
   for (const id of ['digicore', 'jerk', 'sigilkore', 'krushclub', 'dariacore']) {
     const { groove, own } = grooveFor(graph, graph.bySlug.get(id));
     assert.deepEqual([groove.id, own], [id, true]);
-    // Two producers' digicore grids run single sixteenths into the bar; the others roll.
-    assert.match(groove.parts.find(p => p.voice === 'tick' || p.voice === 'hat').steps, id === 'digicore' ? /xxx/ : /[rtq]/, id);
+    // Two producers' digicore grids run single sixteenths into the bar; jerk has open hats only; the others roll.
+    assert.match(groove.parts.find(p => p.voice === 'tick' || p.voice === 'hat').steps, { digicore: /xxx/, jerk: /^[o.]+$/ }[id] ?? /[rtq]/, id);
   }
 });
 

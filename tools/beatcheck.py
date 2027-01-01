@@ -40,7 +40,7 @@ def problem(r):
     parts, voices = [], now()["voices"]
     if not isinstance(r.get("parts"), list) or not 2 <= len(r["parts"]) <= 8: return "parts must be 2 to 8 lines"
     for l in r["parts"]:
-        m = re.fullmatch(r"([^;|*`\\$]{1,24});(\w+)(?::[\d/.]+)?(?:\.(\w+))?(?:@(-?\d+))?;([0-9a-z._\-]+)", l if isinstance(l, str) else "")
+        m = re.fullmatch(r"([^;|*`\\$\r\n]{1,24});(\w+)(?::[\d/.]+)?(?:\.(\w+))?(?:@(-?\d+))?;([0-9a-z._\-]+)", l if isinstance(l, str) else "")
         if not m: return f"can't read the part {l!r}"
         label, voice, chord, shift, steps = m[1], m[2], m[3], int(m[4] or 0), m[5]
         if voice not in voices["struck"] + voices["played"]: return f"there is no instrument called {voice}"

@@ -224,7 +224,7 @@ add('chillwave', '80-115 BPM', 'A half-remembered summer on a worn cassette.', '
   ['Washed Out', 'Slowed samples and sleepy vocals.', 'Feel It All Around'],
   ['Neon Indian', 'Brighter, detuned and playful.', 'Deadbeat Summer'],
   ['Toro y Moi', 'Funkier, with hip-hop sampling.', 'Blessa']], [98, 'x.....x.x.......', BACK, EIGHTHS]);
-add('cloud-rap', '60-80 BPM, or double', 'Rap drums floating in ambient fog.', 'Trap-style hats and snare, softened.', 'Deep 808 under the haze.', 'Reverb-soaked synths and chopped ethereal vocals.', 'Drifting, casual and half-dreamed.', [
+add('cloud-rap', '55-80 BPM, or double', 'Rap drums floating in ambient fog.', 'Trap-style hats and snare, softened.', 'Deep 808 under the haze.', 'Reverb-soaked synths and chopped ethereal vocals.', 'Drifting, casual and half-dreamed.', [
   ['Clams Casino', 'Producer who smeared sampled voices into huge, sad clouds.', "I'm God (for Lil B)"],
   ['Lil B', 'Loose, vulnerable freestyles that suited those beats.', "I'm God"],
   ['Main Attrakionz', 'Oakland duo who called their sound cloud rap.', 'Perfect Skies']], [140, 'x.....x....x....', HALF, EIGHTHS]);
@@ -265,7 +265,7 @@ add('rage', '140-170 BPM, felt in half-time', 'Buzzing, overdriven synth leads b
 // Pioneers below were researched in December 2026, mainly from the Wikipedia article on each genre, plus:
 //   digicore blog.soundtrap.com/?p=1950 | krushclub edmprod.com/krushclub | Jersey club and drill tidal.com/magazine/article/jersey-club-won/1-90611, musicorigins.org/?p=1475
 // A starting song is only given where a source names it.
-add('hyperpop', '120-170 BPM', 'Pop turned up until it warps.', 'Hard, shiny claps and kicks.', 'Bouncy, rubbery and often distorted.', 'Bright, plastic synths and huge chords.', 'Pitched up, Auto-Tuned and glossy.', [
+add('hyperpop', '120-185 BPM', 'Pop turned up until it warps.', 'A kick on every beat, with hard, shiny claps.', 'Bouncy, rubbery and often distorted.', 'Bright, plastic synths and huge chords.', 'Pitched up, Auto-Tuned and glossy.', [
   ['A. G. Cook', 'Founder of PC Music, the London label the sound grew out of.', ''],
   ['SOPHIE', 'Built pop from elastic, metallic sounds made from scratch.', 'Bipp'],
   ['100 gecs', 'Duo behind the louder, stranger second wave from 2019.', '']]);
@@ -276,11 +276,11 @@ add('digicore', '130-180 BPM, felt in half-time', 'Trap drums under too many bri
   ['midwxst', 'Rap-leaning voice from the same Discord and Minecraft circles.', '']]);
 add('dariacore', '150-180 BPM', 'Pop hits chopped up and thrown at a club beat.', 'Jersey club kicks and frantic breaks.', 'Blown-out and distorted.', 'Sped-up samples, chopped into new tunes.', 'Borrowed from the songs it samples.', [
   ['Leroy', 'Alias of Jane Remover, whose 2021 album "Dariacore" created and named the style.', '']]);
-add('jerk', 'Fast, often felt in half-time', 'Underground rap over skipping, off-center claps.', 'Busy claps and kicks, with a debt to Milwaukee lowend.', 'Deep 808.', 'Plugg-like bells and hazy synths.', 'Mumbled, casual and buried in the beat.', [
+add('jerk', 'Fast, often felt in half-time', 'Underground rap over skipping, off-center claps.', 'A staggered, bouncing snare and hardly any hi-hat, with a debt to Milwaukee lowend.', 'Deep 808.', 'Plugg-like bells and hazy synths.', 'Mumbled, casual and buried in the beat.', [
   ['xaviersobased', 'New York rapper and producer credited with starting the 2020s style.', 'Patchmade'],
   ['kashpaint', 'California producer of "Patchmade", who developed the sound further.', ''],
   ['Nettspend', 'Virginia rapper who took it to a wider audience.', 'Impact']]);
-add('sigilkore', '130-160 BPM, felt in half-time', 'Occult-looking trap, smeared with effects after the fact.', 'Trap drums under heavy processing.', 'Bass-boosted 808.', 'Wide, reverb-soaked synths, often bitcrushed.', 'Whispered or layered, with sweeping stereo effects.', [
+add('sigilkore', '130-170 BPM, felt in half-time', 'Occult-looking trap, smeared with effects after the fact.', 'Trap drums under heavy processing.', 'Bass-boosted 808.', 'Wide, reverb-soaked synths, often bitcrushed.', 'Whispered or layered, with sweeping stereo effects.', [
   ['Luci4', 'Pioneer of the style, whose songs carried it to TikTok.', 'BodyPartz'],
   ['Islurwhenitalk', 'Credited alongside Luci4 with the mixing style behind it.', '']]);
 add('krushclub', '130-160 BPM', 'Sigilkore pushed onto a Jersey club beat.', 'Jersey club kick pattern, deliberately rough.', 'Distorted and overdriven.', 'Crushed, electronic hooks.', 'Processed, breathy and repetitive.', [

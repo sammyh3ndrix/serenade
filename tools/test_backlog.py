@@ -45,6 +45,12 @@ class Queue(unittest.TestCase):
         s = (m.ROOT / "public/grooves.js").read_text(encoding="utf-8"); r = {"bpm": 99, "per": 4, "swing": True, "parts": ["Kick;kick;x..."]}
         for key, name in (("phonk", "Phonk"), ("made-up", "Made up")):
             one = m.put(s, key, name, r); self.assertEqual(one.count(f"\n{key}|"), 1); self.assertIn("|99/4s|", one); self.assertEqual(m.put(one, key, name, r), one)
+    def test_a_beat_cannot_carry_code(self):
+        import merge_beats as m
+        s = "x`\n`;"; r = {"bpm": 99, "per": 4, "swing": True, "parts": ["Kick;kick;x..."]}
+        for key, name, change in (("a`b", "A", {}), ("a", "A`;alert(1);`", {}), ("a", "A${1}", {}), ("a", "A\nb", {}), ("a", "A", {"parts": ["K`;kick;x..."]}), ("a", "A", {"bpm": "9`"})):
+            with self.assertRaises(ValueError): m.put(s, key, name, r | change)
+        style = b.beatcheck.now()["styles"]; self.assertTrue(b.wrong("beats", {"borrow": next(iter(style)), "why": "same", "sources": ["https://a.com/x"], "parts": ["K`;kick;x"], "sure": "confirmed"}))
     def test_roots_need_a_sourced_parent(self):
         good = {"desc": "d" * 80, "shaped": [["A", "did it"]], "now": [], "sources": ["https://a.com/x", "https://b.com/y"], "gaps": "no branches yet", "changed": "new", "real": True, "place": "Atlanta", "parents": [["Trap", "sub", "drums", "https://a.com/x"]], "kids": [], "wrong": []}
         self.assertEqual(b.wrong("roots", good), ""); self.assertEqual(b.wrong("check", good), "")

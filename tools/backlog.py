@@ -73,7 +73,7 @@ def wrong(kind, r):
     """What is wrong with a researched answer, or '' when it can be kept."""
     if not isinstance(r, dict):
         return "not an object"
-    if kind in ("beats", "beatcheck") and "borrow" not in r:
+    if kind in ("beats", "beatcheck") and ("borrow" not in r or "parts" in r):
         return beatcheck.problem(r)
     links = r.get("sources")
     if not isinstance(links, list) or not links or not all(isinstance(u, str) and re.match(r"https?://[^\s/]+\.[^\s/]+", u) for u in links):

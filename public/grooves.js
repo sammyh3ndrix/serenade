@@ -44,9 +44,15 @@ Snare;snare;........x...............x......-
 Hats;hat;x.-.x.-.x.-.x.x.x.-.x.-.x.-.x.xx
 808;808;0__0______7_____8__8______a___7_
 New age harp;harp;0.7.c.e.j.e.c.7.8.f.k.m.a.h.m.h.
-*cloud-rap|Cloud rap||cloud rap~vapor rap|cloud
-808;808;0_____3____5____
-Haze;pad.M7;8_______3_______
+cloud-rap|Cloud rap|112/4|cloud rap~vapor rap|cloud
+Kick;kick;x.....x.....x...............x...x.....x.....x...............x...
+Snare;snare;........x...............x...............x.........x.....x.......
+Hats;hat;x.x.x.x.x.xxx.x.x.x.x.x.x.x.x.x.
+Crash;crash;x...............................................................
+808;808;8___________0___________________3___________a_____________a_____
+Haze;pad.M7;8_______________________________3_______________________________
+Airy voice;choir;....j_______m_____k___j_______......h_______j_____f_________....
+Glass;glass@12;c.....j...m...k.j.....f...c.....a.....j...m...o.j.....h...f.....
 *sad-rap-drain-gang|Sad rap||sad rap|sad rap drain gang
 808;808@-5;0_____8___a_____
 Synth;glass@-12;c.f.j.f.c.f.h.f.
@@ -1045,13 +1051,15 @@ Electric piano;epiano.M7;5__..5..4__..4..
 Guitar;muted.M;..0.0..0..0.0..0
 Kick;kick;x...x...
 Clap;clap;....x...
-hyperpop|Hyperpop|150/4|hyperpop|pc music|bubblegum bass~nightcore|glitch pop|scenecore|hexd|sped up
-Kick;kick;x...x...x...x...x...x...x...x.x.
-Clap;clap;....x.......x.......x.......x..r
-Hats;tick;..o...o...o...o...o...o...o.x.xr
-Bass;bass;8.8.8.8.a.a.a.a.0.0.0.0.3.3.3.3.
-Chords;supersaw.n;8_____8_a_____a_0_____0_3_____3_
-Bright synth;square@12;j.f.c.f.h.e.a.e.j.f.c.f.m.j.f.j.
+hyperpop|Hyperpop|168/4|hyperpop|pc music|bubblegum bass~nightcore|glitch pop|scenecore|hexd|sped up
+Kick;kick;x...x...x...x...
+Clap;clap;....x.......x.......x.......x.......x.......x.......x.......x..x
+Snare;crack;....x.......x...
+Open hat;hat;..o...o...o...o.
+Hats;tick;x.x.x.x.x.x.x.x.x.x.q.q.x.x.x.x.
+Bass;bass;..8_..8_..8_..8_..a_..a_..a_..a_..0_..0_..0_..0_..3_..3_..3_..3_
+Chords;supersaw.n;8_.8_.8_..8_.8_.a_.a_.a_..a_.a_.0_.0_.0_..0_.0_.3_.3_.3_..3_.3_.
+Bright synth;square@12;j.f.c.f.j.m.j.f.h.e.a.e.h.m.h.e.j.f.c.f.j.o.m.j.m.j.f.j.q.o.m.j.
 digicore|Digicore|172/4|digicore|glitchcore|robloxcore~digi core
 Kick;kick;x.....x.....x.......x.....x.....
 Clap;clap;........x...............x...............x...............x...x...
@@ -1061,19 +1069,24 @@ Hats;hat;x.x.o.x.x.x.x.x.x.x.o.x.x.x.xxx.x.x.o.x.x.x.x.xxx.x.o.x.xxx.xxxx
 Chords;supersaw.n@-12;0_____3_____8_____________a_____
 Pluck;pluck;j..m..r..o..m..k..m.k..m..q.m.j.
 Square lead;square@-12;o.....r.....q.o.j.......m.......o.....r.....t.r.q.......m.......
-jerk|Jerk|150/4|jerk|new jerk|jerk rap
-Kick;kick;x..x......x.....x..x......x..x..
-Clap;clap;....x..x....x.......x..x....x..x
-Hats;tick;x.x.x.x.x.x.x.r.x.x.x.x.x.r.x.xx
-808;808;0__0______8_____a__a______8__7__
-Bells;bells@-12;c...j.h.f...e.f.c...j.h.k...j.h.
-sigilkore|Sigilkore|142/4|sigilkore
-Kick;kick;x.....x..x......x.....x...x..x..
-Snare;crack;........x...............x.......
-Hats;tick;x.x.x.x.x.t.x.x.x.xxx.x.x.x.r.q.
-808;dirt808;0_____0__1______0_____0___8__7__
-Haze;pad.5;0_______________1_______________
-Dark bells;metal@12;c..d..j.c..d..k.c..d..j.i..h..d.
+jerk|Jerk|173/4|jerk|new jerk|jerk rap
+Snare;snare;x.....x.....x.....x.x.....x...x.
+Kick;kick;x.....x.....x.......x.....x.....
+Clap;clap;........x...............x...............x.......x.......x...x...
+Open hat;hat;......o.....o.....o.....o.......
+Chant;voice;....j...
+808;808;0_________________..0___________8_____3_____________a___________
+Hazy synth;pad.n;0_______________________________8_____3_____________a___________
+Bells;bells@-12;o...j.m...o.r...q...m.j...m.....o...k.m...j.h...j...m.h...f.....
+sigilkore|Sigilkore|150/4|sigilkore
+Kick;kick;x.....x.....x.......x.......x...
+Clap;clap;........x.......
+Accent snare;snare;..................x...........x...................x.............
+Hats;tick;x...xxx.....x.....x.xxx...x.x...x.x...x.....x.x.r.r.q...x...xxx.
+Percussion;rim;..x..........x......................x............x....x.........
+808;dirt808;0_____0_____8_______8_______7___0_____0_____3_______3_______2___
+Wide synth;supersaw.5@-12;0___________8___________________0___________3___________________
+Dark bells;metal@12;c..d..j.....f...c..d..k...j.....c..d..j.....m...k..j..f...d.....
 krushclub|Krushclub|145/4|krushclub|krush club
 Kick;kick;x...x...x..x..x.x...x...x..x..x.
 Clap;clap;....x.......x.......x.......x.xr
