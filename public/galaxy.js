@@ -4,6 +4,7 @@ import { OrbitControls } from './vendor/three.js';
 import { RADIUS, era } from './sky.js';
 import { deepSpace } from './deepspace.js';
 import { createSpine } from './spine.js';
+import { lean } from './touch.js';
 
 const UP = new THREE.Vector3(0, 1, 0), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, rnd = s => { const x = Math.sin(s * 91.7 + 47.3) * 24634.6345; return x - Math.floor(x); };
@@ -172,7 +173,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
   const project = (x, y, z) => { tmp.set(x, y, z).applyMatrix4(view); return tmp; };
 
   return {
-    scene, camera, light, hands: { camera, controls, home: () => rest, flying: () => !!fly, stop: () => { fly = null; } },
+    scene, camera, light, hands: { camera, controls, home: () => rest, flying: () => !!fly, stop: () => { fly = null; }, steer: (yaw, tilt) => { fly.yaw = (fly.yaw ?? 0) + yaw; fly.tilt = (fly.tilt ?? 0) + tilt; } },
     active: on => { controls.enabled = on; },
     resize(w, h, dpr, p) { box = { w, h }; pad = p; camera.aspect = w / h; camera.setViewOffset(w, h, (p.right - p.left) / 2, (p.bottom - p.top) / 2, w, h); camera.updateProjectionMatrix(); U.uScale.value = h * dpr / (2 * Math.tan(camera.fov * Math.PI / 360)); U.uThick.value = 5.5 * Math.tan(camera.fov * Math.PI / 360) * 2 / h; },
     /** Pulls back to the whole galaxy, or closes in on a set of points. */
@@ -222,7 +223,7 @@ export function createGalaxy(canvas, sky, { map, renderer, calm, small, onFrame 
       }
       turn(dt);
       if (fly) {
-        fly.t = Math.min(1, fly.t + dt / fly.time); const t = ease(fly.t), dir = fly.dir0.clone().lerp(fly.dir1, t).normalize().applyAxisAngle(UP, fly.spin * t);
+        fly.t = Math.min(1, fly.t + dt / fly.time); const t = ease(fly.t), dir = fly.dir0.clone().lerp(fly.dir1, t).normalize().applyAxisAngle(UP, fly.spin * t); if (fly.yaw || fly.tilt) lean(dir, fly.yaw, fly.tilt);
         controls.target.lerpVectors(fly.a, fly.b, t); camera.position.copy(controls.target).addScaledVector(dir, fly.d0 ** (1 - t) * fly.d1 ** t); camera.lookAt(controls.target); if (fly.t >= 1) fly = null;
       } else controls.update(dt);
       camera.updateMatrixWorld(); view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);

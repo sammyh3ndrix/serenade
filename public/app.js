@@ -454,13 +454,15 @@ function land(fresh) {
   const go = () => { if (landing !== mine) return; scrollTo(0, y); if (performance.now() - mine < (y ? 1600 : 400)) requestAnimationFrame(go); else landing = 0; }; go();
 }
 /* On a phone, tapping the map opens it over the whole screen, where fingers move it freely. Closing it goes back to the page. */
+let left = null; // how the map was left when it was last closed, kept until something else is on it
 let repad = () => {}, fingersOn = 0, waits = false; const isFull = () => document.documentElement.classList.contains('full');
 for (const kind of ['touchstart', 'touchend', 'touchcancel']) addEventListener(kind, e => { fingersOn = e.touches.length; if (!fingersOn && waits) { waits = false; setFull(true); } }, { passive: true });
 function setFull(on) {
   if (on && (!small.matches || atHome || atMaker)) return; if (on && fingersOn) { waits = true; return; } waits = false; if (on === isFull()) return;
-  if (on) scrollTo(0, 0); document.documentElement.classList.toggle('full', on); const b = $('full'); b.setAttribute('aria-label', on ? 'Close full screen' : 'Open the map full screen'); b.setAttribute('aria-expanded', on);
-  repad(); if (!on) world.zoomOut();
+  if (on) scrollTo(0, 0); else { const p = world.pose(); left = p && { p, at: whereAt() }; } document.documentElement.classList.toggle('full', on); const b = $('full'); b.setAttribute('aria-label', on ? 'Close full screen' : 'Open the map full screen'); b.setAttribute('aria-expanded', on);
+  repad(); if (!on) world.rested(); else if (left && left.at === whereAt() && $('whole').hidden) world.back(left.p);
 }
+const whereAt = () => location.hash + store.get('view') + inSky;
 addEventListener('keydown', e => { if (e.key === 'Escape' && isFull()) setFull(false); }); small.addEventListener('change', () => { if (!small.matches) setFull(false); });
 /** The home page: your DNA, playlists as strands, and every genre below. It covers the map, which rests meanwhile. */
 let home = null, opening_ = null, atHome = false;

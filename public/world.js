@@ -1,7 +1,7 @@
 // The 3D world. Knows nothing about panels or search: it is told what to show and reports what was picked.
 import * as THREE from './vendor/three.js';
 import { OrbitControls, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass } from './vendor/three.js';
-import { fingers } from './touch.js';
+import { fingers, lean } from './touch.js';
 import * as glsl from './shaders.js';
 import { createPlaces, placeOf, spaceOf, WORLDS } from './places.js';
 
@@ -237,7 +237,7 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
     if (kind === 'cut' || calm) {
       camera.position.copy(g.target).addScaledVector(new THREE.Vector3(.35, .06, 1).normalize(), g.dist); controls.target.copy(g.target); fly = null; return;
     }
-    fly = { t: 0, time: kind === 'intro' ? 3.6 : kind === 'morph' ? 2.4 : 3.2, target: controls.target.clone(), dist: camera.position.distanceTo(controls.target), dir, goal: g, dip: kind === 'fly' ? .62 : 0, spin: kind === 'intro' ? 1.5 : kind === 'fly' ? .9 : .5, rise: kind === 'fly' ? .5 : 1 };
+    fly = { t: 0, time: kind === 'intro' ? 3.6 : kind === 'morph' ? 2.4 : 3.2, target: controls.target.clone(), dist: camera.position.distanceTo(controls.target), dir, yaw: 0, tilt: 0, level: free?.() ? Math.sign(dir.y) * Math.min(.95, Math.abs(dir.y)) : .07, goal: g, dip: kind === 'fly' ? .62 : 0, spin: kind === 'intro' ? 1.5 : kind === 'fly' ? .9 : .5, rise: kind === 'fly' ? .5 : 1 };
   }
   function intro() {
     if (calm) return;
@@ -372,7 +372,7 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
     if (fly) {
       fly.t = Math.min(1, fly.t + dt / fly.time); const t = ease(fly.t), g = fly.goal;
       controls.target.lerpVectors(fly.target, g.target, t);
-      const d = lerp(fly.dist, g.dist, t) * (1 - fly.dip * Math.sin(t * Math.PI) ** 2), dir = fly.dir.clone(); dir.y = lerp(dir.y, .07, t); dir.normalize().applyAxisAngle(UP, fly.spin * t);
+      const d = lerp(fly.dist, g.dist, t) * (1 - fly.dip * Math.sin(t * Math.PI) ** 2), dir = fly.dir.clone(); dir.y = lerp(dir.y, fly.level, t); lean(dir.normalize().applyAxisAngle(UP, fly.spin * t), fly.yaw, fly.tilt);
       camera.position.copy(controls.target).addScaledVector(dir, d); camera.lookAt(controls.target);
       if (fly.t >= 1) fly = null;
     } else controls.update(dt);
@@ -393,12 +393,12 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
   new IntersectionObserver(([e]) => { paused = !e.isIntersecting; }).observe(canvas);
   if (names) {
     controls.touches = { ONE: -1, TWO: -1 };
-    hands = fingers(canvas, names, { small, free, changed: onZoom, busy: () => !!held, view: () => { if (stage) return { ...stage.hands, home: stage.hands.home(), flying: stage.hands.flying(), pad, room: .6 }; if (!view) return null; return { camera, controls, home: goalShot(), flying: !!fly, stop: skip, slides: true, pad }; } });
+    hands = fingers(canvas, names, { small, free, changed: onZoom, busy: () => !!held, view: () => { if (stage) return { ...stage.hands, home: stage.hands.home(), flying: stage.hands.flying(), pad, room: .6 }; if (!view) return null; return { camera, controls, home: goalShot(), flying: !!fly, stop: skip, steer: (yaw, tilt) => { fly.yaw += yaw; fly.tilt += tilt; }, slides: true, pad }; } });
   }
   resize(); requestAnimationFrame(frame);
   return {
     show, intro, pulse,
-    setView: (name, instant) => { morphGoal = name === 'tree' ? 0 : 1; if (instant) morph = morphGoal; else frameShot('morph'); },
+    setView: (name, instant) => { morphGoal = name === 'tree' ? 0 : 1; if (instant) morph = morphGoal; else { frameShot('morph'); if (fly && small?.matches) { fly.time = 1.6; fly.spin = 0; } } },
     setWorlds: on => { worlds = on; if (here) travel(calm); },
     /** One step of the beat that is playing, or null when it stops. bass and tone are 0 to 1, at is how high the tune is. */
     hear: step => {
@@ -421,9 +421,12 @@ export function createWorld(canvas, { calm = false, small = { matches: false }, 
     setPad: p => { pad = { ...pad, ...p }; resize(); },
     /** Back out from wherever two fingers have zoomed to. */
     /** Back to the whole thing, the right way up. */
-    zoomOut: () => { if (stage) return hands?.out(); frameShot('morph'); if (fly) { fly.dir.y = 0; if (fly.dir.lengthSq() < 1e-4) fly.dir.set(0, 0, 1); fly.dir.y = .06 * fly.dir.length(); fly.dir.normalize(); } },
+    zoomOut: () => { if (stage) return hands?.rest(); frameShot('morph'); if (fly) { fly.time = 1.3; fly.level = .07; fly.dir.y = 0; if (fly.dir.lengthSq() < 1e-4) fly.dir.set(0, 0, 1); fly.dir.y = .06 * fly.dir.length(); fly.dir.normalize(); } },
     swiped: e => e.pointerType === 'touch' && !!hands?.moved(),
-    reframe: () => frameShot('morph'),
+    // On a phone the angle is kept, and a finger works straight away.
+    reframe: () => { if (!small?.matches || !hands) return frameShot('morph'); if (stage) return; if (fly) fly.goal = goalShot(); else hands.rest(); },
+    /** For opening and closing the map: how it was left, and going back to that. */
+    pose: () => hands?.pose() ?? null, back: p => hands?.back(p), rested: () => hands?.rest(),
     pick: (x, y) => screen.filter(s => s.seen && Math.hypot(s.x - x, s.y - y) < Math.max(16, s.r * 1.8)).sort((a, b) => a.depth - b.depth)[0]?.id ?? null,
     stats: () => ({ quality, ms: +slow.toFixed(1), draws: renderer.info.render.calls, gpu: renderer.getContext().getParameter(renderer.getContext().getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? 7937) }),
   };
